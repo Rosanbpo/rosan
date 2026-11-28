@@ -1635,15 +1635,50 @@ enum PfStatus {
   DIAGNOSTICO_REALIZADO
   PLANEJAMENTO_EM_ELABORACAO
   SEGUNDA_REUNIAO_AGENDADA
+  EXECUCAO_EM_ANDAMENTO
+  TERCEIRA_REUNIAO_AGENDADA
   CONSULTORIA_CONCLUIDA
   AGUARDANDO_DECISAO
   ATIVO_APLICATIVO
   ATIVO_ACOMPANHAMENTO
+  ENCERRADA
 }
 
 enum PfContinuity {
   SEGUIR_SOZINHO
   ACOMPANHAMENTO_MENSAL
+  ENCERROU
+  INTERESSE
+  NAO_DESEJA
+}
+
+enum PfStageStatus {
+  NAO_INICIADA
+  EM_ANDAMENTO
+  CONCLUIDA
+  PENDENTE
+}
+
+enum PfMeetingKind {
+  REUNIAO_1
+  REUNIAO_2
+  REUNIAO_3
+  MENSAL
+  EXTRAORDINARIA
+}
+
+enum PfMeetingStatus {
+  PREVISTA
+  REALIZADA
+  REMARCADA
+  CANCELADA
+}
+
+enum PfActionStatus {
+  PENDENTE
+  EM_ANDAMENTO
+  CONCLUIDA
+  CANCELADA
 }
 
 /// Jornada da Consultoria Financeira Pessoal de um cliente (30 dias + continuidade).
@@ -1654,8 +1689,6 @@ model PfJourney {
   clientId       String           @unique
   status         PfStatus         @default(NOVO_INTERESSADO)
   startDate      DateTime?        @db.Date
-  meeting1At     DateTime?        @db.Date
-  meeting2At     DateTime?        @db.Date
   appBonusStart  DateTime?        @db.Date
   continuity     PfContinuity?
   paidAt         DateTime?        @db.Date
@@ -1668,8 +1701,83 @@ model PfJourney {
   updatedAt      DateTime         @updatedAt
   client         Client           @relation(fields: [clientId], references: [id], onDelete: Cascade)
   history        PfJourneyEvent[]
+  stages         PfStage[]
+  meetings       PfMeeting[]
+  profile        PfProfile?
+  actions        PfAction[]
 
   @@index([organizationId, status])
+}
+
+/// Controle de cada etapa da jornada (1 a 9): situação, datas, pendências e responsável.
+model PfStage {
+  id          String        @id @default(cuid())
+  journeyId   String
+  stage       Int
+  status      PfStageStatus @default(NAO_INICIADA)
+  startedAt   DateTime?     @db.Date
+  completedAt DateTime?     @db.Date
+  pending     String?
+  notes       String?
+  responsible String?
+  updatedAt   DateTime      @updatedAt
+  journey     PfJourney     @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+
+  @@unique([journeyId, stage])
+}
+
+/// Reuniões da consultoria: as três da jornada, as mensais e as extraordinárias.
+model PfMeeting {
+  id          String          @id @default(cuid())
+  journeyId   String
+  kind        PfMeetingKind
+  status      PfMeetingStatus @default(PREVISTA)
+  plannedOn   DateTime?       @db.Date
+  plannedTime String?
+  doneOn      DateTime?       @db.Date
+  link        String?
+  agenda      String?
+  notes       String?
+  decisions   String?
+  guidance    String?
+  nextSteps   String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  journey     PfJourney       @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+
+  @@index([journeyId, kind])
+}
+
+/// Perfil da cliente para o planejamento (os dados de contato ficam no cadastro do cliente).
+model PfProfile {
+  id            String    @id @default(cuid())
+  journeyId     String    @unique
+  profession    String?
+  city          String?
+  relevantInfo  String?
+  incomeSources String?
+  goals         String?
+  difficulties  String?
+  internalNotes String?
+  updatedAt     DateTime  @updatedAt
+  journey       PfJourney @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+}
+
+/// Plano de ação definido com a cliente.
+model PfAction {
+  id          String         @id @default(cuid())
+  journeyId   String
+  description String
+  responsible String?
+  dueOn       DateTime?      @db.Date
+  status      PfActionStatus @default(PENDENTE)
+  notes       String?
+  doneOn      DateTime?      @db.Date
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  journey     PfJourney      @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+
+  @@index([journeyId, status])
 }
 
 model PfJourneyEvent {

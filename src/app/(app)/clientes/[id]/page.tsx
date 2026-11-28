@@ -97,6 +97,9 @@ import {
   PfJourneyPanel,
   PfSummary,
 } from "@/components/pf-journey-panel";
+import { PfActionsPanel } from "@/components/pf-actions-panel";
+import { PfMeetingsPanel } from "@/components/pf-meetings-panel";
+import { PfProfilePanel } from "@/components/pf-profile-panel";
 import { getPfJourney } from "@/server/services/pf-journey";
 import { ConfirmAction } from "@/components/confirm-action";
 import { archiveClientAction, deleteClientAction } from "@/app/actions/clients";
@@ -167,6 +170,24 @@ const TABS: Array<{
     show: (_a, _e, _f, lines) => lines.includes("CONSULTORIA_PF"),
   },
   {
+    key: "pf_perfil",
+    label: "Perfil da cliente",
+    icon: UserRound,
+    show: (_a, _e, _f, lines) => lines.includes("CONSULTORIA_PF"),
+  },
+  {
+    key: "pf_reunioes",
+    label: "Reuniões",
+    icon: Repeat,
+    show: (_a, _e, _f, lines) => lines.includes("CONSULTORIA_PF"),
+  },
+  {
+    key: "pf_plano",
+    label: "Plano de ação",
+    icon: Route,
+    show: (_a, _e, _f, lines) => lines.includes("CONSULTORIA_PF"),
+  },
+  {
     key: "rosanlife",
     label: "Acesso ao ROSAN LIFE",
     icon: Route,
@@ -222,7 +243,7 @@ const GROUPS: Array<{
     key: "g-consultoria",
     label: "Consultoria",
     icon: Route,
-    keys: ["consultoria", "rosanlife"],
+    keys: ["consultoria", "pf_perfil", "pf_reunioes", "pf_plano", "rosanlife"],
   },
   {
     key: "g-cadastro",
@@ -254,6 +275,9 @@ const TAB_TONE: Record<string, string> = {
   cofre: "text-amber-500",
   jornada: "text-indigo-500",
   consultoria: "text-rose-500",
+  pf_perfil: "text-sky-500",
+  pf_reunioes: "text-teal-500",
+  pf_plano: "text-emerald-500",
   onboarding: "text-rose-400",
   rotinas: "text-blue-500",
   pops: "text-violet-500",
@@ -1164,6 +1188,32 @@ export default async function ClientPage({
                 link={npsLinkUrl}
               />
             </div>
+          )}
+
+          {aba === "pf_perfil" && pfData && (
+            <PfProfilePanel
+              clientId={id}
+              j={pfData}
+              client={{
+                name: client.tradeName,
+                email: client.contactEmail,
+                phone: client.contactPhone ?? null,
+              }}
+              canEdit={manage}
+            />
+          )}
+
+          {aba === "pf_reunioes" && pfData && (
+            <PfMeetingsPanel clientId={id} j={pfData} canEdit={manage} />
+          )}
+
+          {aba === "pf_plano" && pfData && (
+            <PfActionsPanel
+              clientId={id}
+              j={pfData}
+              canEdit={manage}
+              today={instantToLocalDate(new Date(), APP_TIMEZONE)}
+            />
           )}
 
           {aba === "rosanlife" && accessInfo && (
