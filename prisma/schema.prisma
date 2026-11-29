@@ -1706,6 +1706,7 @@ model PfJourney {
   profile        PfProfile?
   actions        PfAction[]
   intakeForms    PfIntakeForm[]
+  documents      PfDocument[]
 
   @@index([organizationId, status])
 }
@@ -1825,4 +1826,38 @@ model PfIntakeEdit {
   form       PfIntakeForm @relation(fields: [formId], references: [id], onDelete: Cascade)
 
   @@index([formId, questionId])
+}
+
+/// Documento interno da consultoria (roteiros, diagnóstico, planejamento, plano de ação). Uma linha por versão.
+model PfDocument {
+  id            String               @id @default(cuid())
+  journeyId     String
+  kind          String
+  version       Int                  @default(1)
+  status        String               @default("EM_ELABORACAO")
+  data          Json                 @default("{}")
+  createdById   String?
+  updatedById   String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  completedAt   DateTime?
+  completedById String?
+  journey       PfJourney            @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  revisions     PfDocumentRevision[]
+
+  @@unique([journeyId, kind, version])
+  @@index([journeyId, kind])
+}
+
+/// Quem alterou o quê e quando. Só guarda os campos que mudaram.
+model PfDocumentRevision {
+  id         String     @id @default(cuid())
+  documentId String
+  userId     String?
+  createdAt  DateTime   @default(now())
+  summary    String?
+  changes    Json       @default("[]")
+  document   PfDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, createdAt])
 }
