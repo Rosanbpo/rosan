@@ -6,6 +6,8 @@ import { APP_TIMEZONE } from "@/server/config";
 import { requireActor } from "@/server/context";
 import { prisma } from "@/server/db";
 import { clientScope } from "@/server/services/access";
+import { can } from "@/domain/permissions";
+import { receivedBetween } from "@/server/services/receipts";
 import { buildTaskWhere } from "@/server/services/tasks";
 
 export const metadata = { title: "Resumo do período" };
@@ -59,7 +61,8 @@ export default async function ResumoPeriodo({ searchParams }: { searchParams: Pr
   const doneIn = (a: string, b: string) => prisma.task.findMany({ where: { AND: [mine, { status: "CONCLUIDA", completedAt: { gte: inst(a), lt: inst(b) } }] }, select: { completedAt: true, clientId: true, client: { select: { tradeName: true } } } });
   const timeIn = (a: string, b: string) => prisma.timeEntry.findMany({ where: { userId: actor.userId, workedOn: { gte: db(a), lt: db(b) } }, select: { minutes: true, workedOn: true, client: { select: { tradeName: true } } } });
 
-  const [done, prevDone, time, prevTime, focusN, overdue, closings] = await Promise.all([
+  const money = can(actor, "finance.view");
+  const [done, prevDone, time, prevTime, focusN, overdue, closings, received, prevReceived] = await Promise.all([
     doneIn(from, to),
     doneIn(prevFrom, prevTo),
     timeIn(from, to),
@@ -67,6 +70,8 @@ export default async function ResumoPeriodo({ searchParams }: { searchParams: Pr
     prisma.focusSession.count({ where: { userId: actor.userId, startedAt: { gte: inst(from), lt: inst(to) }, completed: true } }),
     prisma.task.count({ where: { AND: [mine, { status: { notIn: ["CONCLUIDA", "CANCELADA"] }, dueAt: { lt: inst(today) } }] } }),
     prisma.clientClosing.count({ where: { organizationId: actor.organizationId, closedAt: { gte: inst(from), lt: inst(to) }, client: clientScope(actor) } }),
+    money ? receivedBetween(actor, from, to) : Promise.resolve(0),
+    money ? receivedBetween(actor, prevFrom, prevTo) : Promise.resolve(0),
   ]);
 
   const minutes = time.reduce((a, e) => a + e.minutes, 0);
@@ -106,11 +111,12 @@ export default async function ResumoPeriodo({ searchParams }: { searchParams: Pr
   const cards: [string, string, string | null][] = [
     ["Tarefas concluídas", String(done.length), prevDone.length ? `${prevLabel}: ${prevDone.length}` : null],
     ["Tempo registrado", hm(minutes), prevMinutes ? `${prevLabel}: ${hm(prevMinutes)}` : null],
+    ...(money ? ([["Recebido de clientes", received.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }), prevReceived ? `${prevLabel}: ${prevReceived.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : null]] as [string, string, string | null][]) : []),
     ["Focos completos", String(focusN), null],
     ["Fechamentos de clientes", String(closings), null],
     ["Atrasadas hoje", String(overdue), null],
   ];
-  const pastel = ["bg-pastel-lav", "bg-pastel-sage", "bg-pastel-sky", "bg-pastel-yel", "bg-pastel-rose"];
+  const pastel = ["bg-pastel-lav", "bg-pastel-sage", "bg-pastel-sky", "bg-pastel-yel", "bg-pastel-rose", "bg-pastel-lav"];
 
   return (
     <>
@@ -122,7 +128,7 @@ export default async function ResumoPeriodo({ searchParams }: { searchParams: Pr
           </Link>
         ))}
       </nav>
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {cards.map(([l, v, d], i) => (
           <div key={l} className={cx("rounded-3xl px-4 py-3.5", pastel[i])}>
             <p className="text-2xl font-light tabular-nums text-brand-900">{v}</p>
@@ -160,7 +166,7 @@ export default async function ResumoPeriodo({ searchParams }: { searchParams: Pr
           )}
         </section>
       </div>
-      <p className="mt-4 text-xs text-slate-500">Dados reais das suas tarefas concluídas, do tempo registrado e dos focos. Receita recebida e margem entram quando houver origem de dados para elas.</p>
+      <p className="mt-4 text-xs text-slate-500">Dados reais das suas tarefas concluídas, do tempo registrado e dos focos. O recebido vem das baixas feitas no painel de cada cliente (aba Recebimentos). Margem entra quando houver origem de dados.</p>
     </>
   );
 }

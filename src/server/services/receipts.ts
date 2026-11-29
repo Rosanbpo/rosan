@@ -1,0 +1,123 @@
+import { isCompetenceMonth, shiftMonth } from "@/domain/closing";
+import { instantToLocalDate, isValidLocalDate, localDateToDbDate } from "@/domain/dates";
+import { ForbiddenError, NotFoundError, ValidationError, assertCan, can, type Actor } from "@/domain/permissions";
+import { APP_TIMEZONE } from "../config";
+import { prisma } from "../db";
+import { assertClientAccess, clientScope } from "./access";
+import { recordAudit } from "./audit";
+
+export type ReceiptStatus = "RECEBIDO" | "PARCIAL" | "ABERTO" | "SEM_VALOR";
+
+export interface ReceiptMonth {
+  competence: string;
+  expected: number | null;
+  received: number;
+  status: ReceiptStatus;
+  receipts: { id: string; amount: number; receivedOn: string; method: string | null; note: string | null; by: string | null }[];
+}
+
+const num = (d: { toNumber(): number } | null | undefined) => (d ? d.toNumber() : 0);
+
+export function receiptStatus(expected: number | null, received: number): ReceiptStatus {
+  if (!expected || expected <= 0) return received > 0 ? "RECEBIDO" : "SEM_VALOR";
+  if (received >= expected - 0.005) return "RECEBIDO";
+  return received > 0 ? "PARCIAL" : "ABERTO";
+}
+
+/** Últimos meses (do mais novo ao mais antigo) com o valor contratado, o recebido e as baixas. */
+export async function receiptsOverview(actor: Actor, clientId: string, months = 6) {
+  assertCan(actor, "finance.view");
+  await assertClientAccess(actor, clientId);
+  const client = await prisma.client.findFirst({ where: { id: clientId, organizationId: actor.organizationId }, select: { monthlyFee: true, billingDay: true, billingDay2: true } });
+  if (!client) throw new NotFoundError("Cliente não encontrado.");
+  const current = instantToLocalDate(new Date(), APP_TIMEZONE).slice(0, 7);
+  const list = Array.from({ length: months }, (_, i) => shiftMonth(current, -i));
+  const rows = await prisma.clientReceipt.findMany({
+    where: { organizationId: actor.organizationId, clientId, competence: { in: list } },
+    orderBy: [{ receivedOn: "asc" }, { createdAt: "asc" }],
+    include: { createdBy: { select: { name: true } } },
+  });
+  const expected = client.monthlyFee ? client.monthlyFee.toNumber() : null;
+  const out: ReceiptMonth[] = list.map((competence) => {
+    const receipts = rows
+      .filter((r) => r.competence === competence)
+      .map((r) => ({ id: r.id, amount: num(r.amount), receivedOn: r.receivedOn.toISOString().slice(0, 10), method: r.method, note: r.note, by: r.createdBy?.name ?? null }));
+    const received = Math.round(receipts.reduce((a, r) => a + r.amount, 0) * 100) / 100;
+    return { competence, expected, received, status: receiptStatus(expected, received), receipts };
+  });
+  return { months: out, monthlyFee: expected, billingDay: client.billingDay, billingDay2: client.billingDay2, current };
+}
+
+export interface ReceiptInput {
+  competence: string;
+  amount: number;
+  receivedOn: string;
+  method?: string | null;
+  note?: string | null;
+}
+
+export async function registerReceipt(actor: Actor, clientId: string, input: ReceiptInput) {
+  assertCan(actor, "finance.view");
+  await assertClientAccess(actor, clientId);
+  if (!isCompetenceMonth(input.competence)) throw new ValidationError("Competência inválida.");
+  if (!Number.isFinite(input.amount) || input.amount <= 0) throw new ValidationError("Informe o valor recebido.");
+  if (input.amount > 10_000_000) throw new ValidationError("Valor fora do esperado.");
+  if (!isValidLocalDate(input.receivedOn)) throw new ValidationError("Data do recebimento inválida.");
+  const today = instantToLocalDate(new Date(), APP_TIMEZONE);
+  if (input.receivedOn > today) throw new ValidationError("A data do recebimento não pode ser no futuro.");
+  const amount = Math.round(input.amount * 100) / 100;
+  return prisma.$transaction(async (tx) => {
+    const row = await tx.clientReceipt.create({
+      data: {
+        organizationId: actor.organizationId,
+        clientId,
+        competence: input.competence,
+        amount,
+        receivedOn: localDateToDbDate(input.receivedOn),
+        method: input.method?.trim().slice(0, 60) || null,
+        note: input.note?.trim().slice(0, 300) || null,
+        createdById: actor.userId,
+      },
+    });
+    await recordAudit(tx, {
+      organizationId: actor.organizationId,
+      actorId: actor.userId,
+      entityType: "Client",
+      entityId: clientId,
+      clientId,
+      action: "receipt.registered",
+      summary: `Baixa de recebimento de ${input.competence}: R$ ${amount.toFixed(2).replace(".", ",")}`,
+    });
+    return row;
+  });
+}
+
+export async function removeReceipt(actor: Actor, receiptId: string) {
+  assertCan(actor, "finance.view");
+  const row = await prisma.clientReceipt.findFirst({ where: { id: receiptId, organizationId: actor.organizationId } });
+  if (!row) throw new NotFoundError("Baixa não encontrada.");
+  await assertClientAccess(actor, row.clientId);
+  await prisma.$transaction(async (tx) => {
+    await tx.clientReceipt.delete({ where: { id: receiptId } });
+    await recordAudit(tx, {
+      organizationId: actor.organizationId,
+      actorId: actor.userId,
+      entityType: "Client",
+      entityId: row.clientId,
+      clientId: row.clientId,
+      action: "receipt.removed",
+      summary: `Baixa de recebimento de ${row.competence} desfeita: R$ ${row.amount.toNumber().toFixed(2).replace(".", ",")}`,
+    });
+  });
+  return { clientId: row.clientId };
+}
+
+/** Total recebido no intervalo [from, to) de datas (AAAA-MM-DD), só dos clientes que o usuário enxerga. */
+export async function receivedBetween(actor: Actor, from: string, to: string) {
+  if (!can(actor, "finance.view")) throw new ForbiddenError();
+  const agg = await prisma.clientReceipt.aggregate({
+    where: { organizationId: actor.organizationId, receivedOn: { gte: localDateToDbDate(from), lt: localDateToDbDate(to) }, client: clientScope(actor) },
+    _sum: { amount: true },
+  });
+  return num(agg._sum.amount);
+}

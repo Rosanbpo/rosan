@@ -20,6 +20,7 @@ model Organization {
   pricingSheet    PricingSheet?
   contracts       Contract[]
   closings        ClientClosing[]
+  clientReceipts  ClientReceipt[]
   id              String           @id @default(cuid())
   name            String
   timezone        String           @default("America/Sao_Paulo")
@@ -104,6 +105,7 @@ model User {
   recurrenceAssignee Recurrence[]       @relation("RecurrenceAssignee")
   recurrenceReviewer Recurrence[]       @relation("RecurrenceReviewer")
   timeEntries        TimeEntry[]
+  receiptsCreated    ClientReceipt[]    @relation("ReceiptCreatedBy")
   ownedLeads         Lead[]             @relation("LeadOwner")
   leadActivities     LeadActivity[]
   ownedProcedures    Procedure[]        @relation("ProcedureOwner")
@@ -157,6 +159,7 @@ model Client {
   churn                 ClientChurn?
   volumes               ClientVolume[]
   closings              ClientClosing[]
+  receipts              ClientReceipt[]
   documentRequirements  DocumentRequirement[]
   contracts             Contract[]
   id                    String                @id @default(cuid())
@@ -1860,4 +1863,26 @@ model PfDocumentRevision {
   document   PfDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
 
   @@index([documentId, createdAt])
+}
+
+/// Baixa de recebimento: valor que o cliente pagou à Rosan em uma competência (AAAA-MM).
+/// Pode haver mais de uma por competência (dois vencimentos, pagamento parcial).
+model ClientReceipt {
+  id             String   @id @default(cuid())
+  organizationId String
+  clientId       String
+  competence     String
+  amount         Decimal  @db.Decimal(12, 2)
+  receivedOn     DateTime @db.Date
+  method         String?
+  note           String?
+  createdById    String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  client       Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdBy    User?        @relation("ReceiptCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([clientId, competence])
+  @@index([organizationId, receivedOn])
 }

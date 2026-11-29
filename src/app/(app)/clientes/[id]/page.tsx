@@ -78,6 +78,8 @@ import { closeClientAction } from "@/app/actions/gestao";
 import { NpsCard } from "@/components/nps-card";
 import { clientNps } from "@/server/services/nps";
 import { ClosingPanel } from "@/components/closing-panel";
+import { ReceiptsPanel } from "@/components/receipts-panel";
+import { receiptsOverview } from "@/server/services/receipts";
 import { PortalAccessPanel } from "@/components/portal-access-panel";
 import { listPortalUsers } from "@/server/services/portal-auth";
 import { ClientLogoBox } from "@/components/client-logo-box";
@@ -234,6 +236,12 @@ const TABS: Array<{
     icon: FolderKanban,
     show: (_a, _e, _f, lines) => lines.includes("BPO_FINANCEIRO"),
   },
+  {
+    key: "recebimentos",
+    label: "Recebimentos",
+    icon: Wallet,
+    show: (a, _e, _f, lines) => can(a, "finance.view") && lines.includes("BPO_FINANCEIRO"),
+  },
   { key: "historico", label: "Histórico", icon: History, show: () => true },
 ];
 
@@ -282,9 +290,9 @@ const GROUPS: Array<{
   },
   {
     key: "g-fech",
-    label: "Fechamentos",
+    label: "Fechamentos e recebimentos",
     icon: FolderKanban,
-    keys: ["fechamentos"],
+    keys: ["fechamentos", "recebimentos"],
   },
   { key: "g-hist", label: "Histórico", icon: History, keys: ["historico"] },
 ];
@@ -462,6 +470,7 @@ export default async function ClientPage({
     aba === "fechamentos" ? await getClosing(actor, id, closingMonth) : null;
   const closingHist =
     aba === "fechamentos" ? await closingHistory(actor, id) : [];
+  const receiptsData = aba === "recebimentos" ? await receiptsOverview(actor, id) : null;
   const vol = aba === "dados" ? await volumeOverview(actor, id) : null;
   const journeyData =
     aba === "jornada"
@@ -1339,6 +1348,17 @@ export default async function ClientPage({
               tasks={closingData.tasks}
               history={closingHist}
               manage={manage}
+            />
+          )}
+
+          {aba === "recebimentos" && receiptsData && (
+            <ReceiptsPanel
+              clientId={id}
+              months={receiptsData.months}
+              monthlyFee={receiptsData.monthlyFee}
+              billingDay={receiptsData.billingDay}
+              billingDay2={receiptsData.billingDay2}
+              today={instantToLocalDate(new Date(), APP_TIMEZONE)}
             />
           )}
 
