@@ -97,6 +97,8 @@ import {
   PfJourneyPanel,
   PfSummary,
 } from "@/components/pf-journey-panel";
+import { PfIntakePanel } from "@/components/pf-intake-panel";
+import { getIntake } from "@/server/services/pf-intake";
 import { PfActionsPanel } from "@/components/pf-actions-panel";
 import { PfMeetingsPanel } from "@/components/pf-meetings-panel";
 import { PfProfilePanel } from "@/components/pf-profile-panel";
@@ -166,6 +168,12 @@ const TABS: Array<{
   {
     key: "consultoria",
     label: "Jornada da consultoria",
+    icon: Route,
+    show: (_a, _e, _f, lines) => lines.includes("CONSULTORIA_PF"),
+  },
+  {
+    key: "pf_entrada",
+    label: "Entrada e onboarding",
     icon: Route,
     show: (_a, _e, _f, lines) => lines.includes("CONSULTORIA_PF"),
   },
@@ -243,7 +251,14 @@ const GROUPS: Array<{
     key: "g-consultoria",
     label: "Consultoria",
     icon: Route,
-    keys: ["consultoria", "pf_perfil", "pf_reunioes", "pf_plano", "rosanlife"],
+    keys: [
+      "consultoria",
+      "pf_entrada",
+      "pf_perfil",
+      "pf_reunioes",
+      "pf_plano",
+      "rosanlife",
+    ],
   },
   {
     key: "g-cadastro",
@@ -275,6 +290,7 @@ const TAB_TONE: Record<string, string> = {
   cofre: "text-amber-500",
   jornada: "text-indigo-500",
   consultoria: "text-rose-500",
+  pf_entrada: "text-amber-500",
   pf_perfil: "text-sky-500",
   pf_reunioes: "text-teal-500",
   pf_plano: "text-emerald-500",
@@ -451,6 +467,8 @@ export default async function ClientPage({
   const pfData = lines.includes("CONSULTORIA_PF")
     ? await getPfJourney(actor, id)
     : null;
+  const intakeData =
+    pfData && aba === "pf_entrada" ? await getIntake(actor, id) : null;
   const follow =
     pfData && (aba === "resumo" || aba === "consultoria")
       ? followFor(
@@ -1188,6 +1206,15 @@ export default async function ClientPage({
                 link={npsLinkUrl}
               />
             </div>
+          )}
+
+          {aba === "pf_entrada" && intakeData && (
+            <PfIntakePanel
+              clientId={id}
+              v={intakeData}
+              linkBase={`${(await headers()).get("x-forwarded-proto") ?? "https"}://${(await headers()).get("x-forwarded-host") ?? (await headers()).get("host")}`}
+              canEdit={manage}
+            />
           )}
 
           {aba === "pf_perfil" && pfData && (

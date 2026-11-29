@@ -1705,6 +1705,7 @@ model PfJourney {
   meetings       PfMeeting[]
   profile        PfProfile?
   actions        PfAction[]
+  intakeForms    PfIntakeForm[]
 
   @@index([organizationId, status])
 }
@@ -1789,4 +1790,39 @@ model PfJourneyEvent {
   journey   PfJourney @relation(fields: [journeyId], references: [id], onDelete: Cascade)
 
   @@index([journeyId, createdAt])
+}
+
+/// Formulário de início preenchido pela cliente por link individual. Respostas = declaradas pela cliente.
+model PfIntakeForm {
+  id           String         @id @default(cuid())
+  journeyId    String
+  token        String         @unique
+  generatedAt  DateTime       @default(now())
+  sentAt       DateTime?
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  firstSavedAt DateTime?
+  lastSavedAt  DateTime?
+  completedAt  DateTime?
+  answers      Json           @default("{}")
+  createdById  String?
+  journey      PfJourney      @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  edits        PfIntakeEdit[]
+
+  @@index([journeyId])
+}
+
+/// Correções e complementos feitos pela gestora. A resposta original da cliente nunca é alterada.
+model PfIntakeEdit {
+  id         String       @id @default(cuid())
+  formId     String
+  questionId String
+  oldValue   String?
+  newValue   String?
+  note       String?
+  byUserId   String?
+  createdAt  DateTime     @default(now())
+  form       PfIntakeForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  @@index([formId, questionId])
 }
