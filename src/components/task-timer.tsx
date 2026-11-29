@@ -155,7 +155,7 @@ export function RunningTimerPill({ taskId, taskTitle, clientName, startedAt }: {
   const elapsed = useElapsed(startedAt);
   const pause = useServerAction(() => pauseTimerAction(null, null));
   return (
-    <div className="no-print fixed right-4 bottom-4 z-40 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-full bg-brand-900 py-2 pr-2 pl-4 text-brand-100 shadow-lg ring-1 ring-brand-500/40">
+    <div className="no-print fixed right-4 bottom-24 z-40 lg:bottom-4 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-full bg-brand-900 py-2 pr-2 pl-4 text-brand-100 shadow-lg ring-1 ring-brand-500/40">
       <span className="relative flex h-2.5 w-2.5">
         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-500 opacity-75" />
         <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand-500" />
