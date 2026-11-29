@@ -35,21 +35,23 @@ function greeting(now: Date) {
   return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
 }
 
-function initialsOf(name: string) {
-  return name.replace("Amanda ›", "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+function contextMessage(done: number, open: number, overdue: number) {
+  if (open === 0 && done > 0) return "Dia cumprido. Você concluiu tudo o que estava previsto.";
+  if (done === 0) return overdue > 0 ? `Um passo de cada vez. Comece pelo que está atrasado (${overdue}).` : "Um passo de cada vez. Abra o primeiro cliente e comece.";
+  return `Você já concluiu ${done} tarefa${done === 1 ? "" : "s"} hoje. Faltam ${open}.`;
 }
 
-function ProgressRing({ done, total }: { done: number; total: number }) {
-  const r = 26;
-  const c = 2 * Math.PI * r;
-  const frac = total > 0 ? Math.min(1, done / total) : 0;
+function Tile({ href, label, value, bg, tone }: { href: string; label: string; value: string; bg: string; tone?: string }) {
   return (
-    <svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label={`${done} de ${total} tarefas feitas hoje`}>
-      <circle cx="32" cy="32" r={r} fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="7" />
-      <circle cx="32" cy="32" r={r} fill="none" stroke="#c5a364" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${frac * c} ${c}`} transform="rotate(-90 32 32)" />
-      <text x="32" y="37" textAnchor="middle" fontSize="14" fontWeight="600" fill="#fff">{done}/{total}</text>
-    </svg>
+    <Link href={href} className={`flex min-h-[92px] flex-col justify-between rounded-3xl px-4 py-3.5 transition-shadow hover:shadow-md ${bg}`}>
+      <span className={`text-[28px] leading-none font-light tabular-nums ${tone ?? "text-brand-900"}`}>{value}</span>
+      <span className="text-xs text-brand-900/80">{label}</span>
+    </Link>
   );
+}
+
+function initialsOf(name: string) {
+  return name.replace("Amanda ›", "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 }
 
 function Stat({ href, icon, label, value, cls }: { href: string; icon: string; label: string; value: string; cls: string }) {
@@ -76,24 +78,25 @@ export default async function InicioPage() {
 
   return (
     <div className="text-[13px] [&_.text-sm]:text-[13px]">
-      <section aria-label="Resumo do dia" className="mb-4 flex items-center justify-between gap-4 rounded-2xl bg-brand-900 px-5 py-4 text-white">
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-xs text-brand-200">{dateLabel}</p>
-          <h1 className="mt-0.5 text-xl font-semibold">{greeting(now)}, {first}</h1>
-          <p className="mt-1 text-xs text-brand-200">
-            {d.dayTasks.length + d.doneToday} tarefa{d.dayTasks.length + d.doneToday === 1 ? "" : "s"} hoje
-            {d.overdue > 0 && <>, {d.overdue} atrasada{d.overdue === 1 ? "" : "s"} pedem atenção</>}
-          </p>
+          <p className="text-[13px] text-brand-700 first-letter:uppercase">{dateLabel}</p>
+          <h1 className="page-title">{greeting(now)}, {first}</h1>
+          <p className="mt-1 text-[13px] text-slate-600">{contextMessage(d.doneToday, d.dayTasks.length, d.overdue)}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-4">
-          <Link href="/resumo-dia" className="rounded-lg bg-white/10 px-3 py-2 text-xs font-medium text-white hover:bg-white/20">Resumo do dia</Link>
-          <Link href="/foco" className="rounded-lg bg-white/10 px-3 py-2 text-xs font-medium text-white hover:bg-white/20">Focar agora</Link>
-          <div className="text-right">
-            <p className="text-xs text-brand-200">Horas hoje</p>
-            <p className="text-lg font-semibold tabular-nums">{d.hoursToday}h</p>
-          </div>
-          <ProgressRing done={d.doneToday} total={d.dayTasks.length + d.doneToday} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/resumo-dia" className="btn-secondary">Resumo do dia</Link>
+          <Link href="/foco" className="btn-primary">Focar agora</Link>
         </div>
+      </header>
+
+      <section aria-label="Indicadores do dia" className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <Tile href="/hoje" label="Tarefas do dia" value={String(d.dayTasks.length + d.doneToday)} bg="bg-pastel-lav" />
+        <Tile href="/resumo-dia" label="Concluídas" value={String(d.doneToday)} bg="bg-pastel-sage" />
+        <Tile href="/hoje" label="Pendentes" value={String(d.dayTasks.length)} bg="bg-pastel-sky" />
+        <Tile href="/tarefas?atrasadas=1" label="Atrasadas" value={String(d.overdue)} bg="bg-pastel-rose" tone={d.overdue > 0 ? "text-red-700" : undefined} />
+        <Tile href="/pendencias" label="Aguardando cliente" value={String(d.waitingClient)} bg="bg-pastel-yel" />
+        <Tile href="/resumo-dia" label="Horas hoje" value={`${d.hoursToday}h`} bg="bg-pastel-sage" />
       </section>
 
       <DayGoalBoard goal={goal} />
@@ -131,12 +134,11 @@ export default async function InicioPage() {
       )}
 
 
-      <div className="mb-4 grid grid-cols-2 gap-2.5 md:grid-cols-4">
-        <Stat href="/hoje" icon="☀️" label="Para hoje" value={String(d.dueToday)} cls="bg-amber-50 text-amber-800" />
-        <Stat href="/tarefas?atrasadas=1" icon="⚠️" label="Atrasadas" value={String(d.overdue)} cls="bg-red-50 text-red-700" />
-        <Stat href="/pendencias" icon="⏳" label="Aguardando cliente" value={String(d.waitingClient)} cls="bg-orange-50 text-orange-800" />
-        <Stat href="/carteira" icon="💰" label="MRR" value={d.mrr === null ? "—" : fmtMoney(d.mrr)} cls="bg-emerald-50 text-emerald-800" />
-      </div>
+      {d.mrr !== null && (
+        <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Stat href="/carteira" icon="💰" label="Receita mensal contratada (MRR)" value={fmtMoney(d.mrr)} cls="bg-emerald-50 text-emerald-800" />
+        </div>
+      )}
 
       <div className="mb-4 grid gap-4 lg:grid-cols-5">
         <section className="card lg:col-span-3" aria-label="Para hoje">

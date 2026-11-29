@@ -25,12 +25,13 @@ export default async function AppLayout({ children, modal }: { children: React.R
   const fin = can(actor, "finance.view");
   const crm = can(actor, "crm.manage");
   const items: NavItem[] = [
-    ...(dash ? [{ group: "Operação", href: "/inicio", label: "Início", icon: "inicio" as const }] : []),
-    { group: "Operação", href: "/tarefas", label: "Tarefas", icon: "tarefas", badge: myOverdue, match: ["/foco", "/resumo-dia", "/pendencias", "/avulsas", "/agenda", "/minha-operacao"] },
-    ...(can(actor, "recurrences.manage") ? [{ group: "Operação", href: "/rotinas", label: "Rotinas", icon: "rotinas" as const }] : []),
-    { group: "Operação", href: "/projetos", label: "Projetos", icon: "projetos" },
-    { group: "Clientes", href: "/clientes", label: "Clientes", icon: "clientes", match: ["/central", "/cofre"] },
-    ...(can(actor, "clients.manage") ? [{ group: "Clientes", href: "/rosan-life", label: "ROSAN LIFE", icon: "clientes" as const }] : []),
+    ...(dash ? [{ href: "/inicio", label: "Início", icon: "inicio" as const }] : []),
+    { href: "/hoje", label: "Hoje, por cliente", icon: "hoje" },
+    { href: "/tarefas", label: "Tarefas", icon: "tarefas", badge: myOverdue, match: ["/pendencias", "/avulsas", "/minha-operacao"] },
+    { href: "/foco", label: "Foco", icon: "foco" },
+    ...(dash ? [{ href: "/agenda", label: "Agenda", icon: "agenda" as const }] : []),
+    { href: "/clientes", label: "Clientes", icon: "clientes", match: ["/central", "/cofre", "/rosan-life"] },
+    { href: "/resumo-dia", label: "Resumo do dia", icon: "resumo" },
     ...(crm ? [{ group: "Comercial", href: "/crm", label: "Funil", icon: "crm" as const, match: ["/comercial"] }] : []),
     ...(crm || can(actor, "contracts.manage") ? [{ group: "Comercial", href: crm ? "/propostas" : "/contratos", label: "Propostas e contratos", icon: "propostas" as const, match: ["/propostas", "/contratos"] }] : []),
     ...(can(actor, "pricing.manage") ? [{ group: "Comercial", href: "/precificacao", label: "Precificação", icon: "precificacao" as const }] : []),
@@ -39,13 +40,15 @@ export default async function AppLayout({ children, modal }: { children: React.R
     ...(fin ? [{ group: "Gestão", href: "/carteira", label: "Rentabilidade", icon: "carteira" as const }] : []),
     ...(dash ? [{ group: "Gestão", href: "/equipe", label: "Equipe", icon: "equipe" as const }] : []),
     ...(dash ? [{ group: "Gestão", href: "/relatorios", label: "Relatórios", icon: "relatorios" as const }] : []),
-    { group: "Conhecimento", href: "/biblioteca", label: "Conhecimento", icon: "biblioteca", match: ["/pops", "/cultura"] },
-    ...(can(actor, "org.settings") ? [{ group: "Sistema", href: "/configuracoes", label: "Configuração", icon: "config" as const }] : []),
-    { group: "Sistema", href: "/conta", label: "Minha conta", icon: "conta" },
+    ...(can(actor, "recurrences.manage") ? [{ group: "Mais", href: "/rotinas", label: "Rotinas", icon: "rotinas" as const }] : []),
+    { group: "Mais", href: "/projetos", label: "Projetos", icon: "projetos" },
+    { group: "Mais", href: "/biblioteca", label: "Conhecimento", icon: "biblioteca", match: ["/pops", "/cultura"] },
+    ...(can(actor, "org.settings") ? [{ group: "Mais", href: "/configuracoes", label: "Configuração", icon: "config" as const }] : []),
+    { group: "Mais", href: "/conta", label: "Minha conta", icon: "conta" },
   ];
   const sections: SectionDef[] = [
     { tabs: [{ href: "/tarefas", label: "Tarefas" }, { href: "/foco", label: "Foco" }, { href: "/foco/resumo", label: "Resumo do foco" }, { href: "/resumo-dia", label: "Resumo do dia" }, { href: "/pendencias", label: "Pendências" }, { href: "/avulsas", label: "Avulsas" }, ...(dash ? [{ href: "/agenda", label: "Agenda" }] : []), { href: "/minha-operacao", label: "Meu painel" }] },
-    { tabs: [{ href: "/clientes", label: "Clientes" }, ...(dash ? [{ href: "/central", label: "Central" }] : []), { href: "/cofre", label: "Cofre de acessos" }] },
+    { tabs: [{ href: "/clientes", label: "Clientes" }, ...(dash ? [{ href: "/central", label: "Central" }] : []), ...(can(actor, "clients.manage") ? [{ href: "/rosan-life", label: "ROSAN LIFE" }] : []), { href: "/cofre", label: "Cofre de acessos" }] },
     ...(crm ? [{ tabs: [{ href: "/crm", label: "Funil" }, { href: "/comercial", label: "Painel comercial" }] }] : []),
     ...(crm ? [{ tabs: [{ href: "/propostas", label: "Propostas" }, ...(can(actor, "contracts.manage") ? [{ href: "/contratos", label: "Contratos" }] : [])] }] : []),
     ...(dash ? [{ tabs: [{ href: "/executivo", label: "Executivo" }, { href: "/metas", label: "Metas" }, { href: "/simulador", label: "Simulador" }, { href: "/churn", label: "Saídas" }] }] : []),
@@ -76,7 +79,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
           </form>
         }
       />
-      <main id="conteudo" className="px-4 py-6 sm:px-6 lg:ml-56 lg:px-8">
+      <main id="conteudo" className="px-4 pt-6 pb-28 sm:px-6 lg:ml-[17rem] lg:px-8 lg:pb-8 lg:[html[data-sb=mini]_&]:ml-[7rem]">
         <div className="mx-auto max-w-7xl">
           <SectionTabs sections={sections} />
           {children}

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   BarChart3,
   PieChart,
@@ -37,6 +37,12 @@ import {
   Settings,
   Target,
   UserCircle,
+  Clock,
+  Timer,
+  NotebookText,
+  ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
   X,
 } from "lucide-react";
 import { cx } from "@/lib/ui";
@@ -44,6 +50,9 @@ import { cx } from "@/lib/ui";
 const ICONS = {
   painel: BarChart3,
   inicio: Home,
+  hoje: Clock,
+  foco: Timer,
+  resumo: NotebookText,
   marketing: Megaphone,
   avulsas: Inbox,
   equipe: Users,
@@ -77,6 +86,7 @@ const ICONS = {
 };
 
 export interface NavItem {
+  /** Sem grupo = item principal, sempre visível. Com grupo = fica em uma seção recolhível. */
   group?: string;
   href: string;
   label: string;
@@ -84,6 +94,8 @@ export interface NavItem {
   badge?: number;
   match?: string[];
 }
+
+const isActive = (item: NavItem, pathname: string) => [item.href, ...(item.match ?? [])].some((h) => pathname === h || pathname.startsWith(`${h}/`));
 
 export function Sidebar({
   items,
@@ -101,91 +113,157 @@ export function Sidebar({
   footer: ReactNode;
 }) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const [mini, setMini] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
-  const nav = (
-    <nav aria-label="Menu principal" className="flex flex-1 flex-col gap-px px-2.5 pb-3">
-      {items.map((item, idx) => {
-        const Icon = ICONS[item.icon];
-        const active = [item.href, ...(item.match ?? [])].some((h) => pathname === h || pathname.startsWith(`${h}/`));
-        const heading = item.group && item.group !== items[idx - 1]?.group ? item.group : null;
+  // Lembra se o menu estava recolhido (só neste navegador) e informa o conteúdo para ajustar a margem.
+  useEffect(() => {
+    try {
+      setMini(localStorage.getItem("rosan.sidebar") === "mini");
+    } catch {
+      /* sem armazenamento: segue expandido */
+    }
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.sb = mini ? "mini" : "full";
+  }, [mini]);
+  const toggleMini = () => {
+    const next = !mini;
+    setMini(next);
+    try {
+      localStorage.setItem("rosan.sidebar", next ? "mini" : "full");
+    } catch {
+      /* ignora */
+    }
+  };
+
+  const main = items.filter((i) => !i.group);
+  const groups = [...new Set(items.filter((i) => i.group).map((i) => i.group as string))];
+
+  const link = (item: NavItem, compact: boolean) => {
+    const Icon = ICONS[item.icon];
+    const active = isActive(item, pathname);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={() => setSheet(false)}
+        aria-current={active ? "page" : undefined}
+        title={compact ? item.label : undefined}
+        className={cx(
+          "relative flex items-center gap-3 rounded-full py-2 text-[13.5px] transition-colors",
+          compact ? "justify-center px-0" : "px-3.5",
+          active ? "bg-gold/90 font-medium text-brand-900" : "text-brand-100/90 hover:bg-white/10 hover:text-white",
+        )}
+      >
+        <Icon aria-hidden className="h-[18px] w-[18px] shrink-0" strokeWidth={1.7} />
+        {!compact && <span className="flex-1 truncate">{item.label}</span>}
+        {!!item.badge && (
+          <span className={cx("rounded-full bg-red-500 px-1.5 text-xs font-medium text-white", compact && "absolute top-0.5 right-1 px-1 text-[10px]")} aria-label={`${item.badge} itens`}>
+            {item.badge}
+          </span>
+        )}
+      </Link>
+    );
+  };
+
+  const nav = (compact: boolean) => (
+    <nav aria-label="Menu principal" className="flex flex-1 flex-col gap-0.5 px-3 pb-3">
+      {main.map((i) => link(i, compact))}
+      {groups.map((g) => {
+        const list = items.filter((i) => i.group === g);
+        const hasActive = list.some((i) => isActive(i, pathname));
+        const open = compact || hasActive || openGroups[g];
         return (
-          <div key={item.href} className="flex flex-col">
-            {heading && <p className="mt-3 mb-0.5 px-2.5 text-[10px] font-semibold tracking-[0.08em] text-slate-500 uppercase">{heading}</p>}
-            <Link
-              href={item.href}
-              onClick={() => setOpen(false)}
-              aria-current={active ? "page" : undefined}
-              className={cx(
-                "group relative flex items-center gap-2.5 rounded-md px-2.5 py-[5px] text-[12.5px] transition-colors",
-                active ? "bg-white/10 font-medium text-white before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-r before:bg-sky-400" : "text-slate-400 hover:bg-white/[0.05] hover:text-white",
-              )}
-            >
-              <Icon aria-hidden className={cx("h-[15px] w-[15px] shrink-0", active ? "text-sky-300" : "text-slate-500 group-hover:text-slate-300")} strokeWidth={1.75} />
-              <span className="flex-1">{item.label}</span>
-              {!!item.badge && (
-                <span className="rounded-full bg-red-500/90 px-1.5 text-xs font-medium text-white" aria-label={`${item.badge} itens`}>
-                  {item.badge}
-                </span>
-              )}
-            </Link>
+          <div key={g} className={cx("mt-1.5 border-t border-white/10 pt-1.5", compact && "mt-1 pt-1")}>
+            {!compact && (
+              <button
+                type="button"
+                onClick={() => setOpenGroups((o) => ({ ...o, [g]: !o[g] }))}
+                aria-expanded={open}
+                className="flex w-full items-center justify-between rounded-full px-3.5 py-2 text-[12.5px] text-brand-200 hover:bg-white/10"
+              >
+                {g}
+                <ChevronDown aria-hidden className={cx("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
+              </button>
+            )}
+            {open && <div className="flex flex-col gap-0.5">{list.map((i) => link(i, compact))}</div>}
           </div>
         );
       })}
     </nav>
   );
 
-  const brand = (
-    <div className="flex flex-col items-center px-6 pt-3 pb-2">
-      <Image src="/logo.png" alt={appName} width={620} height={530} priority className="h-auto w-20" />
+  const user = (compact: boolean) => (
+    <div className="mx-3 mb-3 rounded-3xl bg-white/[0.07] px-3.5 py-3">
+      <div className={cx("flex items-center gap-3", compact && "justify-center")}>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold text-xs font-semibold text-brand-900">{userName.split(/\s+/).filter(Boolean).slice(0, 1).map((w) => w[0]!.toUpperCase())}</span>
+        {!compact && (
+          <div className="min-w-0">
+            <p className="truncate text-[13px] font-medium text-white">{userName}</p>
+            <p className="text-xs text-brand-200">{roleLabel}</p>
+          </div>
+        )}
+      </div>
+      {!compact && <div className="mt-2">{footer}</div>}
     </div>
   );
 
-  const user = (
-    <div className="border-t border-white/10 px-5 py-3">
-      <p className="truncate text-sm font-medium text-white">{userName}</p>
-      <p className="text-xs text-slate-400">{roleLabel}</p>
-      <div className="mt-2">{footer}</div>
+  const brand = (compact: boolean) => (
+    <div className={cx("flex items-center px-4 pt-4 pb-3", compact ? "flex-col gap-3" : "justify-between")}>
+      <Image src="/logo.png" alt={appName} width={620} height={530} priority className={cx("h-auto", compact ? "w-9" : "w-16")} />
+      <button type="button" onClick={toggleMini} aria-label={compact ? "Expandir o menu" : "Recolher o menu"} title={compact ? "Expandir o menu" : "Recolher o menu"} className="hidden h-8 w-8 items-center justify-center rounded-full bg-white/10 text-brand-100 hover:bg-white/20 lg:flex">
+        {compact ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+      </button>
     </div>
   );
+
+  // Barra inferior no celular: os 4 acessos mais usados + o menu completo.
+  const tabs = ["/inicio", "/hoje", "/foco", "/clientes"].map((h) => items.find((i) => i.href === h)).filter((i): i is NavItem => !!i);
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex items-center justify-between bg-brand-900 px-4 py-3 text-white lg:hidden">
-        <span className="text-sm font-semibold tracking-wide text-brand-200">{appName}</span>
-        <button
-          type="button"
-          className="btn text-slate-200 hover:bg-white/10"
-          onClick={() => setOpen(true)}
-          aria-label="Abrir menu"
-          aria-expanded={open}
-          aria-controls="mobile-menu"
-        >
-          <Menu className="h-5 w-5" />
-        </button>
-      </header>
+      <aside className={cx("fixed top-4 bottom-4 left-4 z-30 hidden flex-col overflow-y-auto rounded-[30px] bg-brand-900 transition-[width] duration-200 lg:flex", mini ? "w-[76px]" : "w-60")}>
+        {brand(mini)}
+        {nav(mini)}
+        {user(mini)}
+      </aside>
 
-      {open && (
+      <div className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-between rounded-full bg-brand-900 p-1.5 shadow-lg lg:hidden" role="navigation" aria-label="Navegação rápida">
+        {tabs.map((t) => {
+          const Icon = ICONS[t.icon];
+          const active = isActive(t, pathname);
+          return (
+            <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} className={cx("flex flex-1 flex-col items-center gap-0.5 rounded-full py-2 text-[11px]", active ? "bg-gold/90 font-medium text-brand-900" : "text-brand-100/90")}>
+              <Icon aria-hidden className="h-5 w-5" strokeWidth={1.7} />
+              {t.label.split(",")[0]}
+            </Link>
+          );
+        })}
+        <button type="button" onClick={() => setSheet(true)} aria-label="Abrir menu completo" aria-expanded={sheet} aria-controls="mobile-menu" className="flex flex-1 flex-col items-center gap-0.5 rounded-full py-2 text-[11px] text-brand-100/90">
+          <Menu aria-hidden className="h-5 w-5" strokeWidth={1.7} />
+          Menu
+        </button>
+      </div>
+
+      {sheet && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" id="mobile-menu">
-          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-72 flex-col overflow-y-auto bg-brand-900 shadow-xl">
-            <div className="flex items-start justify-between pr-3">
-              {brand}
-              <button type="button" className="btn mt-3 text-slate-200 hover:bg-white/10" onClick={() => setOpen(false)} aria-label="Fechar menu">
+          <div className="absolute inset-0 bg-brand-900/45" onClick={() => setSheet(false)} />
+          <div className="absolute inset-x-0 bottom-0 flex max-h-[85vh] flex-col overflow-y-auto rounded-t-[30px] bg-brand-900 pb-4 shadow-xl">
+            <div className="flex items-center justify-between pr-3">
+              {brand(false)}
+              <button type="button" className="icon-btn text-brand-100 hover:bg-white/10" onClick={() => setSheet(false)} aria-label="Fechar menu">
                 <X className="h-5 w-5" />
               </button>
             </div>
-            {nav}
-            {user}
+            <nav aria-label="Menu completo" className="grid gap-0.5 px-3 pb-2">
+              {[...main, ...items.filter((i) => i.group)].map((i) => link(i, false))}
+            </nav>
+            {user(false)}
           </div>
         </div>
       )}
-
-      <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col overflow-y-auto bg-brand-900 lg:flex">
-        {brand}
-        {nav}
-        {user}
-      </aside>
     </>
   );
 }
