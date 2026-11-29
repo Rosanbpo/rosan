@@ -97,6 +97,8 @@ import {
   PfJourneyPanel,
   PfSummary,
 } from "@/components/pf-journey-panel";
+import { PfDocPanel } from "@/components/pf-doc-panel";
+import { getDocument } from "@/server/services/pf-docs";
 import { PfIntakePanel } from "@/components/pf-intake-panel";
 import { getIntake } from "@/server/services/pf-intake";
 import { PfActionsPanel } from "@/components/pf-actions-panel";
@@ -174,6 +176,12 @@ const TABS: Array<{
   {
     key: "pf_entrada",
     label: "Entrada e onboarding",
+    icon: Route,
+    show: (_a, _e, _f, lines) => lines.includes("CONSULTORIA_PF"),
+  },
+  {
+    key: "pf_roteiro1",
+    label: "1ª reunião — Diagnóstico",
     icon: Route,
     show: (_a, _e, _f, lines) => lines.includes("CONSULTORIA_PF"),
   },
@@ -291,6 +299,7 @@ const TAB_TONE: Record<string, string> = {
   jornada: "text-indigo-500",
   consultoria: "text-rose-500",
   pf_entrada: "text-amber-500",
+  pf_roteiro1: "text-teal-500",
   pf_perfil: "text-sky-500",
   pf_reunioes: "text-teal-500",
   pf_plano: "text-emerald-500",
@@ -469,6 +478,10 @@ export default async function ClientPage({
     : null;
   const intakeData =
     pfData && aba === "pf_entrada" ? await getIntake(actor, id) : null;
+  const docData =
+    pfData && aba === "pf_roteiro1"
+      ? await getDocument(actor, id, "ROTEIRO_1", Number(sp.v) || undefined)
+      : null;
   const follow =
     pfData && (aba === "resumo" || aba === "consultoria")
       ? followFor(
@@ -1213,6 +1226,15 @@ export default async function ClientPage({
               clientId={id}
               v={intakeData}
               linkBase={`${(await headers()).get("x-forwarded-proto") ?? "https"}://${(await headers()).get("x-forwarded-host") ?? (await headers()).get("host")}`}
+              canEdit={manage}
+            />
+          )}
+
+          {aba === "pf_roteiro1" && docData && (
+            <PfDocPanel
+              clientId={id}
+              tabKey="pf_roteiro1"
+              v={docData}
               canEdit={manage}
             />
           )}
