@@ -60,6 +60,7 @@ import { ClientForm } from "@/components/client-form";
 import { updateClientAction } from "@/app/actions/clients";
 import { moneyInput } from "@/lib/format";
 import { ClientStatusBadge } from "@/components/ui/badges";
+import { CLIENT_FLOW_LABEL, clientFlow } from "@/domain/client-flow";
 import { TaskTable } from "@/components/task-table";
 import { closingProgress } from "@/domain/closing";
 import { JourneyStepper } from "@/components/journey-stepper";
@@ -547,6 +548,11 @@ export default async function ClientPage({
             <h1 className="flex flex-wrap items-center gap-2 text-[1.45rem] leading-tight font-bold text-brand-900">
               {client.tradeName}
               <ClientStatusBadge status={client.status} />
+              {!pfOnly && client.status === "ATIVO" && (() => {
+                const f = clientFlow(indicators);
+                const cls = { CONCLUIDO: "bg-pastel-sage text-emerald-800", PENDENTE: "bg-pastel-yel text-amber-800", EM_ANDAMENTO: "bg-pastel-sky text-brand-900" }[f];
+                return <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}`}>{CLIENT_FLOW_LABEL[f]}</span>;
+              })()}
               {client.journeyStage && (
                 <span className="rounded-md bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 ring-1 ring-sky-200 ring-inset">
                   {STAGE_LABEL[client.journeyStage]}

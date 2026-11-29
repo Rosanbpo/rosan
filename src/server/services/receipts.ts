@@ -5,6 +5,7 @@ import { APP_TIMEZONE } from "../config";
 import { prisma } from "../db";
 import { assertClientAccess, clientScope } from "./access";
 import { recordAudit } from "./audit";
+import { RECEIVABLES_START, dueDateOf, dueMonths } from "@/domain/receivables";
 
 export type ReceiptStatus = "RECEBIDO" | "PARCIAL" | "ABERTO" | "SEM_VALOR";
 
@@ -13,6 +14,8 @@ export interface ReceiptMonth {
   expected: number | null;
   received: number;
   status: ReceiptStatus;
+  /** Venceu (já passou o dia de vencimento) e ainda não foi recebido por inteiro. */
+  overdue: boolean;
   receipts: { id: string; amount: number; receivedOn: string; method: string | null; note: string | null; by: string | null }[];
 }
 
@@ -30,7 +33,8 @@ export async function receiptsOverview(actor: Actor, clientId: string, months = 
   await assertClientAccess(actor, clientId);
   const client = await prisma.client.findFirst({ where: { id: clientId, organizationId: actor.organizationId }, select: { monthlyFee: true, billingDay: true, billingDay2: true } });
   if (!client) throw new NotFoundError("Cliente não encontrado.");
-  const current = instantToLocalDate(new Date(), APP_TIMEZONE).slice(0, 7);
+  const todayStr = instantToLocalDate(new Date(), APP_TIMEZONE);
+  const current = todayStr.slice(0, 7);
   const list = Array.from({ length: months }, (_, i) => shiftMonth(current, -i));
   const rows = await prisma.clientReceipt.findMany({
     where: { organizationId: actor.organizationId, clientId, competence: { in: list } },
@@ -43,7 +47,9 @@ export async function receiptsOverview(actor: Actor, clientId: string, months = 
       .filter((r) => r.competence === competence)
       .map((r) => ({ id: r.id, amount: num(r.amount), receivedOn: r.receivedOn.toISOString().slice(0, 10), method: r.method, note: r.note, by: r.createdBy?.name ?? null }));
     const received = Math.round(receipts.reduce((a, r) => a + r.amount, 0) * 100) / 100;
-    return { competence, expected, received, status: receiptStatus(expected, received), receipts };
+    const status = receiptStatus(expected, received);
+    const overdue = !!expected && competence >= RECEIVABLES_START && status !== "RECEBIDO" && todayStr > dueDateOf(competence, client.billingDay, client.billingDay2);
+    return { competence, expected, received, status, overdue, receipts };
   });
   return { months: out, monthlyFee: expected, billingDay: client.billingDay, billingDay2: client.billingDay2, current };
 }
@@ -120,4 +126,40 @@ export async function receivedBetween(actor: Actor, from: string, to: string) {
     _sum: { amount: true },
   });
   return num(agg._sum.amount);
+}
+
+export interface OverdueClient { clientId: string; name: string; months: string[]; amount: number }
+
+/** Meses vencidos sem baixa (ou com baixa parcial), por cliente ativo de BPO com mensalidade definida. */
+export async function overdueReceivables(actor: Actor) {
+  if (!can(actor, "finance.view")) throw new ForbiddenError();
+  const today = instantToLocalDate(new Date(), APP_TIMEZONE);
+  const clients = await prisma.client.findMany({
+    where: { ...clientScope(actor), archivedAt: null, status: "ATIVO", serviceLines: { has: "BPO_FINANCEIRO" }, monthlyFee: { gt: 0 } },
+    select: { id: true, tradeName: true, monthlyFee: true, billingDay: true, billingDay2: true, startDate: true, createdAt: true },
+  });
+  const first = shiftMonth(today.slice(0, 7), -5);
+  const receipts = await prisma.clientReceipt.groupBy({
+    by: ["clientId", "competence"],
+    where: { organizationId: actor.organizationId, competence: { gte: first }, clientId: { in: clients.map((c) => c.id) } },
+    _sum: { amount: true },
+  });
+  const got = new Map(receipts.map((r) => [`${r.clientId}|${r.competence}`, num(r._sum.amount)]));
+  const rows: OverdueClient[] = [];
+  for (const c of clients) {
+    const fee = c.monthlyFee!.toNumber();
+    const start = instantToLocalDate(c.startDate ?? c.createdAt, APP_TIMEZONE).slice(0, 7);
+    let amount = 0;
+    const months: string[] = [];
+    for (const comp of dueMonths(today, start, c.billingDay, c.billingDay2, 6)) {
+      const rest = Math.round((fee - (got.get(`${c.id}|${comp}`) ?? 0)) * 100) / 100;
+      if (rest > 0.005) {
+        amount += rest;
+        months.push(comp);
+      }
+    }
+    if (months.length) rows.push({ clientId: c.id, name: c.tradeName, months, amount: Math.round(amount * 100) / 100 });
+  }
+  rows.sort((a, b) => b.amount - a.amount);
+  return { rows, total: Math.round(rows.reduce((a, r) => a + r.amount, 0) * 100) / 100 };
 }
