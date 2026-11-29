@@ -94,7 +94,7 @@ export function PfDocPanel({
                 action={completeDocAction.bind(null, clientId, doc.id)}
                 confirm="Concluir este documento? Ele ficará preservado e só poderá ser alterado reabrindo uma nova versão."
               >
-                <SubmitButton>Concluir roteiro</SubmitButton>
+                <SubmitButton>Concluir documento</SubmitButton>
               </ActionForm>
             ) : (
               <ActionForm
