@@ -121,3 +121,52 @@ export async function deletePfActionAction(
     return "Ação excluída.";
   }, paths(clientId));
 }
+
+import * as intake from "@/server/services/pf-intake";
+
+export async function generateIntakeLinkAction(
+  clientId: string,
+  _: ActionState,
+  fd: FormData,
+): Promise<ActionState> {
+  return runAction(async (a) => {
+    const days = Number(fd.get("days") ?? 30);
+    await intake.generateIntakeLink(a, clientId, days);
+    return "Link gerado.";
+  }, paths(clientId));
+}
+export async function markIntakeSentAction(
+  clientId: string,
+  _: ActionState,
+): Promise<ActionState> {
+  return runAction(async (a) => {
+    await intake.markIntakeSent(a, clientId);
+    return "Marcado como enviado.";
+  }, paths(clientId));
+}
+export async function revokeIntakeLinkAction(
+  clientId: string,
+  _: ActionState,
+): Promise<ActionState> {
+  return runAction(async (a) => {
+    await intake.revokeIntakeLink(a, clientId);
+    return "Link revogado.";
+  }, paths(clientId));
+}
+export async function saveIntakeEditAction(
+  clientId: string,
+  questionId: string,
+  _: ActionState,
+  fd: FormData,
+): Promise<ActionState> {
+  return runAction(async (a) => {
+    await intake.saveIntakeEdit(
+      a,
+      clientId,
+      questionId,
+      String(fd.get("value") ?? ""),
+      String(fd.get("note") ?? ""),
+    );
+    return "Registrado.";
+  }, paths(clientId));
+}
