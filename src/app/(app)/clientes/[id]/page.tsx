@@ -620,50 +620,33 @@ export default async function ClientPage({
         {pfOnly && pfData ? (
           <PfHeaderStats j={pfData} />
         ) : (
-          <dl className="flex w-full flex-wrap items-center gap-x-6 gap-y-2 border-t border-hair pt-3 text-sm lg:order-last">
-            <Link
-              href={`/tarefas?clientId=${id}&abertas=1`}
-              className="hover:underline"
-            >
-              <dd className="inline text-base font-semibold text-brand-900">
-                {indicators.open}
-              </dd>{" "}
-              <dt className="inline text-slate-500">abertas</dt>
-            </Link>
-            <Link
-              href={`/tarefas?clientId=${id}&atrasadas=1`}
-              className="hover:underline"
-            >
-              <dd
-                className={`inline text-base font-semibold ${indicators.overdue ? "text-red-600" : "text-brand-900"}`}
-              >
-                {indicators.overdue}
-              </dd>{" "}
-              <dt className="inline text-slate-500">
-                {indicators.overdue === 1 ? "atrasada" : "atrasadas"}
-              </dt>
-            </Link>
-            <Link
-              href={`/clientes/${id}?aba=pendencias`}
-              className="hover:underline"
-            >
-              <dd className="inline text-base font-semibold text-brand-900">
-                {indicators.waiting}
-              </dd>{" "}
-              <dt className="inline text-slate-500">aguardando</dt>
-            </Link>
-            <span>
-              <dd className="inline text-base font-semibold text-brand-900">
-                {indicators.completed30}
-              </dd>{" "}
-              <dt className="inline text-slate-500">concluídas em 30 dias</dt>
-            </span>
-            <span>
-              <dd className="inline text-base font-semibold text-emerald-700">
-                {fmtPercent(indicators.onTimeRate)}
-              </dd>{" "}
-              <dt className="inline text-slate-500">no prazo</dt>
-            </span>
+          <dl className="grid w-full grid-cols-2 gap-2.5 border-t border-hair pt-3 text-sm sm:grid-cols-3 lg:order-last lg:grid-cols-5">
+            {(
+              [
+                { href: `/tarefas?clientId=${id}&abertas=1`, label: "Abertas", value: String(indicators.open), bg: "bg-pastel-lav", tone: "text-brand-900" },
+                { href: `/tarefas?clientId=${id}&atrasadas=1`, label: indicators.overdue === 1 ? "Atrasada" : "Atrasadas", value: String(indicators.overdue), bg: "bg-pastel-rose", tone: indicators.overdue ? "text-red-700" : "text-brand-900" },
+                { href: `/clientes/${id}?aba=pendencias`, label: "Aguardando cliente", value: String(indicators.waiting), bg: "bg-pastel-yel", tone: "text-brand-900" },
+                { href: null, label: "Concluídas em 30 dias", value: String(indicators.completed30), bg: "bg-pastel-sage", tone: "text-brand-900" },
+                { href: null, label: "No prazo", value: fmtPercent(indicators.onTimeRate), bg: "bg-pastel-sky", tone: "text-emerald-700" },
+              ] as const
+            ).map((t) => {
+              const inner = (
+                <>
+                  <dd className={`text-2xl font-light tabular-nums ${t.tone}`}>{t.value}</dd>
+                  <dt className="text-xs text-brand-700">{t.label}</dt>
+                </>
+              );
+              const cls = `flex min-h-[72px] flex-col justify-between rounded-3xl px-4 py-2.5 ${t.bg}`;
+              return t.href ? (
+                <Link key={t.label} href={t.href} className={`${cls} transition-opacity hover:opacity-80`}>
+                  {inner}
+                </Link>
+              ) : (
+                <div key={t.label} className={cls}>
+                  {inner}
+                </div>
+              );
+            })}
           </dl>
         )}
       </section>
@@ -671,7 +654,7 @@ export default async function ClientPage({
       <div className="card min-w-0 overflow-hidden">
         <nav
           aria-label="Seções do cliente"
-          className="flex gap-1 overflow-x-auto border-b border-hair bg-slate-50/60 px-3"
+          className="flex gap-1.5 overflow-x-auto border-b border-hair bg-slate-50/60 px-3 py-2"
         >
           {GROUPS.map((g) => {
             const keys = g.keys.filter((k) =>
@@ -688,11 +671,11 @@ export default async function ClientPage({
                 key={g.key}
                 href={`/clientes/${id}?aba=${on ? aba : keys[0]}`}
                 aria-current={on ? "page" : undefined}
-                className={`-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13px] font-medium transition-colors ${on ? "border-brand-700 text-brand-700" : "border-transparent text-slate-500 hover:text-brand-900"}`}
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${on ? "bg-brand-900 text-white" : "text-slate-600 hover:bg-white hover:text-brand-900"}`}
               >
                 <g.icon
                   aria-hidden
-                  className={`h-4 w-4 ${on ? "text-brand-700" : "text-slate-400"}`}
+                  className={`h-4 w-4 ${on ? "text-gold" : "text-slate-400"}`}
                 />
                 {g.label}
               </Link>
