@@ -60,6 +60,10 @@ async function seed(
     if (r2?.plannedOn) v.f_segunda = dbDateToLocalDate(r2.plannedOn);
     v.f_resp = "Rosan Finanças";
   }
+  if (kind === "PLANEJAMENTO") {
+    v.cliente = ctx.clientName;
+    v.responsavel = "Roberta Santana";
+  }
   return v;
 }
 

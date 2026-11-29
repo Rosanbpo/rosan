@@ -182,3 +182,24 @@ describe("Roteiro da 1ª reunião (motor de documentos)", () => {
     ).rejects.toBeInstanceOf(ValidationError);
   });
 });
+
+describe("Planejamento Financeiro Pessoal (modelo da Rosan)", () => {
+  it("abre com cliente e responsável, salva tabelas e conclui sem mexer na jornada", async () => {
+    const s = await setupOrg();
+    const c = await pf(s, "Ana Lima");
+    const v = await getDocument(s.admin, c.id, "PLANEJAMENTO");
+    expect(v.doc.values).toMatchObject({ cliente: "Ana Lima", responsavel: "Roberta Santana" });
+    await saveDocumentChanges(s.admin, c.id, v.doc.id, {
+      s1_direcionamento: "Quitar o cartão",
+      s2_resumo: [{ indicador: "Renda mensal total", valor: "5000" }],
+      s9_objetivos: [{ objetivo: "Reserva", prioridade: "Alta", necessario: "9000", prazo: "2027-06-01", mensal: "750" }],
+      campo_inexistente: "x",
+    });
+    const r = await getDocument(s.admin, c.id, "PLANEJAMENTO");
+    expect(r.doc.values.s1_direcionamento).toBe("Quitar o cartão");
+    expect((r.doc.values.s9_objetivos as { objetivo: string }[])[0]!.objetivo).toBe("Reserva");
+    expect(r.doc.values.campo_inexistente).toBeUndefined();
+    await completeDocument(s.admin, c.id, v.doc.id);
+    expect((await getDocument(s.admin, c.id, "PLANEJAMENTO")).doc.completedAt).toBeTruthy();
+  });
+});

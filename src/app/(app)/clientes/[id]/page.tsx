@@ -189,6 +189,12 @@ const TABS: Array<{
     show: (_a, _e, _f, lines) => lines.includes("CONSULTORIA_PF"),
   },
   {
+    key: "pf_planejamento",
+    label: "Planejamento Financeiro",
+    icon: Route,
+    show: (_a, _e, _f, lines) => lines.includes("CONSULTORIA_PF"),
+  },
+  {
     key: "pf_perfil",
     label: "Perfil da cliente",
     icon: UserRound,
@@ -271,6 +277,8 @@ const GROUPS: Array<{
     keys: [
       "consultoria",
       "pf_entrada",
+      "pf_roteiro1",
+      "pf_planejamento",
       "pf_perfil",
       "pf_reunioes",
       "pf_plano",
@@ -309,6 +317,7 @@ const TAB_TONE: Record<string, string> = {
   consultoria: "text-rose-500",
   pf_entrada: "text-amber-500",
   pf_roteiro1: "text-teal-500",
+  pf_planejamento: "text-emerald-500",
   pf_perfil: "text-sky-500",
   pf_reunioes: "text-teal-500",
   pf_plano: "text-emerald-500",
@@ -492,8 +501,8 @@ export default async function ClientPage({
   const intakeData =
     pfData && aba === "pf_entrada" ? await getIntake(actor, id) : null;
   const docData =
-    pfData && aba === "pf_roteiro1"
-      ? await getDocument(actor, id, "ROTEIRO_1", Number(sp.v) || undefined)
+    pfData && (aba === "pf_roteiro1" || aba === "pf_planejamento")
+      ? await getDocument(actor, id, aba === "pf_planejamento" ? "PLANEJAMENTO" : "ROTEIRO_1", Number(sp.v) || undefined)
       : null;
   const follow =
     pfData && (aba === "resumo" || aba === "consultoria")
@@ -1265,6 +1274,15 @@ export default async function ClientPage({
             <PfDocPanel
               clientId={id}
               tabKey="pf_roteiro1"
+              v={docData}
+              canEdit={manage}
+            />
+          )}
+
+          {aba === "pf_planejamento" && docData && (
+            <PfDocPanel
+              clientId={id}
+              tabKey="pf_planejamento"
               v={docData}
               canEdit={manage}
             />
