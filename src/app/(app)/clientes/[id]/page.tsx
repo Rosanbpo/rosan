@@ -471,7 +471,10 @@ export default async function ClientPage({
     aba === "fechamentos" ? await getClosing(actor, id, closingMonth) : null;
   const closingHist =
     aba === "fechamentos" ? await closingHistory(actor, id) : [];
-  const receiptsData = aba === "recebimentos" ? await receiptsOverview(actor, id) : null;
+  const receiptsData =
+    aba === "recebimentos" || (aba === "resumo" && !pfOnly && can(actor, "finance.view") && client.serviceLines.includes("BPO_FINANCEIRO"))
+      ? await receiptsOverview(actor, id)
+      : null;
   const vol = aba === "dados" ? await volumeOverview(actor, id) : null;
   const journeyData =
     aba === "jornada"
@@ -740,6 +743,36 @@ export default async function ClientPage({
 
           {aba === "resumo" && !pfOnly && (
             <>
+              {receiptsData && (() => {
+                const cur = receiptsData.months[0]!;
+                const late = receiptsData.months.filter((m) => m.overdue);
+                const lateAmount = late.reduce((a, m) => a + Math.max(0, (m.expected ?? 0) - m.received), 0);
+                const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+                const tiles = [
+                  { l: "Mensalidade", v: receiptsData.monthlyFee ? brl(receiptsData.monthlyFee) : "Não definida", bg: "bg-pastel-lav" },
+                  { l: "Recebido neste mês", v: brl(cur.received), bg: "bg-pastel-sage" },
+                  { l: cur.overdue ? "Em atraso neste mês" : cur.status === "RECEBIDO" ? "Mês em dia" : "A receber neste mês", v: cur.expected ? brl(Math.max(0, cur.expected - cur.received)) : "—", bg: cur.overdue ? "bg-pastel-rose" : "bg-pastel-sky" },
+                  { l: "Atraso acumulado", v: late.length ? brl(lateAmount) : "Nenhum", bg: late.length ? "bg-pastel-rose" : "bg-pastel-yel" },
+                ];
+                return (
+                  <section className="mb-6" aria-label="Financeiro do cliente">
+                    <div className="mb-2 flex items-center justify-between">
+                      <h2 className="text-sm font-semibold text-brand-900">Recebimentos deste cliente</h2>
+                      <Link href={`/clientes/${id}?aba=recebimentos`} className="text-xs text-brand-700 hover:underline">
+                        Dar baixa ou ver meses →
+                      </Link>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+                      {tiles.map((t) => (
+                        <div key={t.l} className={`rounded-3xl px-4 py-3 ${t.bg}`}>
+                          <p className="text-xl font-light tabular-nums text-brand-900">{t.v}</p>
+                          <p className="text-xs text-brand-700">{t.l}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                );
+              })()}
               {(() => {
                 const items: {
                   key: string;
