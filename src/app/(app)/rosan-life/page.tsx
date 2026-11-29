@@ -43,6 +43,7 @@ const FILTER_LABEL: Record<Filter, string> = {
 function fase(s: PfStatus): string {
   if (s === "ATIVO_ACOMPANHAMENTO") return "Acompanhamento mensal";
   if (s === "ATIVO_APLICATIVO") return "Só o aplicativo";
+  if (s === "ENCERRADA") return "Encerrada";
   if (s === "CONSULTORIA_CONCLUIDA" || s === "AGUARDANDO_DECISAO")
     return "Decidindo a continuidade";
   if (s === "NOVO_INTERESSADO" || s === "AGUARDANDO_CONTRATACAO")
@@ -168,6 +169,12 @@ export default async function RosanLifePage({
                         ? ` · ${PF_CONTINUITY_LABEL[r.continuity].split(" — ")[0]}`
                         : ""}
                     </div>
+                    <div className="text-xs text-slate-500">
+                      {r.progress.done} de {r.progress.total} etapas
+                      {r.nextMeeting?.plannedOn
+                        ? ` · próx. reunião ${r.nextMeeting.plannedOn.slice(8, 10)}/${r.nextMeeting.plannedOn.slice(5, 7)}`
+                        : ""}
+                    </div>
                   </td>
                   <td className="p-3">
                     <SemaforoBadge s={r.f} hasEmail={!!r.email} />
@@ -203,9 +210,13 @@ export default async function RosanLifePage({
                     )}
                   </td>
                   <td className="p-3 text-xs text-slate-700">
-                    {hasData(r.f) && r.f.motivos.length
-                      ? r.f.motivos.join("; ")
-                      : "—"}
+                    {(() => {
+                      const t = [
+                        ...r.alerts.map((a) => a.text),
+                        ...(hasData(r.f) ? r.f.motivos : []),
+                      ];
+                      return t.length ? t.join("; ") : "—";
+                    })()}
                   </td>
                 </tr>
               ))}

@@ -17,10 +17,13 @@ export const PF_STATUSES = [
   "DIAGNOSTICO_REALIZADO",
   "PLANEJAMENTO_EM_ELABORACAO",
   "SEGUNDA_REUNIAO_AGENDADA",
+  "EXECUCAO_EM_ANDAMENTO",
+  "TERCEIRA_REUNIAO_AGENDADA",
   "CONSULTORIA_CONCLUIDA",
   "AGUARDANDO_DECISAO",
   "ATIVO_APLICATIVO",
   "ATIVO_ACOMPANHAMENTO",
+  "ENCERRADA",
 ] as const;
 export type PfStatus = (typeof PF_STATUSES)[number];
 
@@ -30,21 +33,96 @@ export const PF_STATUS_LABEL: Record<PfStatus, string> = {
   CONTRATACAO_CONFIRMADA: "Contratação confirmada",
   AGUARDANDO_DIAGNOSTICO: "Aguardando diagnóstico",
   DIAGNOSTICO_EM_PREPARACAO: "Diagnóstico em preparação",
-  PRIMEIRA_REUNIAO_AGENDADA: "Primeira reunião agendada",
+  PRIMEIRA_REUNIAO_AGENDADA: "Reunião 1 agendada",
   DIAGNOSTICO_REALIZADO: "Diagnóstico realizado",
   PLANEJAMENTO_EM_ELABORACAO: "Planejamento em elaboração",
-  SEGUNDA_REUNIAO_AGENDADA: "Segunda reunião agendada",
+  SEGUNDA_REUNIAO_AGENDADA: "Reunião 2 agendada",
+  EXECUCAO_EM_ANDAMENTO: "Execução e acompanhamento",
+  TERCEIRA_REUNIAO_AGENDADA: "Reunião 3 agendada",
   CONSULTORIA_CONCLUIDA: "Consultoria concluída",
   AGUARDANDO_DECISAO: "Aguardando decisão de continuidade",
   ATIVO_APLICATIVO: "Cliente ativo — aplicativo",
   ATIVO_ACOMPANHAMENTO: "Cliente ativo — acompanhamento mensal",
+  ENCERRADA: "Consultoria encerrada",
 };
 
-export const PF_CONTINUITY = ["SEGUIR_SOZINHO", "ACOMPANHAMENTO_MENSAL"] as const;
+export const PF_CONTINUITY = [
+  "SEGUIR_SOZINHO",
+  "ACOMPANHAMENTO_MENSAL",
+  "INTERESSE",
+  "ENCERROU",
+  "NAO_DESEJA",
+] as const;
 export type PfContinuity = (typeof PF_CONTINUITY)[number];
 export const PF_CONTINUITY_LABEL: Record<PfContinuity, string> = {
-  SEGUIR_SOZINHO: "Opção A — seguir sozinho com o ROSAN LIFE",
-  ACOMPANHAMENTO_MENSAL: "Opção B — Acompanhamento Financeiro Mensal",
+  SEGUIR_SOZINHO: "Seguir sozinha com o ROSAN LIFE",
+  ACOMPANHAMENTO_MENSAL: "Contratou o acompanhamento mensal",
+  INTERESSE: "Demonstrou interesse em continuar",
+  ENCERROU: "Encerrou a consultoria",
+  NAO_DESEJA: "Não deseja continuar",
+};
+
+export const PF_STAGE_STATUSES = [
+  "NAO_INICIADA",
+  "EM_ANDAMENTO",
+  "CONCLUIDA",
+  "PENDENTE",
+] as const;
+export type PfStageStatus = (typeof PF_STAGE_STATUSES)[number];
+export const PF_STAGE_STATUS_LABEL: Record<PfStageStatus, string> = {
+  NAO_INICIADA: "Não iniciada",
+  EM_ANDAMENTO: "Em andamento",
+  CONCLUIDA: "Concluída",
+  PENDENTE: "Pendente",
+};
+
+export const PF_MEETING_KINDS = [
+  "REUNIAO_1",
+  "REUNIAO_2",
+  "REUNIAO_3",
+  "MENSAL",
+  "EXTRAORDINARIA",
+] as const;
+export type PfMeetingKind = (typeof PF_MEETING_KINDS)[number];
+export const PF_MEETING_KIND_LABEL: Record<PfMeetingKind, string> = {
+  REUNIAO_1: "Reunião 1 — Diagnóstico",
+  REUNIAO_2: "Reunião 2 — Planejamento",
+  REUNIAO_3: "Reunião 3 — Avaliação e encerramento",
+  MENSAL: "Reunião mensal",
+  EXTRAORDINARIA: "Reunião extraordinária",
+};
+/** As três reuniões da jornada: só existe uma de cada. */
+export const PF_CORE_MEETINGS = [
+  "REUNIAO_1",
+  "REUNIAO_2",
+  "REUNIAO_3",
+] as const;
+export const PF_MEETING_STATUSES = [
+  "PREVISTA",
+  "REALIZADA",
+  "REMARCADA",
+  "CANCELADA",
+] as const;
+export type PfMeetingStatus = (typeof PF_MEETING_STATUSES)[number];
+export const PF_MEETING_STATUS_LABEL: Record<PfMeetingStatus, string> = {
+  PREVISTA: "Prevista",
+  REALIZADA: "Realizada",
+  REMARCADA: "Remarcada",
+  CANCELADA: "Cancelada",
+};
+
+export const PF_ACTION_STATUSES = [
+  "PENDENTE",
+  "EM_ANDAMENTO",
+  "CONCLUIDA",
+  "CANCELADA",
+] as const;
+export type PfActionStatus = (typeof PF_ACTION_STATUSES)[number];
+export const PF_ACTION_STATUS_LABEL: Record<PfActionStatus, string> = {
+  PENDENTE: "Pendente",
+  EM_ANDAMENTO: "Em andamento",
+  CONCLUIDA: "Concluída",
+  CANCELADA: "Cancelada",
 };
 
 export interface PfStage {
@@ -57,33 +135,138 @@ export interface PfStage {
   items: string[];
 }
 
+/** As 9 etapas da jornada. Antes da contratação (novo interessado, aguardando) vale só o status. */
 export const PF_STAGES: PfStage[] = [
-  { n: 1, name: "Novo interessado", doneStatus: "AGUARDANDO_CONTRATACAO", items: ["Primeiro contato (WhatsApp, Instagram ou indicação)", "Identificar a necessidade", "Apresentar a consultoria", "Enviar a proposta"] },
-  { n: 2, name: "Contratação confirmada", doneStatus: "CONTRATACAO_CONFIRMADA", items: ["Aceite do cliente", "Formalização", "Confirmar o pagamento", "Cadastrar no sistema administrativo"] },
-  { n: 3, name: "Boas-vindas e onboarding", doneStatus: "AGUARDANDO_DIAGNOSTICO", items: ["Enviar mensagem de boas-vindas", "Enviar o formulário de diagnóstico", "Solicitar as informações necessárias", "Liberar o acesso ao ROSAN LIFE", "Agendar a primeira reunião"] },
-  { n: 4, name: "Preparação do diagnóstico", doneStatus: "PRIMEIRA_REUNIAO_AGENDADA", items: ["Conferir as respostas do formulário", "Analisar receitas e despesas", "Analisar cartões e dívidas", "Preparar os pontos da reunião"] },
-  { n: 5, name: "Primeira reunião — diagnóstico financeiro", doneStatus: "DIAGNOSTICO_REALIZADO", deliverable: "Raio-X Financeiro Pessoal", items: ["Realizar a reunião 1 de 2", "Entregar o Raio-X Financeiro Pessoal"] },
-  { n: 6, name: "Construção do planejamento", doneStatus: "SEGUNDA_REUNIAO_AGENDADA", deliverable: "Planejamento Financeiro Mensal", items: ["Montar o orçamento mensal", "Definir limites por categoria", "Definir prioridades", "Definir reserva e metas", "Montar o plano de ação", "Agendar a segunda reunião"] },
-  { n: 7, name: "Segunda reunião — apresentação do planejamento", doneStatus: "CONSULTORIA_CONCLUIDA", items: ["Realizar a reunião 2 de 2", "Ensinar a usar o ROSAN LIFE"] },
-  { n: 8, name: "Encerramento", doneStatus: "AGUARDANDO_DECISAO", items: ["Enviar o resumo final", "Confirmar os 30 dias", "Apresentar as opções de continuidade", "Informar os 3 meses gratuitos do aplicativo"] },
-  { n: 9, name: "Definição da continuidade", doneStatus: "ATIVO_APLICATIVO", items: ["Registrar a opção escolhida pelo cliente"] },
-  { n: 10, name: "Acompanhamento pós-consultoria", doneStatus: "ATIVO_APLICATIVO", items: ["Acompanhar a assinatura do aplicativo ou os encontros e pagamentos mensais", "Manter o histórico do cliente"] },
+  {
+    n: 1,
+    name: "Contratação e boas-vindas",
+    doneStatus: "CONTRATACAO_CONFIRMADA",
+    items: [
+      "Aceite da cliente",
+      "Formalização",
+      "Confirmar o pagamento",
+      "Cadastrar no sistema administrativo",
+      "Enviar a mensagem de boas-vindas",
+    ],
+  },
+  {
+    n: 2,
+    name: "Onboarding",
+    doneStatus: "AGUARDANDO_DIAGNOSTICO",
+    items: [
+      "Enviar o formulário de diagnóstico",
+      "Solicitar as informações necessárias",
+      "Liberar o acesso ao ROSAN LIFE",
+      "Agendar a Reunião 1",
+    ],
+  },
+  {
+    n: 3,
+    name: "Reunião 1 — Diagnóstico",
+    doneStatus: "DIAGNOSTICO_REALIZADO",
+    deliverable: "Diagnóstico financeiro",
+    items: [
+      "Realizar a Reunião 1",
+      "Entregar o diagnóstico financeiro (Raio-X)",
+    ],
+  },
+  {
+    n: 4,
+    name: "Análise financeira",
+    doneStatus: "PLANEJAMENTO_EM_ELABORACAO",
+    items: [
+      "Conferir as respostas do formulário",
+      "Analisar receitas e despesas",
+      "Analisar cartões e dívidas",
+      "Elaborar o diagnóstico financeiro",
+    ],
+  },
+  {
+    n: 5,
+    name: "Reunião 2 — Planejamento",
+    doneStatus: "EXECUCAO_EM_ANDAMENTO",
+    deliverable: "Planejamento Financeiro Mensal",
+    items: [
+      "Montar o orçamento mensal",
+      "Definir limites por categoria",
+      "Definir prioridades",
+      "Definir reserva e metas",
+      "Montar o plano de ação",
+      "Agendar a Reunião 2",
+      "Realizar a Reunião 2",
+      "Ensinar a usar o ROSAN LIFE",
+    ],
+  },
+  {
+    n: 6,
+    name: "Execução e acompanhamento",
+    doneStatus: "TERCEIRA_REUNIAO_AGENDADA",
+    items: [
+      "Acompanhar os registros da cliente no ROSAN LIFE",
+      "Fazer as revisões semanais",
+      "Ajustar o orçamento, se necessário",
+      "Acompanhar o cumprimento do plano de ação",
+      "Agendar a Reunião 3",
+    ],
+  },
+  {
+    n: 7,
+    name: "Reunião 3 — Avaliação",
+    doneStatus: "CONSULTORIA_CONCLUIDA",
+    items: ["Realizar a Reunião 3", "Avaliar os resultados dos 30 dias"],
+  },
+  {
+    n: 8,
+    name: "Encerramento",
+    doneStatus: "AGUARDANDO_DECISAO",
+    deliverable: "Relatório de encerramento",
+    items: [
+      "Enviar o resumo final",
+      "Confirmar os 30 dias",
+      "Informar os 3 meses gratuitos do aplicativo",
+    ],
+  },
+  {
+    n: 9,
+    name: "Oferta de acompanhamento mensal",
+    doneStatus: "ATIVO_APLICATIVO",
+    items: [
+      "Apresentar as opções de continuidade",
+      "Registrar a decisão da cliente",
+    ],
+  },
 ];
 
 export const itemKey = (stage: number, i: number) => `${stage}.${i}`;
 
-/** Etapa atual a partir do status. */
+/** Etapa atual (1 a 9) a partir do status. Antes da contratação confirmada devolve 0. */
 export function stageOfStatus(s: PfStatus): number {
   switch (s) {
-    case "NOVO_INTERESSADO": case "AGUARDANDO_CONTRATACAO": return 1;
-    case "CONTRATACAO_CONFIRMADA": return 3;
-    case "AGUARDANDO_DIAGNOSTICO": return 3;
-    case "DIAGNOSTICO_EM_PREPARACAO": case "PRIMEIRA_REUNIAO_AGENDADA": return 4;
-    case "DIAGNOSTICO_REALIZADO": return 6;
-    case "PLANEJAMENTO_EM_ELABORACAO": case "SEGUNDA_REUNIAO_AGENDADA": return 6;
-    case "CONSULTORIA_CONCLUIDA": return 8;
-    case "AGUARDANDO_DECISAO": return 9;
-    case "ATIVO_APLICATIVO": case "ATIVO_ACOMPANHAMENTO": return 10;
+    case "NOVO_INTERESSADO":
+    case "AGUARDANDO_CONTRATACAO":
+      return 0;
+    case "CONTRATACAO_CONFIRMADA":
+      return 2;
+    case "AGUARDANDO_DIAGNOSTICO":
+    case "DIAGNOSTICO_EM_PREPARACAO":
+    case "PRIMEIRA_REUNIAO_AGENDADA":
+      return 3;
+    case "DIAGNOSTICO_REALIZADO":
+      return 4;
+    case "PLANEJAMENTO_EM_ELABORACAO":
+    case "SEGUNDA_REUNIAO_AGENDADA":
+      return 5;
+    case "EXECUCAO_EM_ANDAMENTO":
+      return 6;
+    case "TERCEIRA_REUNIAO_AGENDADA":
+      return 7;
+    case "CONSULTORIA_CONCLUIDA":
+      return 8;
+    case "AGUARDANDO_DECISAO":
+    case "ATIVO_APLICATIVO":
+    case "ATIVO_ACOMPANHAMENTO":
+    case "ENCERRADA":
+      return 9;
   }
 }
 
@@ -98,20 +281,130 @@ export function addMonthsIso(iso: string, months: number): string {
   const day = d.getUTCDate();
   d.setUTCDate(1);
   d.setUTCMonth(d.getUTCMonth() + months);
-  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  const last = new Date(
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0),
+  ).getUTCDate();
   d.setUTCDate(Math.min(day, last));
   return d.toISOString().slice(0, 10);
 }
 
 /** Prazos derivados: fim dos 30 dias (início + 30) e fim do bônus de 3 meses do app. */
-export function pfDeadlines(p: { startDate?: string | null; appBonusStart?: string | null }) {
+export function pfDeadlines(p: {
+  startDate?: string | null;
+  appBonusStart?: string | null;
+}) {
   return {
     endDate: p.startDate ? addDaysIso(p.startDate, 30) : null,
     appBonusEnd: p.appBonusStart ? addMonthsIso(p.appBonusStart, 3) : null,
   };
 }
 
-/** Consistência: opção B exige acompanhamento; status ativo exige continuidade. */
+/** Status que cada decisão de continuidade leva. Interesse ainda deixa a decisão em aberto. */
 export function statusForContinuity(c: PfContinuity): PfStatus {
-  return c === "ACOMPANHAMENTO_MENSAL" ? "ATIVO_ACOMPANHAMENTO" : "ATIVO_APLICATIVO";
+  switch (c) {
+    case "ACOMPANHAMENTO_MENSAL":
+      return "ATIVO_ACOMPANHAMENTO";
+    case "SEGUIR_SOZINHO":
+      return "ATIVO_APLICATIVO";
+    case "INTERESSE":
+      return "AGUARDANDO_DECISAO";
+    case "ENCERROU":
+    case "NAO_DESEJA":
+      return "ENCERRADA";
+  }
+}
+
+/** Situação de cada etapa a partir dos itens marcados (usada ao criar os registros e ao marcar itens). */
+export function stageStatusFromItems(
+  stage: number,
+  done: Iterable<string>,
+): PfStageStatus {
+  const set = new Set(done);
+  const def = PF_STAGES.find((s) => s.n === stage);
+  if (!def) return "NAO_INICIADA";
+  const n = def.items.filter((_, i) => set.has(itemKey(stage, i))).length;
+  return n === 0
+    ? "NAO_INICIADA"
+    : n === def.items.length
+      ? "CONCLUIDA"
+      : "EM_ANDAMENTO";
+}
+
+/** Progresso da jornada: etapas concluídas de 9. */
+export function pfProgress(stages: { status: PfStageStatus }[]) {
+  const done = stages.filter((s) => s.status === "CONCLUIDA").length;
+  return {
+    done,
+    total: PF_STAGES.length,
+    pct: Math.round((done / PF_STAGES.length) * 100),
+  };
+}
+
+export type PfAlert = {
+  kind: "reuniao_atrasada" | "etapa_pendente" | "prazo" | "acao_atrasada";
+  text: string;
+};
+
+/** Pontos de atenção da consultoria. Só olha o que está registrado; não inventa datas. */
+export function pfAlerts(i: {
+  today: string;
+  status: PfStatus;
+  endDate: string | null;
+  meetings: {
+    kind: PfMeetingKind;
+    status: PfMeetingStatus;
+    plannedOn: string | null;
+  }[];
+  stages: { stage: number; status: PfStageStatus }[];
+  actions: { status: PfActionStatus; dueOn: string | null }[];
+}): PfAlert[] {
+  const out: PfAlert[] = [];
+  for (const m of i.meetings)
+    if (m.status === "PREVISTA" && m.plannedOn && m.plannedOn < i.today)
+      out.push({
+        kind: "reuniao_atrasada",
+        text: `${PF_MEETING_KIND_LABEL[m.kind]} estava prevista para ${m.plannedOn.slice(8, 10)}/${m.plannedOn.slice(5, 7)} e não foi registrada`,
+      });
+  for (const s of i.stages)
+    if (s.status === "PENDENTE")
+      out.push({
+        kind: "etapa_pendente",
+        text: `Etapa ${s.stage} (${PF_STAGES.find((x) => x.n === s.stage)?.name}) está pendente`,
+      });
+  const ongoing =
+    PF_STATUSES.indexOf(i.status) >=
+      PF_STATUSES.indexOf("CONTRATACAO_CONFIRMADA") &&
+    PF_STATUSES.indexOf(i.status) <
+      PF_STATUSES.indexOf("CONSULTORIA_CONCLUIDA");
+  if (ongoing && i.endDate) {
+    const days = Math.round(
+      (Date.parse(`${i.endDate}T12:00:00Z`) -
+        Date.parse(`${i.today}T12:00:00Z`)) /
+        86_400_000,
+    );
+    if (days < 0)
+      out.push({
+        kind: "prazo",
+        text: `O prazo de 30 dias terminou há ${-days} ${-days === 1 ? "dia" : "dias"} e a consultoria não foi concluída`,
+      });
+    else if (days <= 7)
+      out.push({
+        kind: "prazo",
+        text:
+          days === 0
+            ? "Os 30 dias terminam hoje"
+            : `Faltam ${days} ${days === 1 ? "dia" : "dias"} para o fim dos 30 dias`,
+      });
+  }
+  for (const a of i.actions)
+    if (
+      (a.status === "PENDENTE" || a.status === "EM_ANDAMENTO") &&
+      a.dueOn &&
+      a.dueOn < i.today
+    )
+      out.push({
+        kind: "acao_atrasada",
+        text: `Ação do plano com prazo vencido em ${a.dueOn.slice(8, 10)}/${a.dueOn.slice(5, 7)}`,
+      });
+  return out;
 }
