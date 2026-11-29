@@ -31,7 +31,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
     { href: "/foco", label: "Foco", icon: "foco" },
     ...(dash ? [{ href: "/agenda", label: "Agenda", icon: "agenda" as const }] : []),
     { href: "/clientes", label: "Clientes", icon: "clientes", match: ["/central", "/cofre", "/rosan-life"] },
-    { href: "/resumo-dia", label: "Resumo do dia", icon: "resumo" },
+    { href: "/resumo-dia", label: "Resumos", icon: "resumo", match: ["/resumo"] },
     ...(crm ? [{ group: "Comercial", href: "/crm", label: "Funil", icon: "crm" as const, match: ["/comercial"] }] : []),
     ...(crm || can(actor, "contracts.manage") ? [{ group: "Comercial", href: crm ? "/propostas" : "/contratos", label: "Propostas e contratos", icon: "propostas" as const, match: ["/propostas", "/contratos"] }] : []),
     ...(can(actor, "pricing.manage") ? [{ group: "Comercial", href: "/precificacao", label: "Precificação", icon: "precificacao" as const }] : []),

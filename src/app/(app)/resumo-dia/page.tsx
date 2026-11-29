@@ -61,7 +61,12 @@ export default async function ResumoDia() {
 
   return (
     <>
-      <PageHeader title="Resumo do dia" description="O que você fez, o que ficou para trás, as pendências e as observações de hoje." actions={<Link href="/foco/resumo" className="btn-secondary">Resumo do foco</Link>} />
+      <PageHeader title="Resumo do dia" description={done.length ? `Hoje você concluiu ${done.length} tarefa${done.length === 1 ? "" : "s"}${minutes ? ` e registrou ${hm(minutes)}` : ""}. Isso é trabalho real, feito. O que ficou abre amanhã com calma.` : "O que você fez, o que ficou para trás, as pendências e as observações de hoje. O que ficou abre amanhã com calma."} actions={<Link href="/foco/resumo" className="btn-secondary">Resumo do foco</Link>} />
+      <nav className="mb-4 flex gap-1.5" aria-label="Período">
+        {[["/resumo-dia", "Dia"], ["/resumo?p=semana", "Semana"], ["/resumo?p=mes", "Mês"], ["/resumo?p=ano", "Ano"]].map(([h, t]) => (
+          <Link key={h} href={h!} aria-current={h === "/resumo-dia" ? "page" : undefined} className={`rounded-full px-4 py-1.5 text-sm ${h === "/resumo-dia" ? "bg-brand-900 text-white" : "bg-white text-brand-900 hover:bg-brand-50"}`}>{t}</Link>
+        ))}
+      </nav>
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
           ["Concluídas hoje", String(done.length)],
