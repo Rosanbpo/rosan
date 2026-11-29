@@ -7,7 +7,7 @@ import { requireActor } from "@/server/context";
 import { prisma } from "@/server/db";
 import { clientScope } from "@/server/services/access";
 import { can } from "@/domain/permissions";
-import { receivedBetween } from "@/server/services/receipts";
+import { overdueReceivables, receivedBetween } from "@/server/services/receipts";
 import { buildTaskWhere } from "@/server/services/tasks";
 
 export const metadata = { title: "Resumo do período" };
@@ -62,7 +62,7 @@ export default async function ResumoPeriodo({ searchParams }: { searchParams: Pr
   const timeIn = (a: string, b: string) => prisma.timeEntry.findMany({ where: { userId: actor.userId, workedOn: { gte: db(a), lt: db(b) } }, select: { minutes: true, workedOn: true, client: { select: { tradeName: true } } } });
 
   const money = can(actor, "finance.view");
-  const [done, prevDone, time, prevTime, focusN, overdue, closings, received, prevReceived] = await Promise.all([
+  const [done, prevDone, time, prevTime, focusN, overdue, closings, received, prevReceived, late] = await Promise.all([
     doneIn(from, to),
     doneIn(prevFrom, prevTo),
     timeIn(from, to),
@@ -72,6 +72,7 @@ export default async function ResumoPeriodo({ searchParams }: { searchParams: Pr
     prisma.clientClosing.count({ where: { organizationId: actor.organizationId, closedAt: { gte: inst(from), lt: inst(to) }, client: clientScope(actor) } }),
     money ? receivedBetween(actor, from, to) : Promise.resolve(0),
     money ? receivedBetween(actor, prevFrom, prevTo) : Promise.resolve(0),
+    money ? overdueReceivables(actor) : Promise.resolve({ rows: [], total: 0 }),
   ]);
 
   const minutes = time.reduce((a, e) => a + e.minutes, 0);
@@ -166,6 +167,23 @@ export default async function ResumoPeriodo({ searchParams }: { searchParams: Pr
           )}
         </section>
       </div>
+      {money && late.rows.length > 0 && (
+        <section className="card mt-4 p-4">
+          <h2 className="mb-2 flex items-baseline justify-between text-sm font-semibold text-brand-900">
+            Recebimentos em atraso
+            <span className="text-xs font-normal text-slate-500">{late.total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} em {late.rows.length} cliente{late.rows.length === 1 ? "" : "s"}</span>
+          </h2>
+          <ul className="divide-y divide-slate-100 text-sm">
+            {late.rows.slice(0, 10).map((r) => (
+              <li key={r.clientId} className="flex justify-between gap-3 py-1.5">
+                <Link href={`/clientes/${r.clientId}?aba=recebimentos`} className="truncate hover:underline">{r.name}</Link>
+                <span className="shrink-0 text-xs text-slate-500">{r.months.length} {r.months.length === 1 ? "mês" : "meses"} · {r.amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-slate-500">Considera a mensalidade contratada e as baixas registradas a partir de novembro de 2026, quando o controle de recebimentos começou. Conferir também o extrato antes de cobrar.</p>
+        </section>
+      )}
       <p className="mt-4 text-xs text-slate-500">Dados reais das suas tarefas concluídas, do tempo registrado e dos focos. O recebido vem das baixas feitas no painel de cada cliente (aba Recebimentos). Margem entra quando houver origem de dados.</p>
     </>
   );

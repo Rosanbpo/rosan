@@ -5,23 +5,31 @@ import type { ReceiptMonth, ReceiptStatus } from "@/server/services/receipts";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
-const STATUS: Record<ReceiptStatus, { label: string; cls: string }> = {
+const STATUS: Record<ReceiptStatus | "ATRASADO", { label: string; cls: string }> = {
   RECEBIDO: { label: "Recebido", cls: "bg-pastel-sage text-emerald-800" },
   PARCIAL: { label: "Recebido em parte", cls: "bg-pastel-yel text-amber-800" },
   ABERTO: { label: "A receber", cls: "bg-pastel-sky text-brand-900" },
+  ATRASADO: { label: "Em atraso", cls: "bg-pastel-rose text-red-800" },
   SEM_VALOR: { label: "Sem mensalidade definida", cls: "bg-slate-100 text-slate-600" },
 };
 
 export function ReceiptsPanel({ clientId, months, monthlyFee, billingDay, billingDay2, today }: { clientId: string; months: ReceiptMonth[]; monthlyFee: number | null; billingDay: number | null; billingDay2: number | null; today: string }) {
   const totalReceived = months.reduce((a, m) => a + m.received, 0);
+  const late = months.filter((m) => m.overdue);
+  const lateAmount = late.reduce((a, m) => a + Math.max(0, (m.expected ?? 0) - m.received), 0);
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-600">
         Dê baixa quando o cliente pagar a Rosan. {monthlyFee ? `Mensalidade contratada: ${brl(monthlyFee)}` : "Defina a mensalidade em Dados do cliente para acompanhar o que falta receber."}
         {billingDay ? ` Vencimento dia ${billingDay}${billingDay2 ? ` e ${billingDay2}` : ""}.` : ""} Recebido nos últimos {months.length} meses: <strong>{brl(totalReceived)}</strong>.
       </p>
+      {late.length > 0 && (
+        <div className="rounded-3xl bg-pastel-rose px-4 py-3 text-sm text-red-900">
+          <strong>{brl(lateAmount)}</strong> em atraso ({late.length} {late.length === 1 ? "mês" : "meses"}: {late.map((m) => monthLabel(m.competence).split(" de ")[0]).join(", ")}). Quando o cliente pagar, dê baixa no mês correspondente.
+        </div>
+      )}
       {months.map((m) => {
-        const st = STATUS[m.status];
+        const st = STATUS[m.overdue ? "ATRASADO" : m.status];
         const rest = m.expected ? Math.max(0, Math.round((m.expected - m.received) * 100) / 100) : 0;
         return (
           <Card key={m.competence} title={monthLabel(m.competence)}>

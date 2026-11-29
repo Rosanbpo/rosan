@@ -50,3 +50,18 @@ describe("baixa de recebimento do cliente", () => {
     await expect(receiptsOverview(s.op, c.id)).rejects.toBeInstanceOf(ForbiddenError);
   });
 });
+
+describe("recebimentos em atraso", () => {
+  it("lista o cliente com meses vencidos sem baixa e some após dar baixa", async () => {
+    const { overdueReceivables } = await import("@/server/services/receipts");
+    const s = await setupOrg();
+    const c = await createClient(s.admin, base({ serviceLines: ["BPO_FINANCEIRO"], startDate: "2026-01-01", billingDay: 1 }));
+    const before = await overdueReceivables(s.admin);
+    const row = before.rows.find((r) => r.clientId === c.id);
+    expect(row).toBeTruthy();
+    expect(row!.amount).toBeGreaterThanOrEqual(1000);
+    for (const comp of row!.months) await registerReceipt(s.admin, c.id, { competence: comp, amount: 1000, receivedOn: today() });
+    expect((await overdueReceivables(s.admin)).rows.find((r) => r.clientId === c.id)).toBeUndefined();
+    await expect(overdueReceivables(s.op)).rejects.toBeInstanceOf(ForbiddenError);
+  });
+});
