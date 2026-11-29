@@ -111,17 +111,17 @@ export function Sidebar({
         const heading = item.group && item.group !== items[idx - 1]?.group ? item.group : null;
         return (
           <div key={item.href} className="flex flex-col">
-            {heading && <p className="mt-3 mb-0.5 px-2.5 text-[10px] font-semibold tracking-[0.08em] text-slate-500 uppercase">{heading}</p>}
+            {heading && <p className="mt-3 mb-0.5 px-2.5 text-[10px] font-semibold tracking-[0.08em] text-brand-200 uppercase">{heading}</p>}
             <Link
               href={item.href}
               onClick={() => setOpen(false)}
               aria-current={active ? "page" : undefined}
               className={cx(
-                "group relative flex items-center gap-2.5 rounded-md px-2.5 py-[5px] text-[12.5px] transition-colors",
-                active ? "bg-white/10 font-medium text-white before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-r before:bg-sky-400" : "text-slate-400 hover:bg-white/[0.05] hover:text-white",
+                "group relative flex items-center gap-2.5 rounded-full px-3.5 py-[7px] text-[13px] transition-colors",
+                active ? "bg-gold/90 font-medium text-brand-900" : "text-brand-100 hover:bg-white/[0.07] hover:text-white",
               )}
             >
-              <Icon aria-hidden className={cx("h-[15px] w-[15px] shrink-0", active ? "text-sky-300" : "text-slate-500 group-hover:text-slate-300")} strokeWidth={1.75} />
+              <Icon aria-hidden className={cx("h-[15px] w-[15px] shrink-0", active ? "text-brand-900" : "text-brand-200 group-hover:text-white")} strokeWidth={1.75} />
               <span className="flex-1">{item.label}</span>
               {!!item.badge && (
                 <span className="rounded-full bg-red-500/90 px-1.5 text-xs font-medium text-white" aria-label={`${item.badge} itens`}>
@@ -181,7 +181,7 @@ export function Sidebar({
         </div>
       )}
 
-      <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col overflow-y-auto bg-brand-900 lg:flex">
+      <aside className="fixed inset-y-3 left-3 hidden w-60 flex-col overflow-y-auto rounded-[28px] bg-brand-900 lg:flex">
         {brand}
         {nav}
         {user}
