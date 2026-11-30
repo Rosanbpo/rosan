@@ -8,6 +8,7 @@ import { clientScope } from "./access";
 import { buildTaskWhere } from "./tasks";
 import { npsOverview } from "./nps";
 import { renewalsDueCount } from "./renewals";
+import { clientFlow } from "@/domain/client-flow";
 
 export type Insight = { tone: "success" | "warning" | "danger" | "info"; emoji: string; title: string; text: string; href: string; cta: string };
 
@@ -24,10 +25,10 @@ export async function homeOverview(actor: Actor, now = new Date()) {
   const w = (extra: object) => ({ AND: [base, extra] });
   const showFinance = can(actor, "finance.view");
 
-  const [clients, openTasks, dueTodayCount, overdueCount, waitingClient, minutesToday, minutesMonth, org, byStatus, next7, todayList, dayRows, doneToday, running] = await Promise.all([
+  const [clients, openTasks, dueTodayCount, overdueCount, waitingClient, minutesToday, minutesMonth, org, byStatus, next7, todayList, dayRows, doneToday, doneRows, running] = await Promise.all([
     prisma.client.findMany({
       where: { ...clientScope(actor), archivedAt: null, status: { not: "ENCERRADO" } },
-      select: { id: true, tradeName: true, status: true, monthlyFee: true, journeyStage: true, responsibleOperatorId: true },
+      select: { id: true, tradeName: true, status: true, monthlyFee: true, journeyStage: true, responsibleOperatorId: true, serviceLines: true },
     }),
     prisma.task.findMany({
       where: w(OPEN),
@@ -65,6 +66,7 @@ export async function homeOverview(actor: Actor, now = new Date()) {
       take: 40,
     }),
     prisma.task.count({ where: w({ status: "CONCLUIDA", completedAt: { gte: todayStart, lt: tomorrowStart } }) }),
+    prisma.task.findMany({ where: w({ status: "CONCLUIDA", completedAt: { gte: todayStart, lt: tomorrowStart }, clientId: { not: null } }), select: { clientId: true }, take: 500 }),
     prisma.runningTimer.findUnique({ where: { userId: actor.userId }, select: { taskId: true, startedAt: true } }),
   ]);
 
@@ -125,10 +127,31 @@ export async function homeOverview(actor: Actor, now = new Date()) {
     canTime: taskRights(actor, t).canTime,
   }));
 
+  // Clientes de hoje: quem tem tarefa para hoje, atrasada ou concluída hoje.
+  const doneBy = new Map<string, number>();
+  for (const r of doneRows) if (r.clientId) doneBy.set(r.clientId, (doneBy.get(r.clientId) ?? 0) + 1);
+  const waitBy = new Map<string, number>();
+  for (const t of openTasks) if (t.clientId && t.status === "AGUARDANDO_CLIENTE") waitBy.set(t.clientId, (waitBy.get(t.clientId) ?? 0) + 1);
+  const clientById = new Map(clients.map((c) => [c.id, c]));
+  const clientsToday: { id: string; name: string; hasLogo: boolean; serviceLines: string[]; done: number; total: number; nextTitle: string | null; flow: ReturnType<typeof clientFlow> }[] = byClient
+    .filter((c) => c.id && clientById.has(c.id) && (c.today > 0 || c.overdue > 0 || doneBy.has(c.id) || waitBy.has(c.id)))
+    .map((c) => {
+      const done = doneBy.get(c.id!) ?? 0;
+      const dueNow = c.today + c.overdue;
+      const flow = clientFlow({ open: dueNow, overdue: c.overdue, waiting: waitBy.get(c.id!) ?? 0 });
+      return { id: c.id!, name: c.name, hasLogo: c.hasLogo, serviceLines: clientById.get(c.id!)!.serviceLines, done, total: done + dueNow, nextTitle: c.next[0]?.title ?? null, flow };
+    });
+  // clientes que só têm tarefas concluídas hoje também entram
+  for (const [id, done] of doneBy) {
+    if (clientsToday.some((c) => c.id === id)) continue;
+    const c = clientById.get(id);
+    if (c) clientsToday.push({ id, name: c.tradeName, hasLogo: logoIds.has(id), serviceLines: c.serviceLines, done, total: done, nextTitle: null, flow: clientFlow({ open: 0, overdue: 0, waiting: waitBy.get(id) ?? 0 }) });
+  }
+
   const journey = clients.filter((c) => c.journeyStage).reduce<Record<string, { id: string; name: string }[]>>((acc, c) => { (acc[c.journeyStage!] ??= []).push({ id: c.id, name: c.tradeName }); return acc; }, {});
 
   return {
-    journey,
+    journey, clientsToday,
     today, mrr, activeClients: active.length, onboarding, dueToday: dueTodayCount, overdue: overdueCount, waitingClient,
     hoursToday: Math.round(((minutesToday._sum.minutes ?? 0) / 60) * 10) / 10,
     nps: nps.nps, insights, byClient, byStatus: byStatus.map((s) => ({ status: s.status, count: s._count._all })), next7, todayList,

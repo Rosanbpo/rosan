@@ -11,7 +11,7 @@ export async function commercialSummary(actor: Actor) {
   const now = new Date();
 
   const [leads, diagnoses, proposals, contracts, links] = await Promise.all([
-    prisma.lead.findMany({ where: { organizationId: org }, select: { id: true, stage: true, expectedFee: true, createdAt: true, closedAt: true } }),
+    prisma.lead.findMany({ where: { organizationId: org }, select: { id: true, stage: true, expectedFee: true, createdAt: true, closedAt: true, nextActionAt: true } }),
     prisma.clientDiagnosis.findMany({
       where: { organizationId: org, client: { ...clientScope(actor), archivedAt: null } },
       select: { clientId: true, token: true, tokenCreatedAt: true, submittedAt: true, source: true, viewedAt: true, client: { select: { tradeName: true } } },
@@ -41,6 +41,9 @@ export async function commercialSummary(actor: Actor) {
   const leadsMonth = leads.filter((l) => l.createdAt >= monthStart).length;
   const wonMonth = leads.filter((l) => l.stage === "GANHO" && l.closedAt && l.closedAt >= monthStart).length;
 
+  const todayStr = now.toISOString().slice(0, 10);
+  const followUpsOverdue = open.filter((l) => l.nextActionAt && l.nextActionAt.toISOString().slice(0, 10) < todayStr).length;
+
   // Diagnósticos (por cliente)
   const sentDx = diagnoses.filter((d) => d.token);
   const answeredDx = diagnoses.filter((d) => d.source === "CLIENTE" && d.submittedAt);
@@ -60,7 +63,7 @@ export async function commercialSummary(actor: Actor) {
   const sentContracts = awaiting.length + expired.length + signed.length;
 
   return {
-    leads: { open: open.length, openFee: open.reduce((a, l) => a + num(l.expectedFee), 0), month: leadsMonth, wonMonth, stages },
+    leads: { followUpsOverdue, open: open.length, openFee: open.reduce((a, l) => a + num(l.expectedFee), 0), month: leadsMonth, wonMonth, stages },
     diagnoses: {
       sent: sentDx.length,
       answered: answeredDx.length,
