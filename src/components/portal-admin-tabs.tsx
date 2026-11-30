@@ -8,6 +8,10 @@ import { listClientRequests } from "@/server/services/client-requests";
 import { listOutbox } from "@/server/services/notify";
 import { clientRecipients } from "@/server/services/notify";
 import * as A from "@/app/actions/portal-publicacao";
+import { RequestComposer } from "@/components/request-composer";
+import { QUESTION_CATEGORIES, QUESTION_TYPE } from "@/domain/client-requests";
+import { pendingReturns, requestAnswers } from "@/server/services/portal-answers";
+import { listLibrary } from "@/server/services/question-library";
 
 const dt = (d: Date | null) => (d ? d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }) : "—");
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10).split("-").reverse().join("/") : null);
@@ -16,12 +20,15 @@ const Flash = ({ ok, erro }: { ok?: string; erro?: string }) => (ok ? <p role="s
 const Box = ({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) => (
   <section className="card mb-4"><header className="border-b border-hair px-5 py-3.5"><h2 className="text-[15px] font-semibold text-brand-900">{title}</h2>{hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}</header><div className="p-5">{children}</div></section>
 );
-const TONE: Record<string, string> = { RASCUNHO: "bg-slate-100 text-slate-700", PUBLICADA: "bg-amber-100 text-amber-900", EM_ANALISE: "bg-sky-100 text-sky-800", CONCLUIDA: "bg-emerald-100 text-emerald-800", CANCELADA: "bg-slate-100 text-slate-500" };
+const TONE: Record<string, string> = { RASCUNHO: "bg-slate-100 text-slate-700", PUBLICADA: "bg-amber-100 text-amber-900", EM_ANALISE: "bg-sky-100 text-sky-800", CLIENTE_INFORMOU_ENVIO: "bg-indigo-100 text-indigo-800", AGUARDANDO_CLIENTE: "bg-amber-100 text-amber-900", CONCLUIDA: "bg-emerald-100 text-emerald-800", CANCELADA: "bg-slate-100 text-slate-500" };
 
 export async function RequestsTab({ actor, clientId, sp }: { actor: Actor; clientId: string; sp: Record<string, string | undefined> }) {
-  const [list, recipients] = await Promise.all([listClientRequests(actor, clientId), clientRecipients(actor.organizationId, clientId)]);
+  const [list, recipients, library, returns] = await Promise.all([listClientRequests(actor, clientId), clientRecipients(actor.organizationId, clientId), listLibrary(actor), pendingReturns(actor, clientId)]);
+  const reviewIds = list.filter((r) => ["EM_ANALISE", "CLIENTE_INFORMOU_ENVIO"].includes(r.status)).map((r) => r.id);
+  const answersBy = new Map(await Promise.all(reviewIds.map(async (id) => [id, await requestAnswers(actor, id)] as const)));
   const drafts = list.filter((r) => r.status === "RASCUNHO");
   const open = list.filter((r) => !["RASCUNHO", "CONCLUIDA", "CANCELADA"].includes(r.status));
+  const rowAnswers = (id: string) => answersBy.get(id) ?? [];
   const closed = list.filter((r) => ["CONCLUIDA", "CANCELADA"].includes(r.status));
   const row = (r: (typeof list)[number]) => (
     <details key={r.id} id={r.id} open={sp.sol === r.id} className="group rounded-xl border border-hair bg-white">
@@ -31,6 +38,14 @@ export async function RequestsTab({ actor, clientId, sp }: { actor: Actor; clien
       </summary>
       <div className="space-y-4 border-t border-hair p-4">
         <p className="whitespace-pre-line text-sm text-slate-700">{r.description}</p>
+        {r.amount && <p className="text-sm text-slate-700">Lançamento: <b>{Number(r.amount).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</b>{r.occurredOn ? ` em ${day(r.occurredOn)}` : ""}{r.bank ? ` · ${r.bank}` : ""}</p>}
+        {rowAnswers(r.id).some((q) => q.answers.length > 0) && (
+          <div className="rounded-lg bg-slate-50 p-3 text-sm">
+            <p className="mb-1 text-xs font-semibold text-slate-500">Respostas do cliente</p>
+            <dl className="space-y-1">{rowAnswers(r.id).filter((q) => q.answers.length > 0).map((q) => <div key={q.id}><dt className="text-xs text-slate-500">{q.label}</dt><dd className="font-medium text-brand-900">{q.answers[q.answers.length - 1]!.body === "SIM" ? "Sim" : q.answers[q.answers.length - 1]!.body === "NAO" ? "Não" : q.answers[q.answers.length - 1]!.body}</dd></div>)}</dl>
+            <p className="mt-1.5 text-xs text-slate-500">Enviado por {rowAnswers(r.id).flatMap((q) => q.answers)[0]?.userName ?? "cliente"}.</p>
+          </div>
+        )}
         {r.events.length > 0 && (
           <ol className="space-y-1.5 border-l-2 border-hair pl-4 text-sm">
             {r.events.map((e) => (
@@ -51,12 +66,14 @@ export async function RequestsTab({ actor, clientId, sp }: { actor: Actor; clien
         ) : (
           <div className="space-y-4">
             <form action={A.setRequestStatusAction.bind(null, clientId, r.id)} className="space-y-2">
-              <textarea name="note" rows={2} placeholder="Observação sobre a mudança de status (aparece no histórico do portal)" className="input w-full" aria-label="Observação" />
+              <textarea name="note" rows={2} placeholder="Observação (aparece para o cliente). Obrigatória ao solicitar novo envio ou devolver para pendente." className="input w-full" aria-label="Observação" />
               <label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" name="avisar" /> Avisar o cliente por e-mail desta atualização</label>
               <div className="flex flex-wrap gap-2">
-                {r.status !== "EM_ANALISE" && !["CONCLUIDA", "CANCELADA"].includes(r.status) && <button name="status" value="EM_ANALISE" className="btn-primary btn-sm">Marcar como Em análise pela Rosan</button>}
-                {!["CONCLUIDA", "CANCELADA"].includes(r.status) && <button name="status" value="CONCLUIDA" className="btn-secondary btn-sm">Dar baixa (Concluída)</button>}
-                {["CONCLUIDA", "CANCELADA", "EM_ANALISE"].includes(r.status) && <button name="status" value="PUBLICADA" className="btn-secondary btn-sm">Reabrir (Pendente)</button>}
+                {r.status === "CLIENTE_INFORMOU_ENVIO" && <button name="status" value="EM_ANALISE" className="btn-primary btn-sm">Confirmar recebimento e manter em análise</button>}
+                {r.status === "PUBLICADA" && <button name="status" value="EM_ANALISE" className="btn-primary btn-sm">Marcar como Em análise pela Rosan</button>}
+                {!["CONCLUIDA", "CANCELADA"].includes(r.status) && <button name="status" value="CONCLUIDA" className="btn-secondary btn-sm">Concluir</button>}
+                {["EM_ANALISE", "CLIENTE_INFORMOU_ENVIO"].includes(r.status) && <button name="status" value="AGUARDANDO_CLIENTE" className="btn-secondary btn-sm" title="Exige uma observação, que o cliente vê">Solicitar novo envio</button>}
+                {["EM_ANALISE", "CLIENTE_INFORMOU_ENVIO", "AGUARDANDO_CLIENTE", "CONCLUIDA", "CANCELADA"].includes(r.status) && <button name="status" value="PUBLICADA" className="btn-secondary btn-sm" title="Exige uma observação, que o cliente vê">Devolver para pendente</button>}
                 {!["CONCLUIDA", "CANCELADA"].includes(r.status) && <button name="status" value="CANCELADA" className="btn-ghost btn-sm text-red-700">Cancelar</button>}
               </div>
               <p className="text-xs text-slate-500">Só a equipe Rosan muda o status; o portal atualiza na hora. O e-mail só sai se você marcar a opção acima.</p>
@@ -70,17 +87,66 @@ export async function RequestsTab({ actor, clientId, sp }: { actor: Actor; clien
   return (
     <>
       <Flash ok={sp.ok} erro={sp.erro} />
-      <Box title="Nova pendência para o cliente" hint="Fica como rascunho: o cliente não vê e nenhum e-mail é enviado até você publicar. O cliente retorna por WhatsApp ou e-mail, não pelo portal.">
-        <form action={A.createRequestAction.bind(null, clientId)} className="grid gap-3 md:grid-cols-2">
-          <label className="text-sm">Título<input name="title" required minLength={3} maxLength={200} className="input mt-1" placeholder="Ex.: Extrato de outubro" /></label>
-          <label className="text-sm">Tipo<select name="kind" className="input mt-1">{Object.entries(REQUEST_KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-          <label className="text-sm md:col-span-2">Descrição da pendência<textarea name="description" required rows={3} maxLength={4000} className="input mt-1" /></label>
-          <label className="text-sm md:col-span-2">Orientação: o que o cliente precisa fazer<textarea name="orientation" rows={2} maxLength={1000} className="input mt-1" placeholder="Ex.: Envie o extrato de outubro em PDF" /></label>
-          <label className="text-sm">Canal para o retorno<select name="channel" className="input mt-1" defaultValue="WHATSAPP">{Object.entries(REQUEST_CHANNEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-          <label className="text-sm">Categoria<select name="category" className="input mt-1"><option value="">—</option>{REQUEST_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
-          <label className="text-sm">Prazo (opcional)<input name="dueOn" type="date" className="input mt-1" /></label>
-          <div className="md:col-span-2"><button className="btn-primary btn-sm">Salvar como rascunho</button></div>
-        </form>
+      {returns.length > 0 && (
+        <Box title={`Retornos do cliente aguardando conferência (${returns.length})`} hint="O cliente respondeu ou avisou que enviou documentos. Confira e conclua, uma pendência por vez, nos cartões abaixo.">
+          <ul className="space-y-3">
+            {returns.map((r) => (
+              <li key={r.id} className="rounded-xl border border-hair bg-white p-3 text-sm">
+                <p className="font-medium text-brand-900">{r.kind === "RESPOSTAS" ? "Respostas enviadas pelo portal" : "Cliente informou envio de documentos por e-mail"}{!r.seen && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">novo</span>}</p>
+                <p className="text-xs text-slate-500">{r.userName} · {dt(r.createdAt)} · {r.items.length} {r.items.length === 1 ? "pendência" : "pendências"}</p>
+                <ul className="mt-2 space-y-1">{r.items.map((i) => <li key={i.requestId} className="flex flex-wrap items-center justify-between gap-2"><Link href={`/clientes/${clientId}?aba=solicitacoes&sol=${i.requestId}#${i.requestId}`} className="text-brand-900 hover:underline">{i.code} · {i.title}</Link><span className={cx("rounded-full px-2 py-0.5 text-xs", TONE[i.status])}>{i.statusLabel}</span></li>)}</ul>
+                <p className="mt-2 text-xs text-slate-500">Ação necessária: conferir {r.kind === "RESPOSTAS" ? "as respostas" : "o recebimento por e-mail"} e concluir, pedir novo envio ou devolver.</p>
+                {!r.seen && <form action={A.markReturnSeenAction.bind(null, clientId, r.id)} className="mt-2"><button className="btn-ghost btn-sm">Marcar como visto</button></form>}
+              </li>
+            ))}
+          </ul>
+        </Box>
+      )}
+      <Box title="Nova pendência para o cliente" hint="Fica como rascunho: o cliente não vê e nenhum e-mail é enviado até você publicar.">
+        <RequestComposer action={A.createRequestAction.bind(null, clientId)} library={library.map((q) => ({ id: q.id, category: q.category, label: q.label, type: q.type, parentId: q.parentId, docOnYes: q.docOnYes, docLabel: q.docLabel, kinds: q.kinds }))} />
+      </Box>
+      <Box title="Biblioteca de perguntas" hint="Perguntas padrão reutilizáveis em qualquer tipo de solicitação. Editar ou excluir aqui não muda solicitações já criadas.">
+        <details>
+          <summary className="cursor-pointer text-sm font-medium text-brand-900">Gerenciar biblioteca ({library.length} perguntas)</summary>
+          <div className="mt-3 space-y-4">
+            {QUESTION_CATEGORIES.map((cat) => {
+              const qs = library.filter((q) => q.category === cat);
+              if (qs.length === 0) return null;
+              return (
+                <div key={cat}>
+                  <p className="text-xs font-semibold text-slate-500">{cat}</p>
+                  <ul className="mt-1 space-y-1.5">
+                    {qs.map((q, i) => (
+                      <li key={q.id} className="rounded-lg border border-hair bg-white p-2.5">
+                        <form action={A.updateLibraryQuestionAction.bind(null, clientId, q.id)} className="flex flex-wrap items-center gap-2">
+                          <input name="label" defaultValue={q.label} required minLength={3} maxLength={300} className="input min-w-[16rem] flex-1" aria-label="Pergunta" />
+                          <select name="category" defaultValue={q.category} className="input w-44" aria-label="Categoria">{QUESTION_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
+                          <select name="type" defaultValue={q.type} className="input w-36" aria-label="Tipo">{Object.entries(QUESTION_TYPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                          {q.kinds.map((k) => <input key={k} type="hidden" name="kinds" value={k} />)}
+                          {q.docOnYes && <><input type="hidden" name="docOnYes" value="on" /><input type="hidden" name="docLabel" value={q.docLabel ?? ""} /></>}
+                          <button className="btn-secondary btn-sm">Salvar</button>
+                        </form>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                          {q.parentId && <span>só aparece se a anterior for Sim</span>}
+                          {q.docOnYes && <span>Sim gera pedido de “{q.docLabel}”</span>}
+                          <form action={A.moveLibraryQuestionAction.bind(null, clientId, q.id, "UP")}><button className="hover:underline" disabled={i === 0}>subir</button></form>
+                          <form action={A.moveLibraryQuestionAction.bind(null, clientId, q.id, "DOWN")}><button className="hover:underline" disabled={i === qs.length - 1}>descer</button></form>
+                          <form action={A.deleteLibraryQuestionAction.bind(null, clientId, q.id)}><button className="text-red-700 hover:underline">excluir</button></form>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+            <form action={A.createLibraryQuestionAction.bind(null, clientId)} className="flex flex-wrap items-center gap-2 border-t border-hair pt-3">
+              <input name="label" required minLength={3} maxLength={300} className="input min-w-[16rem] flex-1" placeholder="Nova pergunta padrão" aria-label="Nova pergunta padrão" />
+              <select name="category" className="input w-44" aria-label="Categoria">{QUESTION_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
+              <select name="type" className="input w-36" aria-label="Tipo">{Object.entries(QUESTION_TYPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+              <button className="btn-primary btn-sm">Adicionar à biblioteca</button>
+            </form>
+          </div>
+        </details>
       </Box>
       <Box title={`Rascunhos (${drafts.length})`} hint="Prepare durante a rotina e publique tudo de uma vez: o cliente recebe um único e-mail.">
         {drafts.length === 0 ? <p className="text-sm text-slate-500">Nenhum rascunho.</p> : (

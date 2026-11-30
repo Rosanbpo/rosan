@@ -231,6 +231,25 @@ export default async function InicioPage() {
               <div key={x.l} className="rounded-2xl bg-pastel-sand px-4 py-3"><span className="block text-2xl font-light tabular-nums text-brand-900">{x.v}</span><span className="block text-xs text-slate-600">{x.l}</span></div>
             ))}
           </div>
+          {portal.returns.length > 0 && (
+            <div className="mt-4 rounded-2xl border border-[#D2B37D]/50 bg-[#fbf8f2] p-4" role="region" aria-label="Retornos do cliente aguardando conferência">
+              <h3 className="text-sm font-semibold text-brand-900">Retornos do cliente aguardando conferência ({portal.returns.length})</h3>
+              <ul className="mt-2 divide-y divide-hair text-sm">
+                {portal.returns.slice(0, 8).map((r) => {
+                  const open = r.items.filter((i) => i.open);
+                  return (
+                    <li key={r.id} className="py-2">
+                      <Link href={`/clientes/${r.client.id}?aba=solicitacoes&sol=${open[0]?.requestId ?? ""}`} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 hover:underline">
+                        <span className="font-medium text-brand-900">{r.client.tradeName} <span className="font-normal text-slate-600">· {r.kind === "RESPOSTAS" ? "respostas enviadas pelo portal" : "informou envio de documentos por e-mail"}</span></span>
+                        <span className="text-xs text-slate-500">{new Date(r.createdAt).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}</span>
+                      </Link>
+                      <p className="text-xs text-slate-600">{open.length} {open.length === 1 ? "pendência" : "pendências"} ({open.slice(0, 4).map((i) => i.code).join(", ")}{open.length > 4 ? "…" : ""}) · ação: conferir e concluir, pedir novo envio ou devolver</p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
           {portal.overdueClients.length > 0 && <p className="mt-3 text-xs text-slate-600">Em atraso: {portal.overdueClients.slice(0, 6).map((c, i) => <span key={c.id}>{i ? ", " : ""}<Link href={`/clientes/${c.id}`} className="underline">{c.name}</Link></span>)}.</p>}
           {portal.activity.length > 0 && (
             <ul className="mt-3 divide-y divide-hair text-sm">

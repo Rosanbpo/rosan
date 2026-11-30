@@ -1,6 +1,6 @@
 import { startOfToday } from "@/domain/dates";
 import type { Prisma, TaskStatus as DbTaskStatus } from "@prisma/client";
-import { instantToLocalDate, instantToLocalTime, isValidLocalDate, localDateTimeToInstant, localDateToDbDate } from "@/domain/dates";
+import { addDays, weekday, instantToLocalDate, instantToLocalTime, isValidLocalDate, localDateTimeToInstant, localDateToDbDate } from "@/domain/dates";
 import type { Priority, TaskCategory, TaskStatus } from "@/domain/enums";
 import { CLOSED_STATUSES, STATUS_LABEL } from "@/domain/enums";
 import { ForbiddenError, NotFoundError, ValidationError, can, type Actor } from "@/domain/permissions";
@@ -610,13 +610,15 @@ export async function peopleWithClients(actor: Actor) {
 }
 
 /** Mudar o dia do prazo mantendo o horário. Responsável, revisor e gestores podem. */
-export async function rescheduleTask(actor: Actor, taskId: string, rawDate: unknown) {
+export async function rescheduleTask(actor: Actor, taskId: string, rawDate: unknown, rawTime?: unknown) {
   const before = await assertTaskAccess(actor, taskId);
   assertOpen(before);
   if (!canWorkOn(actor, before)) throw new ForbiddenError("Você não pode alterar o prazo desta tarefa.");
   const date = typeof rawDate === "string" ? rawDate : "";
   if (!isValidLocalDate(date)) throw new ValidationError("Informe uma data válida.", { dueDate: "Data inválida." });
-  const time = instantToLocalTime(before.dueAt, APP_TIMEZONE);
+  const given = typeof rawTime === "string" ? rawTime.trim() : "";
+  if (given && !/^([01]\d|2[0-3]):[0-5]\d$/.test(given)) throw new ValidationError("Informe um horário válido.", { dueTime: "Horário inválido." });
+  const time = given || instantToLocalTime(before.dueAt, APP_TIMEZONE);
   const dueAt = localDateTimeToInstant(date, time, APP_TIMEZONE);
   if (dueAt.getTime() === before.dueAt.getTime()) return before;
   const startAt = before.startAt && before.startAt > dueAt ? null : before.startAt;
@@ -659,4 +661,28 @@ export async function deleteTask(actor: Actor, taskId: string) {
       summary: `Tarefa excluída: ${before.title}`,
     });
   });
+}
+
+export type PostponeOption = "LATER_TODAY" | "TOMORROW" | "NEXT_BUSINESS_DAY" | "CUSTOM";
+
+/** Adia uma tarefa: mais tarde hoje (+2h, no máximo 23:59), amanhã, próximo dia útil ou data e hora escolhidas. */
+export async function postponeTask(actor: Actor, taskId: string, option: PostponeOption, custom?: { date?: string; time?: string }, now = new Date()) {
+  const today = instantToLocalDate(now, APP_TIMEZONE);
+  let date = today;
+  let time: string | undefined;
+  if (option === "LATER_TODAY") {
+    const later = new Date(now.getTime() + 2 * 3600000);
+    if (instantToLocalDate(later, APP_TIMEZONE) !== today) time = "23:59";
+    else time = instantToLocalTime(later, APP_TIMEZONE);
+  } else if (option === "TOMORROW") date = addDays(today, 1);
+  else if (option === "NEXT_BUSINESS_DAY") {
+    date = addDays(today, 1);
+    while (weekday(date) === 0 || weekday(date) === 6) date = addDays(date, 1);
+  } else if (option === "CUSTOM") {
+    if (!custom?.date) throw new ValidationError("Escolha a data.");
+    date = custom.date;
+    time = custom.time || undefined;
+    if (localDateTimeToInstant(date, time ?? "23:59", APP_TIMEZONE).getTime() < now.getTime() - 60_000) throw new ValidationError("Escolha uma data e hora no futuro.");
+  } else throw new ValidationError("Opção de adiamento inválida.");
+  return rescheduleTask(actor, taskId, date, time);
 }

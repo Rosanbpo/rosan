@@ -44,30 +44,41 @@ export async function deleteReminder(actor: Actor, id: string) {
 }
 
 /** Cria uma tarefa do cliente a partir do lembrete e marca o lembrete como feito. */
-export async function reminderToTask(actor: Actor, id: string, dueDate: string) {
+export interface ReminderTaskInput { title?: string; description?: string; dueDate: string; dueTime?: string; priority?: string; assigneeId?: string }
+
+/** Vira tarefa mantendo o vínculo (o lembrete fica concluído e aponta para a tarefa; não duplica). */
+export async function reminderToTask(actor: Actor, id: string, input: string | ReminderTaskInput) {
   const r = await own(actor, id);
   if (r.taskId) throw new ValidationError("Este lembrete já virou tarefa.");
+  const i: ReminderTaskInput = typeof input === "string" ? { dueDate: input } : input;
+  const title = (i.title ?? "").trim() || (r.text.length > 140 ? `${r.text.slice(0, 137)}…` : r.text);
   const task = await createTask(actor, {
     clientId: r.clientId,
-    title: r.text.length > 140 ? `${r.text.slice(0, 137)}…` : r.text,
-    description: r.text.length > 140 ? r.text : undefined,
+    title,
+    description: (i.description ?? "").trim() || (r.text.length > 140 ? r.text : undefined),
     category: "OUTRAS",
-    priority: "NORMAL",
-    dueDate,
-    dueTime: "18:00",
-    assigneeId: actor.userId,
+    priority: i.priority || "NORMAL",
+    dueDate: i.dueDate,
+    dueTime: i.dueTime || "18:00",
+    assigneeId: i.assigneeId || actor.userId,
     checklist: [],
   });
   await prisma.clientReminder.update({ where: { id }, data: { taskId: task.id, done: true, doneAt: new Date() } });
   return task;
 }
 
-/** Cria um RASCUNHO de solicitação ao cliente a partir do lembrete e conclui o lembrete (sem duplicar). Nada é publicado nem enviado. */
-export async function reminderToRequest(actor: Actor, id: string) {
+/** Cria um RASCUNHO de pendência a partir do lembrete, guarda o vínculo (requestId) e não duplica. Nada é publicado nem enviado. */
+export async function reminderToRequest(actor: Actor, id: string, input: { title?: string; description?: string; kind?: string } = {}) {
   const r = await own(actor, id);
-  if (r.done || r.taskId) throw new ValidationError("Este lembrete já foi resolvido.");
-  const title = r.text.length > 80 ? `${r.text.slice(0, 77)}…` : r.text;
-  const req = await createRequest(actor, r.clientId, { title, description: r.text });
-  await prisma.clientReminder.update({ where: { id }, data: { done: true, doneAt: new Date() } });
+  if (r.done || r.taskId || r.requestId) throw new ValidationError("Este lembrete já foi resolvido.");
+  const kind = input.kind === "DOCUMENTO" ? "DOCUMENTO" : "GERAL";
+  const title = (input.title ?? "").trim() || (r.text.length > 80 ? `${r.text.slice(0, 77)}…` : r.text);
+  const req = await createRequest(actor, r.clientId, { kind, title, description: (input.description ?? "").trim() || r.text });
+  await prisma.clientReminder.update({ where: { id }, data: { requestId: req.id, done: true, doneAt: new Date() } });
   return req;
+}
+
+/** Cria um lembrete a partir de texto de uma observação (o texto é guardado inteiro, sem copiar e colar). */
+export async function createReminderFromNote(actor: Actor, clientId: string, text: string) {
+  return addReminder(actor, clientId, text.length > 500 ? text.slice(0, 500) : text);
 }

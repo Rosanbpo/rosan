@@ -6,6 +6,8 @@ import { ValidationError } from "@/domain/permissions";
 import type { ActionState } from "@/lib/action-state";
 import { clearPortalCookie, getPortalSession, PORTAL_COOKIE, portalBaseUrl, portalPath, setPortalCookie } from "@/server/portal-session";
 import { sendResetEmail } from "@/server/portal-mail";
+import { revalidatePath } from "next/cache";
+import { informDocuments, saveAnswerDraft, submitAnswers } from "@/server/services/portal-answers";
 import { acceptInvite, endSession, portalLogin, requestPasswordReset, resetPassword } from "@/server/services/portal-auth";
 import { cookies } from "next/headers";
 
@@ -71,4 +73,40 @@ export async function requirePortal() {
   const s = await getPortalSession();
   if (!s) redirect(portalPath("/portal/login"));
   return s;
+}
+
+export interface PortalReply { ok: boolean; message?: string; error?: string }
+
+async function reply(fn: (s: Awaited<ReturnType<typeof requirePortal>>) => Promise<string | void>): Promise<PortalReply> {
+  try {
+    const s = await requirePortal();
+    const message = await fn(s);
+    return { ok: true, message: message ?? undefined };
+  } catch (e) {
+    unstable_rethrow(e);
+    if (e instanceof ValidationError) return { ok: false, error: e.message };
+    console.error("[portal]", e);
+    return { ok: false, error: "Não foi possível concluir. Tente novamente." };
+  }
+}
+
+/** Autosave de uma resposta. Fica no servidor, então não se perde ao sair da página. */
+export async function saveAnswerAction(clientId: string, requestId: string, questionId: string, body: string) {
+  return reply(async (s) => { await saveAnswerDraft(s, clientId, { requestId, questionId, body }); });
+}
+
+export async function submitAnswersAction(clientId: string, requestIds: string[]) {
+  return reply(async (s) => {
+    const r = await submitAnswers(s, clientId, requestIds);
+    revalidatePath("/portal", "layout");
+    return r.sent === 1 ? "1 resposta enviada. A Rosan vai analisar." : `${r.sent} respostas enviadas. A Rosan vai analisar.`;
+  });
+}
+
+export async function informDocumentsAction(clientId: string, requestIds: string[]) {
+  return reply(async (s) => {
+    const r = await informDocuments(s, clientId, requestIds);
+    revalidatePath("/portal", "layout");
+    return r.informed === 1 ? "Aviso registrado. A Rosan vai conferir o documento." : `Aviso registrado para ${r.informed} documentos. A Rosan vai conferir.`;
+  });
 }

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 import { ClientReminders } from "@/components/client-reminders";
+import { QuickNotes } from "@/components/quick-notes";
+import { listQuickNotes } from "@/server/services/quick-notes";
 import { DayTaskCard, StartRoutineButton, type DayTask } from "@/components/day-tasks";
 import { addDays, instantToLocalDate, localDateTimeToInstant } from "@/domain/dates";
 import { CATEGORY_LABEL, PRIORITY_LABEL, STATUS_LABEL, type Priority, type TaskCategory, type TaskStatus } from "@/domain/enums";
@@ -9,7 +11,7 @@ import { fmtDateTime } from "@/lib/format";
 import { APP_TIMEZONE } from "@/server/config";
 import { requireActor } from "@/server/context";
 import { listReminders } from "@/server/services/client-reminders";
-import { checklistsOf, dayOverview, listTasks } from "@/server/services/tasks";
+import { assignableUsers, checklistsOf, dayOverview, listTasks } from "@/server/services/tasks";
 import { getRunningTimer } from "@/server/services/timer";
 
 /** Aba "Hoje" do painel do cliente: tarefas do dia, lembretes e rotina na mesma tela. */
@@ -19,11 +21,13 @@ export async function ClientDayPanel({ clientId }: { clientId: string }) {
   const today = instantToLocalDate(now, APP_TIMEZONE);
   const dayStart = localDateTimeToInstant(today, "00:00", APP_TIMEZONE);
   const dayEnd = localDateTimeToInstant(addDays(today, 1), "00:00", APP_TIMEZONE);
-  const [result, reminders, running, overview] = await Promise.all([
+  const [result, reminders, running, overview, assignees, quick] = await Promise.all([
     listTasks(actor, { clientId, open: true, dueTo: dayEnd, sort: "due", pageSize: 100 }),
     listReminders(actor, clientId),
     getRunningTimer(actor),
     dayOverview(actor, dayStart, dayEnd),
+    assignableUsers(actor, clientId),
+    listQuickNotes(actor, clientId),
   ]);
   const checklists = await checklistsOf(result.rows.map((t) => t.id));
   const tasks: DayTask[] = result.rows.map((t) => {
@@ -37,6 +41,9 @@ export async function ClientDayPanel({ clientId }: { clientId: string }) {
       waiting: status === "AGUARDANDO_CLIENTE" || status === "AGUARDANDO_TERCEIRO",
       statusLabel: STATUS_LABEL[status],
       priorityLabel: PRIORITY_LABEL[t.priority as Priority] ?? "",
+      description: t.description ? (t.description.length > 120 ? `${t.description.slice(0, 117)}…` : t.description) : undefined,
+      clientName: t.client?.tradeName ?? null,
+      canDelete: actor.role !== "OPERADOR" || (t.createdById === actor.userId && t.origin === "MANUAL"),
       isRoutine: t.origin === "RECORRENTE",
       canTime: taskRights(actor, { status, assigneeId: t.assigneeId, reviewerId: t.reviewerId, createdById: t.createdById, origin: t.origin }).canTime,
       runningSince: running?.taskId === t.id ? running.startedAt : null,
@@ -108,11 +115,16 @@ export async function ClientDayPanel({ clientId }: { clientId: string }) {
             </Link>
           </p>
         </div>
+        <div className="space-y-4">
         <ClientReminders
           clientId={clientId}
           today={today}
-          reminders={reminders.map((r) => ({ id: r.id, text: r.text, done: r.done, taskId: r.taskId, dueOn: r.dueOn ? r.dueOn.toISOString().slice(0, 10) : null, createdLabel: fmtDateTime(r.createdAt).slice(0, 10) }))}
+          assignees={assignees.map((u) => ({ id: u.id, name: u.name }))}
+          me={actor.userId}
+          reminders={reminders.map((r) => ({ id: r.id, text: r.text, done: r.done, taskId: r.taskId, requestId: r.requestId, dueOn: r.dueOn ? r.dueOn.toISOString().slice(0, 10) : null, createdLabel: fmtDateTime(r.createdAt).slice(0, 10) }))}
         />
+          <QuickNotes clientId={clientId} notes={quick.map((n) => ({ id: n.id, content: n.content, createdLabel: fmtDateTime(n.createdAt).slice(0, 16), author: n.author }))} />
+        </div>
       </div>
     </div>
   );

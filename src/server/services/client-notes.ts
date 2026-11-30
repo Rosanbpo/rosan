@@ -24,7 +24,7 @@ export async function getClientNote(actor: Actor, noteId: string) {
   return { ...row, meetingDateLocal: row.meetingDate ? dbDateToLocalDate(row.meetingDate) : null };
 }
 
-const LABEL = { PARTICULARIDADE: "Particularidade", ATA: "Ata de reunião" } as const;
+const LABEL = { PARTICULARIDADE: "Particularidade", ATA: "Ata de reunião", RAPIDA: "Observação rápida" } as const;
 
 export async function createClientNote(actor: Actor, clientId: string, raw: unknown) {
   await assertClientAccess(actor, clientId);

@@ -6,7 +6,7 @@ import type { ActionState } from "@/lib/action-state";
 import { formObject, runAction } from "@/server/action-utils";
 import * as notes from "@/server/services/client-notes";
 
-const TAB = { PARTICULARIDADE: "particularidades", ATA: "atas" } as const;
+const TAB = { PARTICULARIDADE: "particularidades", ATA: "atas", RAPIDA: "hoje" } as const;
 
 export async function createClientNoteAction(clientId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   let kind: keyof typeof TAB = "PARTICULARIDADE";
