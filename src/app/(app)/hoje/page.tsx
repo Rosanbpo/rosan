@@ -20,38 +20,44 @@ export default async function TodayPage() {
   const lateTotal = rows.reduce((n, r) => n + r.late, 0);
   const label = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: APP_TIMEZONE }).format(now);
 
+  const doneTotal = rows.reduce((n, r) => n + r.done, 0);
+  const tones = ["bg-pastel-lav", "bg-pastel-sage", "bg-pastel-sky", "bg-pastel-yel", "bg-pastel-rose"];
+
   return (
     <>
       <PageHeader
-        title="Hoje"
-        description={`${label} · ${todayTotal} para hoje${lateTotal ? ` · ${lateTotal} atrasadas` : ""}. Escolha um cliente, faça as tarefas do dia e passe para o próximo.`}
+        title="Hoje, por cliente"
+        description={`${label} · ${todayTotal} para hoje${lateTotal ? ` · ${lateTotal} atrasadas` : ""}${doneTotal ? ` · ${doneTotal} concluídas` : ""}. Abra um cliente, faça o que está previsto para hoje, registre o que ficou pendente e passe para o próximo.`}
       />
       {rows.length === 0 ? (
         <EmptyState title="Nada pendente para hoje" description="Não há tarefas abertas com prazo até hoje." />
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {rows.map((r) => {
+        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {rows.map((r, i) => {
             const href = r.clientId ? `/clientes/${r.clientId}?aba=hoje` : "/avulsas";
+            const all = r.total + r.done;
+            const finished = r.total === 0;
             return (
               <li key={r.clientId ?? "avulsas"}>
-                <Link
-                  href={href}
-                  className={cx(
-                    "card group flex items-center gap-3 p-4 transition-colors hover:border-brand-700",
-                    !r.clientId && "border-brand-200 bg-brand-50/50",
-                  )}
-                >
-                  <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-semibold", r.clientId ? "bg-brand-50 text-brand-700" : "bg-brand-100 text-brand-900")}>
-                    {r.clientId ? r.name.slice(0, 2).toUpperCase() : <Inbox aria-hidden className="h-5 w-5" />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-semibold text-brand-900">{r.clientId ? r.name : "Avulsas"}</span>
-                    <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs">
-                      {r.today > 0 && <span className="font-medium text-amber-700">{r.today} hoje</span>}
-                      {r.late > 0 && <span className="font-medium text-red-700">{r.late} atrasadas</span>}
+                <Link href={href} className="card group block p-5 transition-shadow hover:shadow-[0_14px_36px_rgba(15,30,58,0.09)]">
+                  <span className="flex items-center gap-3">
+                    <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-brand-900", r.clientId ? tones[i % tones.length] : "bg-brand-100")}>
+                      {r.clientId ? r.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") : <Inbox aria-hidden className="h-5 w-5" />}
                     </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-medium text-brand-900">{r.clientId ? r.name : "Avulsas"}</span>
+                      <span className="block text-xs text-slate-500">{finished ? "Concluído hoje" : `${r.done} de ${all} tarefas concluídas`}</span>
+                    </span>
+                    {finished && <span className="rounded-full bg-pastel-sage px-2.5 py-1 text-xs text-brand-900">Concluído</span>}
+                    <ChevronRight aria-hidden className="h-4 w-4 text-slate-300 group-hover:text-brand-700" />
                   </span>
-                  <ChevronRight aria-hidden className="h-4 w-4 text-slate-300 group-hover:text-brand-700" />
+                  <span className="mt-4 block h-1.5 rounded-full bg-brand-50"><span className="block h-full rounded-full bg-gold" style={{ width: `${all ? Math.round((r.done / all) * 100) : 0}%` }} /></span>
+                  <span className="mt-3 flex flex-wrap gap-2 text-xs">
+                    {r.late > 0 && <span className="rounded-full bg-pastel-rose px-2.5 py-1 text-red-700">{r.late} atrasada{r.late === 1 ? "" : "s"}</span>}
+                    {r.today > 0 && <span className="rounded-full bg-pastel-yel px-2.5 py-1 text-brand-900">{r.today} para hoje</span>}
+                    {r.waiting > 0 && <span className="rounded-full bg-pastel-lav px-2.5 py-1 text-brand-900">{r.waiting} aguardando</span>}
+                    {r.late === 0 && r.today === 0 && r.waiting === 0 && <span className="rounded-full bg-brand-50 px-2.5 py-1 text-slate-600">Sem alertas</span>}
+                  </span>
                 </Link>
               </li>
             );

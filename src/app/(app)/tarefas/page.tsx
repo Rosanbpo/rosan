@@ -127,7 +127,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
               "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors",
               activeQuick === c.key
                 ? "border-brand-900 bg-brand-900 text-white"
-                : "border-[#d3dae5] bg-white text-slate-700 hover:border-brand-700 hover:text-brand-900",
+                : "border-transparent bg-white text-slate-700 hover:text-brand-900",
             )}
           >
             {c.label}
@@ -191,7 +191,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         </details>
       </form>
 
-      <nav aria-label="Visualização" className="mb-4 inline-flex rounded-md border border-slate-200 bg-white p-0.5">
+      <nav aria-label="Visualização" className="mb-4 inline-flex rounded-full bg-white p-1">
         {[
           { v: "lista", label: "Lista", Icon: List },
           { v: "clientes", label: "Por cliente", Icon: Building2 },
@@ -203,8 +203,8 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
             href={viewHref(v)}
             aria-current={view === v ? "page" : undefined}
             className={cx(
-              "inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-sm",
-              view === v ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-100",
+              "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm",
+              view === v ? "bg-brand-900 text-white" : "text-slate-600 hover:text-brand-900",
             )}
           >
             <Icon aria-hidden className="h-4 w-4" /> {label}

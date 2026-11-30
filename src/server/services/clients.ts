@@ -15,7 +15,20 @@ export interface ClientListFilters {
   q?: string;
   status?: ClientStatus;
   archived?: boolean;
+  service?: "BPO_FINANCEIRO" | "CONSULTORIA_PF";
   page?: number;
+}
+
+/** Números do topo da lista de clientes (carteira ativa do ator). */
+export async function clientCounts(actor: Actor) {
+  const base = { ...clientScope(actor), archivedAt: null };
+  const [active, onboarding, pf, bpo] = await Promise.all([
+    prisma.client.count({ where: { ...base, status: "ATIVO" } }),
+    prisma.client.count({ where: { ...base, status: "IMPLANTACAO" } }),
+    prisma.client.count({ where: { ...base, serviceLines: { has: "CONSULTORIA_PF" }, status: { not: "ENCERRADO" } } }),
+    prisma.client.count({ where: { ...base, serviceLines: { has: "BPO_FINANCEIRO" }, status: { not: "ENCERRADO" } } }),
+  ]);
+  return { active, onboarding, pf, bpo };
 }
 
 export async function listClients(actor: Actor, filters: ClientListFilters = {}) {
@@ -24,6 +37,7 @@ export async function listClients(actor: Actor, filters: ClientListFilters = {})
     ...clientScope(actor),
     archivedAt: filters.archived ? { not: null } : null,
     ...(filters.status ? { status: filters.status } : {}),
+    ...(filters.service ? { serviceLines: { has: filters.service } } : {}),
     ...(filters.q
       ? {
           OR: [
