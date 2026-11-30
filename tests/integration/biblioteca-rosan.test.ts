@@ -93,7 +93,7 @@ describe("Jornada com textos padrão", () => {
   });
 });
 
-import { setReview, structureOverview } from "@/server/services/structure";
+import { addStructureItem, removeStructureItem, setReview, structureOverview } from "@/server/services/structure";
 
 describe("Estrutura Rosan: validação", () => {
   it("acompanha o que está validado e o que falta, só para a administradora", async () => {
@@ -111,6 +111,26 @@ describe("Estrutura Rosan: validação", () => {
     expect((await structureOverview(s.admin)).find((a) => a.id === "jornada")!.validated).toBe(0);
     await expect(setReview(s.op, "cultura", "VALIDADO")).rejects.toBeInstanceOf(ForbiddenError);
     await expect(structureOverview(s.gestor)).rejects.toBeInstanceOf(ForbiddenError);
+  });
+});
+
+describe("Estrutura Rosan: links e itens acrescentados", () => {
+  it("guarda o link do slide, aceita itens novos e traz o que um BPO precisa ter", async () => {
+    const s = await setupOrg();
+    await setReview(s.admin, "extra:slide-apresentacao", "VALIDADO", "", "https://canva.com/slide");
+    const com = (await structureOverview(s.admin)).find((a) => a.id === "comercial")!;
+    expect(com.items.find((i) => i.key === "extra:slide-apresentacao")!.url).toBe("https://canva.com/slide");
+    await expect(setReview(s.admin, "extra:slide-onboarding", "VALIDADO", "", "javascript:alert(1)")).rejects.toThrow();
+    await setReview(s.admin, "extra:slide-apresentacao", "PENDENTE", "", "");
+    expect((await structureOverview(s.admin)).find((a) => a.id === "bpo-juridico")).toBeTruthy();
+    await addStructureItem(s.admin, "bpo-juridico", "Seguro cibernético");
+    const ov = await structureOverview(s.admin);
+    const novo = ov.find((a) => a.id === "bpo-juridico")!.items.find((i) => i.custom)!;
+    expect(novo.title).toBe("Seguro cibernético");
+    await expect(addStructureItem(s.admin, "nao-existe", "Teste")).rejects.toThrow();
+    await expect(addStructureItem(s.op, "bpo-juridico", "Teste")).rejects.toBeInstanceOf(ForbiddenError);
+    await removeStructureItem(s.admin, novo.key.slice(7));
+    expect((await structureOverview(s.admin)).find((a) => a.id === "bpo-juridico")!.items.some((i) => i.custom)).toBe(false);
   });
 });
 

@@ -17,7 +17,7 @@ import { STAGE_TONE } from "@/lib/ui";
 import { cx, TONE } from "@/lib/ui";
 import { requireActor } from "@/server/context";
 import { structureOverview } from "@/server/services/structure";
-import { setReviewAction } from "@/app/actions/biblioteca";
+import { addStructureItemAction, removeStructureItemAction, setReviewAction } from "@/app/actions/biblioteca";
 import {
   accessMatrix, allowedSections, journeyOverview, listMaterials, listSharedMessages, MATERIAL_CATEGORIES, systemMessagesFor, templatesWithoutStage,
 } from "@/server/services/library";
@@ -41,7 +41,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const allowed = await allowedSections(actor);
   const admin = can(actor, "templates.manage");
   const tabs: Array<{ key: string; label: string; emoji: string }> = [
-    ...(admin ? [{ key: "visao", label: "Visão geral", emoji: "✅" }] : []),
+    ...(admin ? [{ key: "visao", label: "Mapa da estrutura", emoji: "✅" }] : []),
     ...LIBRARY_SECTIONS.filter((s) => s.key !== "padroes" && (allowed.includes(s.key) || (s.key === "jornada" && allowed.includes("padroes")))),
     ...(can(actor, "users.manage") ? [{ key: "acessos", label: "Quem vê o quê", emoji: "🔐" }] : []),
   ];
@@ -513,7 +513,7 @@ async function Overview({ actor, filtro }: { actor: Actor; filtro?: string }) {
       <div className="card p-4">
         <p className="text-sm font-medium text-brand-900">✅ Estrutura validada: {done} de {total} itens ({pct}%){adjust > 0 ? ` · ${adjust} para ajustar` : ""}</p>
         <div className="mt-2 h-2.5 rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} /></div>
-        <p className="mt-2 text-xs text-slate-500">Revise cada item (abra, edite se quiser) e marque como <b>Validado</b>. Se algo precisa mudar, marque <b>Ajustar</b> e anote o que falta. Tudo o que está aqui alimenta as tarefas, a jornada do cliente e do lead e o CRM.</p>
+        <p className="mt-2 text-xs text-slate-500">Revise cada item (abra, edite se quiser) e marque como <b>Validado</b>. Cole o <b>link</b> do slide ou documento padrão no próprio item. Se algo precisa mudar, marque <b>Ajustar</b> e anote o que falta. Tudo o que está aqui alimenta as tarefas, a jornada do cliente e do lead e o CRM.</p>
         <div className="mt-3 flex flex-wrap gap-2">{chip(undefined, "Todos")}{chip("falta", "Falta validar")}{chip("ajustar", "Para ajustar")}{chip("ok", "Validados")}</div>
       </div>
       {areas.map((a) => {
@@ -539,15 +539,28 @@ async function Overview({ actor, filtro }: { actor: Actor; filtro?: string }) {
                         {i.status === "VALIDADO" ? "✅ Validado" : i.status === "AJUSTAR" ? "✏️ Ajustar" : "⏳ Pendente"}
                       </span>
                       <span className="min-w-0 flex-1 text-sm">{i.href ? <Link href={i.href} className="text-brand-800 hover:underline">{i.title}</Link> : <span className="text-slate-800">{i.title}</span>}</span>
-                      <input name="note" defaultValue={i.note ?? ""} placeholder="Anotação (o que ajustar)" className="input w-56 text-xs" />
+                      <input name="note" defaultValue={i.note ?? ""} placeholder="Anotação (o que ajustar)" className="input w-48 text-xs" />
+                      <input name="url" defaultValue={i.url ?? ""} placeholder="Link (Drive, Canva…)" className="input w-44 text-xs" />
+                      {i.url && <a href={i.url} target="_blank" rel="noopener noreferrer" className="btn-secondary btn-sm">Abrir ↗</a>}
                       <button name="status" value="VALIDADO" type="submit" className="btn-secondary btn-sm">✅</button>
                       <button name="status" value="AJUSTAR" type="submit" className="btn-secondary btn-sm">✏️</button>
                       {i.status !== "PENDENTE" && <button name="status" value="PENDENTE" type="submit" className="text-xs text-slate-400 hover:text-brand-700">limpar</button>}
                     </form>
+                    {i.custom && (
+                      <form action={removeStructureItemAction} className="mt-1 text-right">
+                        <input type="hidden" name="id" value={i.key.slice(7)} /><input type="hidden" name="area" value={a.id} />
+                        <button type="submit" className="text-xs text-slate-400 hover:text-red-600">remover item</button>
+                      </form>
+                    )}
                   </li>
                 ))}
               </ul>
             )}
+            <form action={addStructureItemAction} className="mt-3 flex flex-wrap gap-2">
+              <input type="hidden" name="area" value={a.id} />
+              <input name="title" required minLength={3} maxLength={200} placeholder="Acrescentar um item a esta área" className="input min-w-0 flex-1 text-sm" />
+              <button type="submit" className="btn-secondary btn-sm">Acrescentar</button>
+            </form>
           </section>
         );
       })}

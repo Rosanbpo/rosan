@@ -1477,9 +1477,22 @@ model StructureReview {
   /// VALIDADO | AJUSTAR
   status         String
   note           String?
+  /// Link do slide, documento ou modelo padrão (Drive, Canva...).
+  url            String?
   updatedAt      DateTime @updatedAt
 
   @@unique([organizationId, key])
+}
+
+/// Itens que a administradora acrescenta ao mapa da estrutura.
+model StructureCustomItem {
+  id             String   @id @default(cuid())
+  organizationId String
+  area           String
+  title          String
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, area])
 }
 
 /// Andamento do roteiro da reunião de diagnóstico de um lead: falas marcadas e anotações.
