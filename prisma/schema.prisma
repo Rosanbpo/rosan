@@ -1899,3 +1899,53 @@ model ClientReceipt {
   @@index([clientId, competence])
   @@index([organizationId, receivedOn])
 }
+
+/// Inventário da Estrutura da Rosan: aponta para o registro original (não copia o conteúdo).
+model StructureInventoryItem {
+  id              String   @id @default(cuid())
+  organizationId  String
+  /// AREA, ESTRUTURA_ORG, SERVICO, PROCESSO, POP, JORNADA, DOCUMENTO, MODELO, LINK, MENSAGEM, EMAIL, PRAZO, CHECKLIST, TAREFA_RECORRENTE, INDICADOR, AUTOMACAO, SISTEMA, INTEGRACAO, MELHORIA
+  kind            String
+  name            String
+  description     String?
+  category        String?
+  area            String?
+  sourceModule    String?
+  /// Tipo e id do registro original (ex.: "pop" + id). Vazio quando o item foi cadastrado à mão.
+  sourceType      String?
+  sourceId        String?
+  sourceHref      String?
+  /// IMPLEMENTADO | PARCIAL | VISUAL | PENDENTE | PRECISA_REVISAO | DUPLICADO
+  implStatus      String   @default("PENDENTE")
+  /// AGUARDANDO_VALIDACAO | APROVADO | NECESSITA_AJUSTES | REPROVADO
+  validation      String   @default("AGUARDANDO_VALIDACAO")
+  /// Pendências encontradas pelo levantamento automático (refeitas a cada levantamento).
+  autoPendencies  String?
+  /// Pendências e observações da administradora (nunca sobrescritas).
+  pendencies      String?
+  suggestions     String?
+  notes           String?
+  needsCentralize Boolean  @default(false)
+  /// APROVEITAR | CORRIGIR | SUBSTITUIR
+  decision        String?
+  manual          Boolean  @default(false)
+  duplicateOfId   String?
+  surveyedAt      DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([organizationId, sourceType, sourceId])
+  @@index([organizationId, kind])
+  @@index([organizationId, validation])
+}
+
+/// Relação entre dois itens do inventário.
+model StructureInventoryLink {
+  id             String @id @default(cuid())
+  organizationId String
+  fromId         String
+  toId           String
+
+  @@unique([fromId, toId])
+  @@index([organizationId])
+}

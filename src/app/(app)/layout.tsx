@@ -42,7 +42,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
     ...(dash ? [{ group: "Gestão", href: "/relatorios", label: "Relatórios", icon: "relatorios" as const }] : []),
     ...(can(actor, "recurrences.manage") ? [{ group: "Mais", href: "/rotinas", label: "Rotinas", icon: "rotinas" as const }] : []),
     { group: "Mais", href: "/projetos", label: "Projetos", icon: "projetos" },
-    ...(can(actor, "templates.manage") ? [{ href: "/estrutura", label: "Estrutura Rosan", icon: "biblioteca" as const, match: ["/biblioteca", "/pops", "/cultura", "/esteiras"] }] : [{ group: "Mais", href: "/biblioteca", label: "Conhecimento", icon: "biblioteca" as const, match: ["/pops", "/cultura"] }]),
+    ...(can(actor, "templates.manage") ? [{ href: "/estrutura", label: "Estrutura da Rosan", icon: "biblioteca" as const, match: ["/biblioteca", "/pops", "/cultura", "/esteiras"] }] : [{ group: "Mais", href: "/biblioteca", label: "Conhecimento", icon: "biblioteca" as const, match: ["/pops", "/cultura"] }]),
     ...(can(actor, "org.settings") ? [{ group: "Mais", href: "/configuracoes", label: "Configuração", icon: "config" as const }] : []),
     { group: "Mais", href: "/conta", label: "Minha conta", icon: "conta" },
   ];
