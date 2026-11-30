@@ -13,7 +13,7 @@ export function SectionTabs({ sections }: { sections: SectionDef[] }) {
   const section = sections.find((s) => s.tabs.some((t) => t.href === pathname));
   if (!section || section.tabs.length < 2) return null;
   return (
-    <nav aria-label="Seções desta área" className="mb-5 flex flex-wrap gap-1 border-b border-slate-200">
+    <nav aria-label="Seções desta área" className="mb-5 flex flex-wrap gap-1.5">
       {section.tabs.map((t) => {
         const active = t.href === pathname;
         return (
@@ -21,7 +21,7 @@ export function SectionTabs({ sections }: { sections: SectionDef[] }) {
             key={t.href}
             href={t.href}
             aria-current={active ? "page" : undefined}
-            className={cx("-mb-px border-b-2 px-3.5 py-2 text-[13px] font-medium transition-colors", active ? "border-brand-900 text-brand-900" : "border-transparent text-slate-500 hover:text-brand-900")}
+            className={cx("rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors", active ? "bg-brand-900 text-white" : "bg-white text-slate-600 hover:text-brand-900")}
           >
             {t.label}
           </Link>

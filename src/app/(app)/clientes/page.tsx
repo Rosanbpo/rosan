@@ -7,7 +7,7 @@ import { ClientStatusBadge } from "@/components/ui/badges";
 import { Select } from "@/components/filter-select";
 import { fmtCnpj, fmtMoney } from "@/lib/format";
 import { requireActor } from "@/server/context";
-import { listClients } from "@/server/services/clients";
+import { clientCounts, listClients } from "@/server/services/clients";
 import { oneOf, pageOf, str } from "@/server/page-utils";
 
 export const metadata = { title: "Clientes" };
@@ -18,7 +18,10 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   const actor = await requireActor();
   const sp = await searchParams;
   const archived = str(sp, "arquivados") === "1";
+  const service = oneOf(str(sp, "servico"), ["BPO_FINANCEIRO", "CONSULTORIA_PF"] as const);
+  const counts = await clientCounts(actor);
   const result = await listClients(actor, {
+    service,
     q: str(sp, "q"),
     status: oneOf(str(sp, "status"), CLIENT_STATUSES),
     archived,
@@ -50,7 +53,19 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           </div>
         }
       />
+      <section aria-label="Resumo da carteira" className="mb-5 grid gap-3 sm:grid-cols-3">
+        <div className="rounded-3xl bg-pastel-sage px-5 py-4"><p className="text-xs text-slate-600">Clientes ativos</p><p className="text-3xl font-light text-brand-900">{counts.active}</p><p className="text-xs text-slate-600">{counts.bpo} com BPO Financeiro</p></div>
+        <div className="rounded-3xl bg-pastel-yel px-5 py-4"><p className="text-xs text-slate-600">Em implantação</p><p className="text-3xl font-light text-brand-900">{counts.onboarding}</p></div>
+        <div className="rounded-3xl bg-pastel-lav px-5 py-4"><p className="text-xs text-slate-600">Consultoria PF</p><p className="text-3xl font-light text-brand-900">{counts.pf}</p></div>
+      </section>
+      <nav aria-label="Filtrar por serviço" className="mb-4 flex flex-wrap gap-1.5">
+        {[{ k: undefined, l: "Todos", h: "/clientes" }, { k: "BPO_FINANCEIRO", l: "BPO Financeiro", h: "/clientes?servico=BPO_FINANCEIRO" }, { k: "CONSULTORIA_PF", l: "Consultoria PF", h: "/clientes?servico=CONSULTORIA_PF" }].map((t) => (
+          <Link key={t.l} href={t.h} aria-current={service === t.k ? "page" : undefined} className={`rounded-full px-4 py-1.5 text-[13px] font-medium ${service === t.k ? "bg-brand-900 text-white" : "bg-white text-slate-600 hover:text-brand-900"}`}>{t.l}</Link>
+        ))}
+        {manage && <Link href="/rosan-life" className="rounded-full bg-white px-4 py-1.5 text-[13px] font-medium text-slate-600 hover:text-brand-900">Acompanhamento ROSAN LIFE</Link>}
+      </nav>
       <form className="card mb-4 grid grid-cols-2 gap-3 p-4 md:grid-cols-5" aria-label="Filtros de clientes">
+        {service && <input type="hidden" name="servico" value={service} />}
         <div className="col-span-2">
           <label htmlFor="f-q" className="label text-xs">
             Pesquisa
@@ -85,7 +100,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
               <thead>
                 <tr>
                   <th scope="col">Cliente</th>
-                  <th scope="col">Status</th>
+                  <th scope="col">Serviço</th>
+                  <th scope="col">Situação</th>
                   <th scope="col">Etapa</th>
                   {showFee && (
                     <th scope="col" className="text-right">
@@ -111,6 +127,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
                         {c.cnpj && ` · ${fmtCnpj(c.cnpj)}`}
                       </p>
                     </td>
+                    <td className="whitespace-nowrap text-slate-600">{c.serviceLines.map((l) => (l === "CONSULTORIA_PF" ? "Consultoria PF" : "BPO Financeiro")).join(", ") || "—"}</td>
                     <td>
                       <ClientStatusBadge status={c.status} />
                     </td>

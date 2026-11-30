@@ -75,19 +75,25 @@ function orderFor(sort: TaskFilters["sort"]): Prisma.TaskOrderByWithRelationInpu
 
 /** Tarefas em aberto até o fim do dia (do dia + atrasadas), agrupadas por cliente. clientId null = avulsas. */
 export async function dayOverview(actor: Actor, dayStart: Date, dayEnd: Date) {
-  const [upto, today] = await Promise.all([
+  const [upto, today, doneToday, waiting] = await Promise.all([
     prisma.task.groupBy({ by: ["clientId"], where: buildTaskWhere(actor, { open: true, dueTo: dayEnd }), _count: { _all: true } }),
     prisma.task.groupBy({ by: ["clientId"], where: buildTaskWhere(actor, { open: true, dueFrom: dayStart, dueTo: dayEnd }), _count: { _all: true } }),
+    prisma.task.groupBy({ by: ["clientId"], where: { AND: [buildTaskWhere(actor, {}), { status: "CONCLUIDA", completedAt: { gte: dayStart, lt: dayEnd } }] }, _count: { _all: true } }),
+    prisma.task.groupBy({ by: ["clientId"], where: { AND: [buildTaskWhere(actor, {}), { status: "AGUARDANDO_CLIENTE" }] }, _count: { _all: true } }),
   ]);
   const todayBy = new Map(today.map((g) => [g.clientId, g._count._all]));
-  const ids = upto.map((g) => g.clientId).filter((v): v is string => !!v);
+  const doneBy = new Map(doneToday.map((g) => [g.clientId, g._count._all]));
+  const waitBy = new Map(waiting.map((g) => [g.clientId, g._count._all]));
+  const uptoBy = new Map(upto.map((g) => [g.clientId, g._count._all]));
+  const keys = [...new Set([...uptoBy.keys(), ...doneBy.keys()])];
+  const ids = keys.filter((v): v is string => !!v);
   const clients = await prisma.client.findMany({ where: { id: { in: ids } }, select: { id: true, tradeName: true } });
   const names = new Map(clients.map((c) => [c.id, c.tradeName]));
-  return upto
-    .map((g) => {
-      const total = g._count._all;
-      const t = todayBy.get(g.clientId) ?? 0;
-      return { clientId: g.clientId, name: g.clientId ? names.get(g.clientId) ?? "Cliente" : "Avulsas", today: t, late: total - t, total };
+  return keys
+    .map((clientId) => {
+      const total = uptoBy.get(clientId) ?? 0;
+      const t = todayBy.get(clientId) ?? 0;
+      return { clientId, name: clientId ? names.get(clientId) ?? "Cliente" : "Avulsas", today: t, late: total - t, total, done: doneBy.get(clientId) ?? 0, waiting: waitBy.get(clientId) ?? 0 };
     })
     .sort((a, b) => (a.clientId === null ? -1 : b.clientId === null ? 1 : b.late + b.today - (a.late + a.today) || a.name.localeCompare(b.name, "pt-BR")));
 }
