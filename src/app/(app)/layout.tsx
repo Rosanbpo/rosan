@@ -42,7 +42,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
     ...(dash ? [{ group: "Gestão", href: "/relatorios", label: "Relatórios", icon: "relatorios" as const }] : []),
     ...(can(actor, "recurrences.manage") ? [{ group: "Mais", href: "/rotinas", label: "Rotinas", icon: "rotinas" as const }] : []),
     { group: "Mais", href: "/projetos", label: "Projetos", icon: "projetos" },
-    { group: "Mais", href: "/biblioteca", label: "Conhecimento", icon: "biblioteca", match: ["/pops", "/cultura"] },
+    ...(can(actor, "templates.manage") ? [{ href: "/estrutura", label: "Estrutura Rosan", icon: "biblioteca" as const, match: ["/biblioteca", "/pops", "/cultura", "/esteiras"] }] : [{ group: "Mais", href: "/biblioteca", label: "Conhecimento", icon: "biblioteca" as const, match: ["/pops", "/cultura"] }]),
     ...(can(actor, "org.settings") ? [{ group: "Mais", href: "/configuracoes", label: "Configuração", icon: "config" as const }] : []),
     { group: "Mais", href: "/conta", label: "Minha conta", icon: "conta" },
   ];
@@ -52,7 +52,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
     ...(crm ? [{ tabs: [{ href: "/crm", label: "Funil" }, { href: "/comercial", label: "Painel comercial" }] }] : []),
     ...(crm ? [{ tabs: [{ href: "/propostas", label: "Propostas" }, ...(can(actor, "contracts.manage") ? [{ href: "/contratos", label: "Contratos" }] : [])] }] : []),
     ...(dash ? [{ tabs: [{ href: "/executivo", label: "Executivo" }, { href: "/metas", label: "Metas" }, { href: "/simulador", label: "Simulador" }, { href: "/churn", label: "Saídas" }] }] : []),
-    { tabs: [{ href: "/biblioteca", label: "Estrutura Rosan" }, ...(lib.includes("pops") ? [{ href: "/pops", label: "Processos e POPs" }] : []), ...(lib.includes("cultura") ? [{ href: "/cultura", label: "Missão e valores" }] : [])] },
+    { tabs: [...(can(actor, "templates.manage") ? [{ href: "/estrutura", label: "Visão da estrutura" }] : []), { href: "/biblioteca", label: "Estrutura Rosan" }, ...(lib.includes("pops") ? [{ href: "/pops", label: "Processos e POPs" }] : []), ...(lib.includes("cultura") ? [{ href: "/cultura", label: "Missão e valores" }] : [])] },
   ];
 
   return (
