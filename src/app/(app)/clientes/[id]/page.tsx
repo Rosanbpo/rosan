@@ -63,6 +63,7 @@ import { ClientStatusBadge } from "@/components/ui/badges";
 import { CLIENT_FLOW_LABEL, clientFlow } from "@/domain/client-flow";
 import { TaskTable } from "@/components/task-table";
 import { PortalTab, ReportsTab, RequestsTab } from "@/components/portal-admin-tabs";
+import { MinutesTab } from "@/components/minutes-admin";
 import { closingProgress } from "@/domain/closing";
 import { JourneyStepper } from "@/components/journey-stepper";
 import { DiagnosisPanel } from "@/components/diagnosis-panel";
@@ -237,7 +238,8 @@ const TABS: Array<{
     icon: Hourglass,
     show: (_a, _e, _f, lines) => lines.includes("BPO_FINANCEIRO"),
   },
-  { key: "atas", label: "Atas", icon: NotebookPen, show: () => true },
+  { key: "reunioes", label: "Reuniões e atas", icon: NotebookPen, show: () => true },
+  { key: "atas", label: "Atas (formato anterior)", icon: NotebookPen, show: () => true },
   {
     key: "fechamentos",
     label: "Fechamentos",
@@ -297,9 +299,9 @@ const GROUPS: Array<{
   },
   {
     key: "g-combinados",
-    label: "Observações e atas",
+    label: "Atas e Acordos",
     icon: BookOpenCheck,
-    keys: ["pops", "atas"],
+    keys: ["reunioes", "pops", "atas"],
   },
   {
     key: "g-fech",
@@ -1246,6 +1248,7 @@ export default async function ClientPage({
             </div>
           )}
 
+          {aba === "reunioes" && <MinutesTab actor={actor} clientId={id} sp={sp} />}
           {aba === "solicitacoes" && <RequestsTab actor={actor} clientId={id} sp={sp} />}
           {aba === "relatorios" && <ReportsTab actor={actor} clientId={id} sp={sp} />}
           {aba === "portal" && <PortalTab actor={actor} clientId={id} sp={sp} />}

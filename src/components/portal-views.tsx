@@ -7,6 +7,10 @@ import { portalReports, portalClosings } from "@/server/services/client-reports"
 import { portalRequests } from "@/server/services/client-requests";
 import { PortalResponder, type PRequest } from "@/components/portal-responder";
 import type { PortalSession } from "@/server/services/portal-auth";
+import { portalMeetings } from "@/server/services/meetings";
+import { portalCommitments } from "@/server/services/minutes";
+import { MEETING_STATUS, type MeetingStatus } from "@/domain/meetings";
+import { DeclareButton } from "@/components/declare-button";
 
 /** Telas do portal. A mesma implementação serve ao cliente e à prévia da gestora (somente leitura). */
 export interface ViewCtx {
@@ -24,6 +28,8 @@ export interface ViewCtx {
 export const PORTAL_SECTIONS = [
   { slug: "", label: "Início" },
   { slug: "pendencias", label: "Pendências e acompanhamento" },
+  { slug: "reunioes", label: "Reuniões" },
+  { slug: "compromissos", label: "Combinados" },
   { slug: "dashboard", label: "Dashboard financeiro" },
   { slug: "relatorios", label: "Relatórios" },
   { slug: "mensalidades", label: "Mensalidades" },
@@ -73,6 +79,7 @@ export async function HomeView(c: ViewCtx) {
           <span className="rounded-lg bg-[#D2B37D] px-3 py-1.5 text-sm font-medium text-[#071938]">Ver</span>
         </Link>
       )}
+      <HomeAttention {...c} />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card><p className="text-xs text-slate-500">Mensalidade</p><p className="mt-1 text-xl font-semibold tabular-nums text-[#071938]">{brl(f.monthlyFee)}</p><p className="mt-1 text-xs text-slate-500">{f.billingDay ? `Vence todo dia ${f.billingDay}` : "Vencimento não informado"}</p><div className="mt-2"><Pill tone={PAY_TONE[f.situation]}>{PAYMENT_LABEL[f.situation]}</Pill></div>{f.currentInvoiceUrl && f.situation !== "PAGAMENTO_CONFIRMADO" && <a href={f.currentInvoiceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-medium text-[#6E4E40] underline">Abrir fatura</a>}<Link href={`${c.base}/mensalidades`} className="mt-2 block text-xs text-slate-500 hover:underline">Ver histórico</Link></Card>
         <Link href={`${c.base}/pendencias`} className="block"><Card><p className="text-xs text-slate-500">Pendências</p><p className="mt-1 text-xl font-semibold tabular-nums text-[#071938]">{h.openCount} em aberto</p><p className="mt-1 text-xs text-slate-500">{h.inAnalysis.length} em análise pela Rosan</p><p className="mt-2 text-xs text-slate-500">{h.needsAnswer.length > 0 ? `${h.needsAnswer.length} precisam da sua atenção` : "Nada precisa da sua atenção"}</p></Card></Link>
@@ -227,5 +234,82 @@ export async function HistoricoView(c: ViewCtx) {
         <Card><ul className="divide-y divide-slate-100">{feed.map((i, k) => <li key={k} className="py-3 text-sm"><Link href={`${c.base}${i.href}`} className="font-medium text-[#071938] hover:underline">{i.title}</Link>{i.detail && <p className="text-slate-600">{i.detail}</p>}<p className="text-xs text-slate-500">{dt(i.at)}</p></li>)}</ul></Card>
       )}
     </>
+  );
+}
+
+
+type PMeeting = Awaited<ReturnType<typeof portalMeetings>>["upcoming"][number];
+const MEET_TONE: Record<string, string> = { AGENDADA: "bg-sky-50 text-sky-800", REAGENDADA: "bg-amber-50 text-amber-900", REALIZADA: "bg-emerald-50 text-emerald-800", CANCELADA: "bg-slate-100 text-slate-600" };
+const TASK_TONE: Record<string, string> = { PENDENTE: "bg-amber-50 text-amber-900", EM_ANDAMENTO: "bg-sky-50 text-sky-800", CONCLUIDA: "bg-emerald-50 text-emerald-800", ATRASADA: "bg-red-50 text-red-800", CANCELADA: "bg-slate-100 text-slate-600" };
+
+function MeetingCard({ m, highlight }: { m: PMeeting; highlight?: boolean }) {
+  return (
+    <article className={cx("rounded-2xl border bg-white p-5", highlight ? "border-[#071938]" : "border-[#D2B37D]/40")}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0"><h3 className="font-semibold text-[#071938]">{m.title}</h3><p className="mt-0.5 text-sm text-slate-600">{day(m.date)} às {m.startTime}{m.endTime ? ` até ${m.endTime}` : ""} · {m.format === "ONLINE" ? "Online" : "Presencial"}</p></div>
+        <Pill tone={MEET_TONE[m.status] ?? "bg-slate-100 text-slate-700"}>{MEETING_STATUS[m.status as MeetingStatus]}</Pill>
+      </div>
+      {m.description && <p className="mt-3 whitespace-pre-line text-sm text-slate-700">{m.description}</p>}
+      {m.location && <p className="mt-2 text-sm text-slate-700">Local: {m.location}</p>}
+      {m.link && ["AGENDADA", "REAGENDADA"].includes(m.status) && <a href={m.link} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block rounded-lg bg-[#071938] px-4 py-2 text-sm font-medium text-white">Acessar reunião</a>}
+    </article>
+  );
+}
+
+export async function ReunioesView(c: ViewCtx) {
+  const m = await portalMeetings(c.session, c.clientId);
+  return (
+    <>
+      <Title sub="Os encontros combinados com a Rosan.">Reuniões</Title>
+      <h2 className="mb-3 text-sm font-semibold text-[#071938]">Próximas</h2>
+      {m.upcoming.length === 0 ? <Empty>No momento, não há reuniões agendadas.</Empty> : <div className="space-y-3">{m.upcoming.map((x) => <MeetingCard key={x.id} m={x} highlight={x.id === m.next?.id} />)}</div>}
+      {m.history.length > 0 && (<><h2 className="mb-3 mt-8 text-sm font-semibold text-[#071938]">Histórico</h2><div className="space-y-3">{m.history.map((x) => <MeetingCard key={x.id} m={x} />)}</div></>)}
+    </>
+  );
+}
+
+export async function CompromissosView(c: ViewCtx) {
+  const r = await portalCommitments(c.session, c.clientId);
+  return (
+    <>
+      <Title sub="O que foi combinado nas reuniões e o que cabe a cada um.">Combinados e compromissos</Title>
+      {r.groups.length === 0 ? <Empty>Quando houver combinados registrados nas reuniões, eles aparecem aqui.</Empty> : (
+        <div className="space-y-6">
+          {r.groups.map((g) => (
+            <Card key={g.minuteId} title={`${g.title} · ${day(g.date)}`}>
+              {g.agreements.length > 0 && (<><h3 className="mb-2 text-sm font-semibold text-[#071938]">O que ficou combinado</h3><ul className="mb-5 list-disc space-y-1 pl-5 text-sm text-slate-700">{g.agreements.map((a) => <li key={a.id}>{a.description}</li>)}</ul></>)}
+              {g.actions.length > 0 && (
+                <>
+                  <h3 className="mb-2 text-sm font-semibold text-[#071938]">Suas ações</h3>
+                  <ul className="space-y-3">
+                    {g.actions.map((t) => (
+                      <li key={t.id} className="rounded-xl border border-[#D2B37D]/40 p-4">
+                        <div className="flex flex-wrap items-start justify-between gap-2"><p className="font-medium text-[#071938]">{t.title}</p><Pill tone={TASK_TONE[t.status] ?? "bg-slate-100 text-slate-700"}>{t.statusLabel}</Pill></div>
+                        {t.description && <p className="mt-1 whitespace-pre-line text-sm text-slate-700">{t.description}</p>}
+                        <p className="mt-1 text-xs text-slate-500">Prazo: {day(t.dueOn)} · origem: reunião</p>
+                        {t.declared && t.status !== "CONCLUIDA" && <p className="mt-2 text-xs text-indigo-800">Você informou que concluiu. A Rosan vai conferir.</p>}
+                        {!c.readOnly && !t.declared && !["CONCLUIDA", "CANCELADA"].includes(t.status) && <DeclareButton clientId={c.clientId} taskId={t.id} />}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </Card>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Bloco do Início: próxima reunião e compromissos que pedem atenção. */
+export async function HomeAttention(c: ViewCtx) {
+  const [m, k] = await Promise.all([portalMeetings(c.session, c.clientId), portalCommitments(c.session, c.clientId)]);
+  if (!m.next && k.pending === 0) return null;
+  return (
+    <div className="mb-6 grid gap-4 sm:grid-cols-2">
+      {m.next && <Link href={`${c.base}/reunioes`} className="block"><Card><p className="text-xs text-slate-500">Próxima reunião</p><p className="mt-1 font-semibold text-[#071938]">{m.next.title}</p><p className="text-sm text-slate-600">{day(m.next.date)} às {m.next.startTime}</p></Card></Link>}
+      {k.pending > 0 && <Link href={`${c.base}/compromissos`} className="block"><Card><p className="text-xs text-slate-500">Seus compromissos</p><p className="mt-1 font-semibold text-[#071938]">{k.pending === 1 ? "1 ação combinada em aberto" : `${k.pending} ações combinadas em aberto`}</p><p className="text-sm text-slate-600">{k.soon > 0 ? `${k.soon} com prazo próximo` : "Veja os prazos"}</p></Card></Link>}
+    </div>
   );
 }

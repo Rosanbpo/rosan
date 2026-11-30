@@ -7,6 +7,18 @@ import type { ActionState } from "@/lib/action-state";
 import { formObject, runAction } from "@/server/action-utils";
 import * as tasks from "@/server/services/tasks";
 import { updatePendingFollowUp } from "@/server/services/pendings";
+import { notifyCommitmentChange } from "@/server/services/minutes";
+import { portalBaseUrl, portalPath } from "@/server/portal-session";
+
+/** Avisa o cliente só se a tarefa for um compromisso já publicado no portal. Nunca derruba a ação principal. */
+async function tellClient(actor: Parameters<typeof notifyCommitmentChange>[0], taskId: string, what: string) {
+  try {
+    const root = `${await portalBaseUrl()}${portalPath("/portal").replace(/\/$/, "")}`;
+    await notifyCommitmentChange(actor, taskId, what, { baseUrl: root });
+  } catch (e) {
+    console.error("[compromisso]", e);
+  }
+}
 
 export async function createTaskAction(_: ActionState, fd: FormData): Promise<ActionState> {
   let id = "";
@@ -34,6 +46,7 @@ export async function transitionAction(taskId: string, _: ActionState, fd: FormD
       followUpDate: (fd.get("followUpDate") as string) || null,
       respondent: (fd.get("respondent") as string) || null,
     });
+    if (result.status === "CANCELADA") await tellClient(actor, taskId, "cancelado");
     return `Status atualizado: ${result.status === "CONCLUIDA" ? "tarefa concluída" : "ok"}.`;
   });
 }
@@ -93,6 +106,7 @@ export async function updatePendingAction(pendingId: string, _: ActionState, fd:
 export async function rescheduleTaskAction(taskId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (actor) => {
     await tasks.rescheduleTask(actor, taskId, fd.get("dueDate"));
+    await tellClient(actor, taskId, "novo prazo");
     return "Prazo alterado.";
   }, { revalidate: ["layout"] });
 }
@@ -127,6 +141,7 @@ export async function quickAvulsaAction(_: ActionState, fd: FormData): Promise<A
 export async function postponeTaskAction(taskId: string, option: tasks.PostponeOption, date: string, time: string): Promise<ActionState> {
   return runAction(async (actor) => {
     await tasks.postponeTask(actor, taskId, option, { date, time });
+    await tellClient(actor, taskId, "novo prazo");
     return "Tarefa adiada.";
   }, { revalidate: ["layout"] });
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CompanyHeader } from "@/components/portal-frame";
-import { DashboardView, HistoricoView, HomeView, MensalidadesView, PendenciasView, PortalMenu, RelatoriosView, PORTAL_SECTIONS, type ViewCtx } from "@/components/portal-views";
+import { DashboardView, HistoricoView, HomeView, MensalidadesView, PendenciasView, ReunioesView, CompromissosView, PortalMenu, RelatoriosView, PORTAL_SECTIONS, type ViewCtx } from "@/components/portal-views";
 import { requireActor } from "@/server/context";
 import { previewSession } from "@/server/services/portal-data";
 
@@ -22,7 +22,7 @@ export default async function PortalPreview({ params }: { params: Promise<{ id: 
   if (!session) notFound();
   const base = `/clientes/${id}/portal-previa`;
   const ctx: ViewCtx = { session, clientId: id, base, readOnly: true, fileHref: (rid) => `/clientes/${id}/relatorios/${rid}/arquivo` };
-  const View = { "": HomeView, pendencias: PendenciasView, dashboard: DashboardView, relatorios: RelatoriosView, mensalidades: MensalidadesView, historico: HistoricoView }[slug]!;
+  const View = { "": HomeView, pendencias: PendenciasView, reunioes: ReunioesView, compromissos: CompromissosView, dashboard: DashboardView, relatorios: RelatoriosView, mensalidades: MensalidadesView, historico: HistoricoView }[slug]!;
   return (
     <div className="min-h-screen bg-[#f6f3ee] text-[#1b2540]">
       <div className="bg-amber-400 px-4 py-2 text-center text-sm font-medium text-amber-950" role="status">
