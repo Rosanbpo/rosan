@@ -51,13 +51,13 @@ const REQ_TONE: Record<string, string> = { PUBLICADA: "bg-amber-50 text-amber-90
 
 export const Pill = ({ tone, children }: { tone: string; children: ReactNode }) => <span className={cx("inline-block rounded-full px-2.5 py-0.5 text-xs font-medium", tone)}>{children}</span>;
 const Card = ({ title, children, action }: { title?: string; children: ReactNode; action?: ReactNode }) => (
-  <section className="rounded-2xl border border-[#D2B37D]/40 bg-white">
-    {title && <header className="flex items-center justify-between gap-3 border-b border-[#D2B37D]/30 px-5 py-3.5"><h2 className="text-[15px] font-semibold text-[#071938]">{title}</h2>{action}</header>}
+  <section className="rounded-2xl border border-[#e8e6e1] bg-white">
+    {title && <header className="flex items-center justify-between gap-3 border-b border-[#eeece7] px-5 py-3.5"><h2 className="text-[15px] font-medium text-[#071938]">{title}</h2>{action}</header>}
     <div className="p-5">{children}</div>
   </section>
 );
-const Title = ({ children, sub }: { children: ReactNode; sub?: string }) => <header className="mb-5"><h1 className="text-xl font-semibold text-[#071938]">{children}</h1>{sub && <p className="mt-1 text-sm text-slate-600">{sub}</p>}</header>;
-const Empty = ({ children }: { children: ReactNode }) => <p className="rounded-xl bg-[#f6f3ee] p-5 text-center text-sm text-slate-600">{children}</p>;
+const Title = ({ children, sub }: { children: ReactNode; sub?: string }) => <header className="mb-6"><h1 className="text-2xl font-semibold text-[#071938]">{children}</h1>{sub && <p className="mt-1 text-sm text-slate-600">{sub}</p>}</header>;
+const Empty = ({ children }: { children: ReactNode }) => <p className="rounded-2xl border border-dashed border-[#d9d6cf] bg-white p-6 text-center text-sm text-slate-600">{children}</p>;
 const Flash = ({ f }: { f?: ViewCtx["flash"] }) => (f?.ok ? <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{f.ok}</p> : f?.erro ? <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{f.erro}</p> : null);
 
 export function PortalMenu({ base, current, extra }: { base: string; current: string; extra?: string }) {
@@ -66,24 +66,26 @@ export function PortalMenu({ base, current, extra }: { base: string; current: st
   const active = current === "compromissos" ? "pendencias" : current;
   return (
     <>
-      <aside className="hidden md:block">
-        <nav aria-label="Menu do portal" className="sticky top-6 flex flex-col gap-0.5 rounded-2xl bg-[#071938] p-3">
-          <p className="mb-2 px-3 pt-1 text-[10px] tracking-[0.25em] text-[#D2B37D]">PORTAL DO CLIENTE</p>
-          {items.map((x) => {
-            const on = x.slug === active;
-            return <Link key={x.slug} href={href(x.slug)} aria-current={on ? "page" : undefined} className={cx("flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm", on ? "bg-white/10 font-medium text-white" : "text-white/75 hover:bg-white/5 hover:text-white")}><x.icon aria-hidden className="h-4 w-4 text-[#D2B37D]" />{x.label}</Link>;
-          })}
+      <aside className="hidden shrink-0 bg-[#ecebe8] md:block md:w-60">
+        <nav aria-label="Menu do portal" className="sticky top-0 px-5 py-7">
+          <p className="mb-4 text-[11px] font-medium tracking-[0.15em] text-slate-500">MENU</p>
+          <div className="flex flex-col gap-1">
+            {items.map((x) => {
+              const on = x.slug === active;
+              return <Link key={x.slug} href={href(x.slug)} aria-current={on ? "page" : undefined} className={cx("flex items-center gap-3 rounded-lg px-2 py-2 text-[13px]", on ? "bg-white/70 font-semibold text-[#071938]" : "text-slate-500 hover:bg-white/50 hover:text-[#071938]")}><x.icon aria-hidden className="h-4 w-4" />{x.label}</Link>;
+            })}
+          </div>
         </nav>
       </aside>
-      <nav aria-label="Menu do portal" className="fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around border-t border-[#D2B37D]/50 bg-white md:hidden">
+      <nav aria-label="Menu do portal" className="fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around border-t border-[#e8e6e1] bg-white md:hidden">
         {items.filter((x) => MOBILE_MAIN.includes(x.slug)).map((x) => {
           const on = x.slug === active;
-          return <Link key={x.slug} href={href(x.slug)} aria-current={on ? "page" : undefined} className={cx("flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px]", on ? "font-medium text-[#071938]" : "text-slate-500")}><x.icon aria-hidden className="h-5 w-5" />{x.label.split(" ")[0]}</Link>;
+          return <Link key={x.slug} href={href(x.slug)} aria-current={on ? "page" : undefined} className={cx("flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px]", on ? "font-semibold text-[#071938]" : "text-slate-500")}><x.icon aria-hidden className="h-5 w-5" />{x.label.split(" ")[0]}</Link>;
         })}
         <details className="relative flex-1">
           <summary className="flex cursor-pointer list-none flex-col items-center gap-0.5 py-2 text-[11px] text-slate-500"><Menu aria-hidden className="h-5 w-5" />Mais</summary>
-          <div className="absolute bottom-full right-2 mb-2 w-56 rounded-2xl border border-[#D2B37D]/50 bg-white p-2">
-            {items.filter((x) => !MOBILE_MAIN.includes(x.slug)).map((x) => <Link key={x.slug} href={href(x.slug)} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-[#071938] hover:bg-[#f6f3ee]"><x.icon aria-hidden className="h-4 w-4" />{x.label}</Link>)}
+          <div className="absolute bottom-full right-2 mb-2 w-56 rounded-2xl border border-[#e8e6e1] bg-white p-2 shadow-sm">
+            {items.filter((x) => !MOBILE_MAIN.includes(x.slug)).map((x) => <Link key={x.slug} href={href(x.slug)} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-[#071938] hover:bg-[#f3f2ee]"><x.icon aria-hidden className="h-4 w-4" />{x.label}</Link>)}
           </div>
         </details>
       </nav>
@@ -91,102 +93,95 @@ export function PortalMenu({ base, current, extra }: { base: string; current: st
   );
 }
 
-/** Estrutura das telas: menu lateral no computador, conteúdo ao lado. No celular, o menu fica embaixo. */
-export function PortalShell({ menu, children }: { menu: ReactNode; children: ReactNode }) {
-  return <div className="pb-20 md:grid md:grid-cols-[14.5rem_minmax(0,1fr)] md:gap-8 md:pb-0">{menu}<div className="min-w-0">{children}</div></div>;
-}
-
 const JOURNEY_TONE: Record<string, string> = { CONCLUIDA: "bg-emerald-50 text-emerald-800", EM_ANDAMENTO: "bg-sky-50 text-sky-800", AGUARDANDO_CLIENTE: "bg-amber-50 text-amber-900", AGUARDANDO_ROSAN: "bg-indigo-50 text-indigo-800", PROXIMA: "bg-slate-100 text-slate-600" };
+
+const PRIM = "rounded-2xl border border-[#e8e6e1] bg-white p-5";
 
 export async function HomeView(c: ViewCtx) {
   const [h, j, m, k, reqs] = await Promise.all([portalHome(c.session, c.clientId), portalJourney(c.session, c.clientId), portalMeetings(c.session, c.clientId), portalCommitments(c.session, c.clientId), portalRequests(c.session, c.clientId)]);
   const f = h.finance;
-  const name = c.session.clients.find((x) => x.id === c.clientId)?.name ?? "";
-  type Att = { key: string; title: string; sub: string; tone: string; label: string; href: string; rank: number };
+  const first = c.session.user.id === "preview" ? "" : c.session.user.name.split(" ")[0]!;
+  const today = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" });
+  type Att = { key: string; title: string; sub: string; tone: string; label: string; rank: number };
   const att: Att[] = [];
   for (const r of reqs) {
-    if (r.status === "PUBLICADA" || r.status === "AGUARDANDO_CLIENTE") att.push({ key: r.id, title: r.title, sub: REQUEST_KIND[r.kind as keyof typeof REQUEST_KIND], tone: "bg-amber-50 text-amber-900", label: "Aguardando você", href: `${c.base}/pendencias`, rank: 1 });
-    else if (r.status === "EM_ANALISE" || r.status === "CLIENTE_INFORMOU_ENVIO") att.push({ key: r.id, title: r.title, sub: REQUEST_KIND[r.kind as keyof typeof REQUEST_KIND], tone: "bg-sky-50 text-sky-800", label: "Em análise pela Rosan", href: `${c.base}/pendencias`, rank: 3 });
+    if (r.status === "PUBLICADA" || r.status === "AGUARDANDO_CLIENTE") att.push({ key: r.id, title: r.title, sub: REQUEST_KIND[r.kind as keyof typeof REQUEST_KIND], tone: "bg-amber-50 text-amber-900", label: "Aguardando você", rank: 1 });
+    else if (r.status === "EM_ANALISE" || r.status === "CLIENTE_INFORMOU_ENVIO") att.push({ key: r.id, title: r.title, sub: REQUEST_KIND[r.kind as keyof typeof REQUEST_KIND], tone: "bg-sky-50 text-sky-800", label: "Em análise pela Rosan", rank: 3 });
   }
   for (const g of k.groups) for (const t of g.actions) {
     if (["CONCLUIDA", "CANCELADA"].includes(t.status)) continue;
-    att.push({ key: t.id, title: t.title, sub: `Compromisso da reunião · prazo ${day(t.dueOn)}`, tone: t.status === "ATRASADA" ? "bg-red-50 text-red-800" : "bg-amber-50 text-amber-900", label: t.status === "ATRASADA" ? "Atrasada" : t.declared ? "Rosan vai conferir" : "Aguardando você", href: `${c.base}/pendencias`, rank: t.status === "ATRASADA" ? 0 : t.declared ? 3 : 1 });
+    att.push({ key: t.id, title: t.title, sub: `Compromisso da reunião · prazo ${day(t.dueOn)}`, tone: t.status === "ATRASADA" ? "bg-red-50 text-red-800" : "bg-amber-50 text-amber-900", label: t.status === "ATRASADA" ? "Atrasada" : t.declared ? "Rosan vai conferir" : "Aguardando você", rank: t.status === "ATRASADA" ? 0 : t.declared ? 3 : 1 });
   }
   att.sort((x, y) => x.rank - y.rank);
-  const shown = att.slice(0, 6);
+  const shown = att.slice(0, 5);
+  const mine = att.filter((a) => a.rank <= 1).length;
   const implantacao = h.client.status === "IMPLANTACAO";
+  const stageIdx = j.current ? j.stages.indexOf(j.current) + 1 : 0;
   return (
-    <>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <section className="rounded-2xl bg-[#071938] p-6 text-white lg:col-span-2">
-          <p className="text-[11px] tracking-[0.2em] text-[#D2B37D]">SUA JORNADA COM A ROSAN</p>
-          {j.current ? (
-            <>
-              <h2 className="mt-2 text-xl font-semibold">{j.current.name}</h2>
-              <p className="mt-1 text-sm text-white/80">{implantacao ? "Implantação em andamento · " : ""}{JOURNEY_STATUS[j.current.status]}{j.progress.total > 0 ? ` · etapa ${j.stages.indexOf(j.current) + 1} de ${j.progress.total}` : ""}</p>
-              {j.current.description && <p className="mt-2 text-sm text-white/70">{j.current.description}</p>}
-              {j.progress.pct !== null && <div className="mt-4"><div className="h-1.5 rounded-full bg-white/20"><div className="h-1.5 rounded-full bg-[#D2B37D]" style={{ width: `${j.progress.pct}%` }} /></div><p className="mt-1 text-xs text-white/70">{j.progress.pct}% concluído</p></div>}
-            </>
-          ) : (
-            <>
-              <h2 className="mt-2 text-xl font-semibold">{j.stages.length > 0 ? "Jornada concluída" : ATTENDANCE_LABEL[h.client.status] ?? "Seu acompanhamento"}</h2>
-              <p className="mt-1 text-sm text-white/70">{j.stages.length > 0 ? "Todas as etapas foram concluídas." : "Os detalhes da sua jornada aparecem aqui assim que a Rosan os configurar."}</p>
-            </>
-          )}
-          <Link href={`${c.base}/jornada`} className="mt-4 inline-block text-sm text-[#D2B37D] underline-offset-4 hover:underline">Acompanhar jornada completa</Link>
-        </section>
-        <section className="rounded-2xl border border-[#D2B37D]/50 bg-white p-6">
-          <p className="text-[11px] tracking-[0.2em] text-[#8a6a4f]">SUA PRÓXIMA REUNIÃO</p>
-          {m.next ? (
-            <>
-              <h2 className="mt-2 text-base font-semibold text-[#071938]">{m.next.title}</h2>
-              <p className="mt-1 text-sm text-slate-600">{day(m.next.date)} às {m.next.startTime}</p>
-              <p className="text-sm text-slate-600">{m.next.format === "ONLINE" ? "Online" : `Presencial${m.next.location ? ` · ${m.next.location}` : ""}`}</p>
-              {m.next.link && <a href={m.next.link} target="_blank" rel="noopener noreferrer" className="mt-4 inline-block rounded-lg bg-[#071938] px-4 py-2 text-sm font-medium text-white">Acessar reunião</a>}
-            </>
-          ) : <p className="mt-3 text-sm text-slate-600">Nenhuma reunião agendada no momento. Quando a Rosan marcar, ela aparece aqui.</p>}
-        </section>
-      </div>
+    <div className="space-y-4">
+      <header className="mb-2">
+        <p className="text-[11px] font-medium capitalize tracking-wide text-slate-500">{today}</p>
+        <h1 className="mt-1 text-2xl font-semibold text-[#071938]">{first ? `Olá, ${first}!` : "Olá!"}</h1>
+        <p className="mt-1 text-sm text-slate-600">Acompanhe sua empresa e sua jornada com a Rosan.</p>
+      </header>
 
-      <section className="mt-4 rounded-2xl border border-[#D2B37D]/50 bg-white">
-        <header className="flex items-center justify-between gap-3 border-b border-[#D2B37D]/30 px-6 py-4"><h2 className="text-[15px] font-semibold text-[#071938]">O que precisa da sua atenção</h2><Link href={`${c.base}/pendencias`} className="text-sm text-[#6E4E40] hover:underline">Ver tudo</Link></header>
-        {shown.length === 0 ? <p className="px-6 py-6 text-sm text-slate-600">Tudo em dia por aqui. Quando houver algo para você, aparece neste espaço.</p> : (
-          <ul className="divide-y divide-[#D2B37D]/20">{shown.map((a) => <li key={a.key}><Link href={a.href} className="flex flex-wrap items-center justify-between gap-2 px-6 py-3.5 hover:bg-[#f6f3ee]"><span className="min-w-0"><span className="block truncate text-sm font-medium text-[#071938]">{a.title}</span><span className="block text-xs text-slate-500">{a.sub}</span></span><Pill tone={a.tone}>{a.label}</Pill></Link></li>)}</ul>
+      <section className={PRIM}>
+        <h2 className="text-[15px] font-medium text-[#071938]">Sua jornada com a Rosan</h2>
+        {j.current ? (
+          <>
+            <div className="mt-3 flex items-baseline justify-between gap-3 text-xs text-slate-600"><span>{implantacao ? "Implantação em andamento" : JOURNEY_STATUS[j.current.status]}</span>{j.progress.pct !== null && <span className="font-medium tabular-nums text-[#071938]">{j.progress.pct}%</span>}</div>
+            {j.progress.pct !== null && <div className="mt-2 h-2 rounded-full bg-[#ebe9e4]"><div className="h-2 rounded-full bg-[#a8936f]" style={{ width: `${Math.max(j.progress.pct, 3)}%` }} /></div>}
+            <p className="mt-3 text-xs text-[#8a6f4d]">Etapa atual: {j.current.name}{j.progress.total > 0 ? ` (${stageIdx} de ${j.progress.total})` : ""}</p>
+          </>
+        ) : (
+          <p className="mt-3 text-sm text-slate-600">{j.stages.length > 0 ? "Todas as etapas da jornada foram concluídas." : implantacao ? "Sua implantação está em andamento. Os detalhes aparecem aqui assim que a Rosan organizar a jornada." : "Os detalhes da sua jornada aparecem aqui assim que a Rosan os organizar."}</p>
         )}
+        <Link href={`${c.base}/jornada`} className="mt-4 inline-block text-sm font-medium text-[#071938] hover:underline">Acompanhar jornada →</Link>
       </section>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <section className="rounded-2xl border border-[#D2B37D]/50 bg-white p-6 lg:col-span-2">
-          <div className="grid gap-5 sm:grid-cols-3 sm:divide-x sm:divide-[#D2B37D]/30">
-            <Link href={`${c.base}/mensalidades`} className="block sm:pr-4"><p className="text-xs text-slate-500">Mensalidade</p><p className="mt-1 text-lg font-semibold tabular-nums text-[#071938]">{brl(f.monthlyFee)}</p><div className="mt-1"><Pill tone={PAY_TONE[f.situation]}>{PAYMENT_LABEL[f.situation]}</Pill></div></Link>
-            <Link href={`${c.base}/relatorios`} className="block sm:px-4"><p className="text-xs text-slate-500">Relatórios</p><p className="mt-1 text-lg font-semibold text-[#071938]">{h.reportCount === 0 ? "Nenhum ainda" : `${h.reportCount} disponíve${h.reportCount === 1 ? "l" : "is"}`}</p>{h.latestReports[0] && <p className="mt-1 text-xs text-slate-500 capitalize">Último: {competenceLabel(h.latestReports[0].competence)}</p>}</Link>
-            <Link href={`${c.base}/dashboard`} className="block sm:pl-4"><p className="text-xs text-slate-500">Dashboard financeiro</p><p className="mt-1 text-base font-semibold text-[#071938]">{h.lastClosing ? <span className="capitalize">{competenceLabel(h.lastClosing.competence)}</span> : "Em implantação"}</p></Link>
-          </div>
-        </section>
-        <section className="rounded-2xl border border-[#D2B37D]/50 bg-white p-6">
-          <div className="flex items-center justify-between"><h2 className="text-sm font-semibold text-[#071938]">Últimas atualizações</h2><Link href={`${c.base}/historico`} className="text-xs text-[#6E4E40] hover:underline">Ver todas</Link></div>
-          {h.feed.length === 0 ? <p className="mt-3 text-sm text-slate-600">Nenhuma novidade por enquanto.</p> : <ul className="mt-2 divide-y divide-slate-100">{h.feed.slice(0, 4).map((i, n) => <li key={n} className="py-2 text-sm"><Link href={`${c.base}${i.href}`} className="text-[#071938] hover:underline">{i.title}</Link><p className="text-xs text-slate-500">{dt(i.at)}</p></li>)}</ul>}
-        </section>
+      <section className={PRIM}>
+        <div className="flex items-start justify-between gap-3"><h2 className="text-[15px] font-medium text-[#071938]">Sua próxima reunião</h2><CalendarDays aria-hidden className="h-5 w-5 text-[#a8936f]" /></div>
+        {m.next ? (
+          <>
+            <p className="mt-4 text-lg font-semibold text-[#071938]">{m.next.title}</p>
+            <p className="mt-1 text-xs text-slate-600">{day(m.next.date)} · {m.next.startTime.replace(":", "h")} · {m.next.format === "ONLINE" ? "Online" : `Presencial${m.next.location ? ` · ${m.next.location}` : ""}`}</p>
+            {m.next.link && <a href={m.next.link} target="_blank" rel="noopener noreferrer" className="mt-4 block rounded-xl bg-[#0d2147] px-4 py-3 text-center text-sm font-medium text-white hover:bg-[#162d5c]">Acessar reunião</a>}
+          </>
+        ) : <p className="mt-3 text-sm text-slate-600">Nenhuma reunião agendada no momento. Quando a Rosan marcar, ela aparece aqui.</p>}
+      </section>
+
+      <section className={PRIM}>
+        <div className="flex items-center justify-between gap-3"><h2 className="text-[15px] font-medium text-[#071938]">O que precisa da sua atenção</h2>{att.length > 0 && <span className={cx("rounded-full px-2.5 py-0.5 text-xs font-medium", mine > 0 ? "bg-[#fbe5da] text-[#9a4a26]" : "bg-sky-50 text-sky-800")}>{mine > 0 ? (mine === 1 ? "1 pendente" : `${mine} pendentes`) : "em análise"}</span>}</div>
+        {shown.length === 0 ? <p className="mt-3 text-sm text-slate-600">Tudo em dia por aqui. Quando houver algo para você, aparece neste espaço.</p> : (
+          <ul className="mt-3 divide-y divide-[#eeece7]">{shown.map((a) => <li key={a.key} className="flex flex-wrap items-center justify-between gap-2 py-3"><span className="min-w-0 text-sm text-slate-700"><span className="block truncate">{a.title}</span><span className="block text-xs text-slate-500">{a.sub}</span></span><Pill tone={a.tone}>{a.label}</Pill></li>)}</ul>
+        )}
+        <Link href={`${c.base}/pendencias`} className="mt-3 inline-block text-sm font-medium text-[#071938] hover:underline">Ver todas as pendências →</Link>
+      </section>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Link href={`${c.base}/mensalidades`} className={cx(PRIM, "block hover:border-[#d2cfc7]")}><Receipt aria-hidden className="h-4 w-4 text-[#a8936f]" /><p className="mt-3 text-xs text-slate-500">Mensalidade</p><p className="mt-0.5 text-lg font-semibold text-[#071938]">{PAYMENT_LABEL[f.situation]}</p>{f.monthlyFee !== null && <p className="text-xs text-slate-500">{brl(f.monthlyFee)}{f.billingDay ? ` · vence dia ${f.billingDay}` : ""}</p>}</Link>
+        <Link href={`${c.base}/relatorios`} className={cx(PRIM, "block hover:border-[#d2cfc7]")}><FileText aria-hidden className="h-4 w-4 text-[#a8936f]" /><p className="mt-3 text-xs text-slate-500">Relatórios</p><p className="mt-0.5 text-lg font-semibold text-[#071938]">{h.reportCount === 0 ? "Nenhum ainda" : `${h.reportCount} disponíve${h.reportCount === 1 ? "l" : "is"}`}</p>{h.latestReports[0] && <p className="text-xs capitalize text-slate-500">Último: {competenceLabel(h.latestReports[0].competence)}</p>}</Link>
+        <Link href={`${c.base}/dashboard`} className={cx(PRIM, "block hover:border-[#d2cfc7]")}><BarChart3 aria-hidden className="h-4 w-4 text-[#a8936f]" /><p className="mt-3 text-xs text-slate-500">Dashboard financeiro</p><p className="mt-0.5 text-lg font-semibold text-[#071938]">{h.lastClosing ? <span className="capitalize">{competenceLabel(h.lastClosing.competence)}</span> : "Em implantação"}</p></Link>
+        <Link href={`${c.base}/historico`} className={cx(PRIM, "block hover:border-[#d2cfc7]")}><Bell aria-hidden className="h-4 w-4 text-[#a8936f]" /><p className="mt-3 text-xs text-slate-500">Últimas atualizações</p><p className="mt-0.5 text-sm font-medium text-[#071938]">{h.feed[0] ? h.feed[0].title : "Nenhuma novidade por enquanto"}</p>{h.feed[0] && <p className="text-xs text-slate-500">{dt(h.feed[0].at)}</p>}</Link>
       </div>
-      <p className="sr-only">{name}</p>
-    </>
+    </div>
   );
 }
 
 export async function JornadaView(c: ViewCtx) {
   const j = await portalJourney(c.session, c.clientId);
-  const dot: Record<string, string> = { CONCLUIDA: "bg-emerald-600", EM_ANDAMENTO: "bg-[#071938]", AGUARDANDO_CLIENTE: "bg-amber-500", AGUARDANDO_ROSAN: "bg-indigo-500", PROXIMA: "bg-slate-300" };
+  const dot: Record<string, string> = { CONCLUIDA: "bg-emerald-600", EM_ANDAMENTO: "bg-[#0d2147]", AGUARDANDO_CLIENTE: "bg-amber-500", AGUARDANDO_ROSAN: "bg-indigo-500", PROXIMA: "bg-slate-300" };
   return (
     <>
       <Title sub="Cada etapa do seu acompanhamento com a Rosan. A equipe atualiza o andamento aqui.">Minha jornada</Title>
       {j.stages.length === 0 ? <Empty>A jornada da sua empresa ainda não foi configurada. Assim que a Rosan a organizar, as etapas aparecem aqui.</Empty> : (
         <>
-          {j.progress.pct !== null && <div className="mb-5 rounded-2xl border border-[#D2B37D]/50 bg-white p-5"><div className="flex items-baseline justify-between"><p className="text-sm font-medium text-[#071938]">Progresso geral</p><p className="text-sm tabular-nums text-slate-600">{j.progress.done} de {j.progress.total} etapas</p></div><div className="mt-2 h-2 rounded-full bg-[#ece5d6]"><div className="h-2 rounded-full bg-[#071938]" style={{ width: `${j.progress.pct}%` }} /></div></div>}
-          <ol className="relative space-y-3 border-l-2 border-[#D2B37D]/50 pl-6">
+          {j.progress.pct !== null && <div className="mb-5 rounded-2xl border border-[#e8e6e1] bg-white p-5"><div className="flex items-baseline justify-between"><p className="text-sm font-medium text-[#071938]">Progresso geral</p><p className="text-sm tabular-nums text-slate-600">{j.progress.done} de {j.progress.total} etapas</p></div><div className="mt-2 h-2 rounded-full bg-[#ece5d6]"><div className="h-2 rounded-full bg-[#0d2147]" style={{ width: `${j.progress.pct}%` }} /></div></div>}
+          <ol className="relative space-y-3 border-l-2 border-[#e8e6e1] pl-6">
             {j.stages.map((s, i) => (
               <li key={s.id} className="relative">
-                <span aria-hidden className={cx("absolute -left-[33px] top-5 h-3 w-3 rounded-full ring-4 ring-[#f6f3ee]", dot[s.status])} />
-                <article className={cx("rounded-2xl border bg-white p-5", j.current?.id === s.id ? "border-[#071938]" : "border-[#D2B37D]/40")}>
+                <span aria-hidden className={cx("absolute -left-[33px] top-5 h-3 w-3 rounded-full ring-4 ring-[#f6f6f4]", dot[s.status])} />
+                <article className={cx("rounded-2xl border bg-white p-5", j.current?.id === s.id ? "border-[#071938]" : "border-[#e8e6e1]")}>
                   <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="font-semibold text-[#071938]">{i + 1}. {s.name}</h3><Pill tone={JOURNEY_TONE[s.status] ?? "bg-slate-100 text-slate-700"}>{s.statusLabel}</Pill></div>
                   {s.description && <p className="mt-1 text-sm text-slate-600">{s.description}</p>}
                   <p className="mt-2 text-xs text-slate-500">{s.completedOn ? `Concluída em ${day(s.completedOn)}` : ""}{s.completedOn && s.owner ? " · " : ""}{s.owner ? `Responsável: ${s.owner}` : ""}</p>
@@ -206,22 +201,22 @@ export async function PendenciasView(c: ViewCtx) {
   const active = list.filter((r) => !["CONCLUIDA", "CANCELADA"].includes(r.status));
   const closed = list.filter((r) => ["CONCLUIDA", "CANCELADA"].includes(r.status));
   const item = (r: (typeof list)[number]) => (
-    <details key={r.id} open={r.status === "PUBLICADA"} className="group rounded-2xl border border-[#D2B37D]/40 bg-white">
+    <details key={r.id} open={r.status === "PUBLICADA"} className="group rounded-2xl border border-[#e8e6e1] bg-white">
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-5 py-4">
         <div className="min-w-0"><p className="font-semibold text-[#071938]">{r.title}</p><p className="text-xs text-slate-500">{r.code} · {REQUEST_KIND[r.kind as keyof typeof REQUEST_KIND]}{r.category ? ` · ${r.category}` : ""} · publicada em {dt(r.publishedAt)}{r.dueOn ? ` · prazo ${day(dday(r.dueOn))}` : ""}</p></div>
         <Pill tone={REQ_TONE[r.status] ?? "bg-slate-100 text-slate-700"}>{REQUEST_STATUS[r.status as RequestStatus]}</Pill>
       </summary>
-      <div className="space-y-4 border-t border-[#D2B37D]/30 px-5 py-4">
+      <div className="space-y-4 border-t border-[#eeece7] px-5 py-4">
         <p className="whitespace-pre-line text-sm text-slate-700">{r.description}</p>
         {(r.orientation || r.channel) && (
-          <div className="rounded-xl bg-[#f6f3ee] p-4 text-sm">
+          <div className="rounded-xl bg-[#f3f2ee] p-4 text-sm">
             {r.orientation && <p><span className="font-medium text-[#071938]">O que fazer: </span><span className="whitespace-pre-line text-slate-700">{r.orientation}</span></p>}
             {r.channel && <p className={r.orientation ? "mt-1.5" : ""}><span className="font-medium text-[#071938]">Envie o retorno por: </span><span className="text-slate-700">{REQUEST_CHANNEL[r.channel as RequestChannel]}</span></p>}
             <p className="mt-1.5 text-xs text-slate-500">A Rosan atualiza o andamento aqui depois de analisar o seu retorno.</p>
           </div>
         )}
         {r.events.length > 0 && (
-          <ol className="space-y-2 border-l-2 border-[#D2B37D]/50 pl-4">
+          <ol className="space-y-2 border-l-2 border-[#e8e6e1] pl-4">
             {r.events.map((e) => (
               <li key={e.id} className="text-sm"><p className="font-medium text-[#071938]">{e.kind === "PUBLICADA" ? "Publicada" : e.kind === "EDITADA" ? "Atualizada" : e.toStatus ? REQUEST_STATUS[e.toStatus as RequestStatus] : "Atualização"}</p><p className="text-xs text-slate-500">{dt(e.createdAt)}</p>{e.body && e.kind !== "PUBLICADA" && <p className="whitespace-pre-line text-slate-700">{e.body}</p>}</li>
             ))}
@@ -303,7 +298,7 @@ export async function RelatoriosView(c: ViewCtx) {
                 {list.filter((r) => r.competence === m).map((r) => (
                   <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
                     <span><span className="font-medium text-[#071938]">{REPORT_TYPE[r.type as ReportType]}</span><span className="block text-xs text-slate-500">{r.title}{r.description ? ` — ${r.description}` : ""} · {r.fileName} · disponibilizado em {dt(r.publishedAt)}</span></span>
-                    <a href={c.fileHref(r.id)} className="rounded-lg border border-[#071938]/30 px-3 py-1.5 text-[#071938] hover:bg-[#f6f3ee]">Abrir ou baixar</a>
+                    <a href={c.fileHref(r.id)} className="rounded-lg border border-[#071938]/30 px-3 py-1.5 text-[#071938] hover:bg-[#f3f2ee]">Abrir ou baixar</a>
                   </li>
                 ))}
               </ul>
@@ -373,14 +368,14 @@ const TASK_TONE: Record<string, string> = { PENDENTE: "bg-amber-50 text-amber-90
 
 function MeetingCard({ m, highlight }: { m: PMeeting; highlight?: boolean }) {
   return (
-    <article className={cx("rounded-2xl border bg-white p-5", highlight ? "border-[#071938]" : "border-[#D2B37D]/40")}>
+    <article className={cx("rounded-2xl border bg-white p-5", highlight ? "border-[#071938]" : "border-[#e8e6e1]")}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0"><h3 className="font-semibold text-[#071938]">{m.title}</h3><p className="mt-0.5 text-sm text-slate-600">{day(m.date)} às {m.startTime}{m.endTime ? ` até ${m.endTime}` : ""} · {m.format === "ONLINE" ? "Online" : "Presencial"}</p></div>
         <Pill tone={MEET_TONE[m.status] ?? "bg-slate-100 text-slate-700"}>{MEETING_STATUS[m.status as MeetingStatus]}</Pill>
       </div>
       {m.description && <p className="mt-3 whitespace-pre-line text-sm text-slate-700">{m.description}</p>}
       {m.location && <p className="mt-2 text-sm text-slate-700">Local: {m.location}</p>}
-      {m.link && ["AGENDADA", "REAGENDADA"].includes(m.status) && <a href={m.link} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block rounded-lg bg-[#071938] px-4 py-2 text-sm font-medium text-white">Acessar reunião</a>}
+      {m.link && ["AGENDADA", "REAGENDADA"].includes(m.status) && <a href={m.link} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block rounded-lg bg-[#0d2147] px-4 py-2 text-sm font-medium text-white">Acessar reunião</a>}
     </article>
   );
 }
@@ -411,7 +406,7 @@ async function CommitmentsBlock(c: ViewCtx) {
                   <h3 className="mb-2 text-sm font-semibold text-[#071938]">Suas ações</h3>
                   <ul className="space-y-3">
                     {g.actions.map((t) => (
-                      <li key={t.id} className="rounded-xl border border-[#D2B37D]/40 p-4">
+                      <li key={t.id} className="rounded-xl border border-[#e8e6e1] p-4">
                         <div className="flex flex-wrap items-start justify-between gap-2"><p className="font-medium text-[#071938]">{t.title}</p><Pill tone={TASK_TONE[t.status] ?? "bg-slate-100 text-slate-700"}>{t.statusLabel}</Pill></div>
                         {t.description && <p className="mt-1 whitespace-pre-line text-sm text-slate-700">{t.description}</p>}
                         <p className="mt-1 text-xs text-slate-500">Prazo: {day(t.dueOn)} · origem: reunião</p>
