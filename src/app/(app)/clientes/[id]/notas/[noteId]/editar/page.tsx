@@ -12,14 +12,14 @@ export default async function EditClientNotePage({ params }: { params: Promise<{
   const actor = await requireActor();
   const { id, noteId } = await params;
   const note = await orNotFound(getClientNote(actor, noteId));
-  if (note.clientId !== id) notFound();
+  if (note.clientId !== id || note.kind === "RAPIDA") notFound();
   const aba = note.kind === "ATA" ? "atas" : "particularidades";
   return (
     <>
       <PageHeader title={`Editar: ${note.title}`} breadcrumb={{ href: `/clientes/${id}?aba=${aba}`, label: "Voltar ao cliente" }} />
       <ClientNoteForm
         action={updateClientNoteAction.bind(null, noteId)}
-        kind={note.kind}
+        kind={note.kind === "ATA" ? "ATA" : "PARTICULARIDADE"}
         values={{ title: note.title, content: note.content, meetingDate: note.meetingDateLocal, participants: note.participants, tone: note.tone, pinned: note.pinned }}
         submitLabel="Salvar alterações"
         cancelHref={`/clientes/${id}?aba=${aba}`}

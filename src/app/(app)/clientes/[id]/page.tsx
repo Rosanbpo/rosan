@@ -153,7 +153,7 @@ const TABS: Array<{
 }> = [
   {
     key: "hoje",
-    label: "Hoje",
+    label: "Resumo de Hoje",
     icon: Sun,
     show: (_a, _e, _f, lines) => lines.includes("BPO_FINANCEIRO"),
   },
@@ -599,6 +599,11 @@ export default async function ClientPage({
           <Link href={`/tarefas/nova?clientId=${id}`} className="btn-primary">
             <Plus aria-hidden className="h-4 w-4" /> Nova tarefa
           </Link>
+          {manage && (
+            <Link href={`/clientes/${id}/portal-previa`} target="_blank" className="btn-secondary" title="Abre exatamente o que o cliente vê, somente leitura">
+              Visualizar Portal do Cliente
+            </Link>
+          )}
           {(manage || can(actor, "contracts.manage")) && (
             <details className="relative">
               <summary

@@ -5,6 +5,7 @@ import { cx } from "@/lib/ui";
 import { ATTENDANCE_LABEL, PAYMENT_LABEL, type PaymentSituation, portalFeed, portalFinance, portalHome } from "@/server/services/portal-data";
 import { portalReports, portalClosings } from "@/server/services/client-reports";
 import { portalRequests } from "@/server/services/client-requests";
+import { PortalResponder, type PRequest } from "@/components/portal-responder";
 import type { PortalSession } from "@/server/services/portal-auth";
 
 /** Telas do portal. A mesma implementação serve ao cliente e à prévia da gestora (somente leitura). */
@@ -35,7 +36,7 @@ const dt = (d: Date | null) => (d ? d.toLocaleString("pt-BR", { timeZone: "Ameri
 const dday = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
 const PAY_TONE: Record<PaymentSituation, string> = { EM_DIA: "bg-emerald-50 text-emerald-800", PAGAMENTO_CONFIRMADO: "bg-emerald-50 text-emerald-800", AGUARDANDO_PAGAMENTO: "bg-amber-50 text-amber-900", EM_ATRASO: "bg-red-50 text-red-800", SEM_MENSALIDADE: "bg-slate-100 text-slate-700" };
-const REQ_TONE: Record<string, string> = { PUBLICADA: "bg-amber-50 text-amber-900", EM_ANALISE: "bg-sky-50 text-sky-800", CONCLUIDA: "bg-emerald-50 text-emerald-800", CANCELADA: "bg-slate-100 text-slate-600" };
+const REQ_TONE: Record<string, string> = { PUBLICADA: "bg-amber-50 text-amber-900", EM_ANALISE: "bg-sky-50 text-sky-800", CLIENTE_INFORMOU_ENVIO: "bg-indigo-50 text-indigo-800", AGUARDANDO_CLIENTE: "bg-amber-50 text-amber-900", CONCLUIDA: "bg-emerald-50 text-emerald-800", CANCELADA: "bg-slate-100 text-slate-600" };
 
 export const Pill = ({ tone, children }: { tone: string; children: ReactNode }) => <span className={cx("inline-block rounded-full px-2.5 py-0.5 text-xs font-medium", tone)}>{children}</span>;
 const Card = ({ title, children, action }: { title?: string; children: ReactNode; action?: ReactNode }) => (
@@ -111,7 +112,7 @@ export async function PendenciasView(c: ViewCtx) {
           <div className="rounded-xl bg-[#f6f3ee] p-4 text-sm">
             {r.orientation && <p><span className="font-medium text-[#071938]">O que fazer: </span><span className="whitespace-pre-line text-slate-700">{r.orientation}</span></p>}
             {r.channel && <p className={r.orientation ? "mt-1.5" : ""}><span className="font-medium text-[#071938]">Envie o retorno por: </span><span className="text-slate-700">{REQUEST_CHANNEL[r.channel as RequestChannel]}</span></p>}
-            <p className="mt-1.5 text-xs text-slate-500">O portal é só para acompanhamento. A Rosan atualiza o andamento aqui depois de analisar o seu retorno.</p>
+            <p className="mt-1.5 text-xs text-slate-500">A Rosan atualiza o andamento aqui depois de analisar o seu retorno.</p>
           </div>
         )}
         {r.events.length > 0 && (
@@ -126,10 +127,19 @@ export async function PendenciasView(c: ViewCtx) {
   );
   return (
     <>
-      <Title sub="O que a Rosan precisa de você e o andamento de cada pendência. Para responder, use o canal indicado em cada uma (WhatsApp ou e-mail).">Pendências e acompanhamento</Title>
+      <Title sub="O que a Rosan precisa de você e o andamento de cada pendência.">Pendências e acompanhamento</Title>
       {list.length === 0 ? <Empty>Nenhuma pendência por enquanto. Quando houver algo para você, aparece aqui e você recebe um e-mail.</Empty> : (
         <div className="space-y-3">
           {active.length === 0 && <Empty>Nada em aberto. Tudo em dia!</Empty>}
+          {active.length > 0 && (
+            <PortalResponder
+              clientId={c.clientId}
+              clientName={c.session.clients.find((x) => x.id === c.clientId)?.name ?? "Empresa"}
+              readOnly={!!c.readOnly}
+              requests={active.map((r): PRequest => ({ id: r.id, code: r.code, kind: r.kind, title: r.title, description: r.description, orientation: r.orientation, status: r.status, amount: r.amount, occurredOn: dday(r.occurredOn), bank: r.bank, questions: r.questions.map((q) => ({ ...q, answers: q.answers.map((a) => ({ round: a.round, body: a.body, status: a.status })) })) }))}
+            />
+          )}
+          {active.length > 0 && <h2 className="pt-4 text-lg font-semibold text-[#071938]">Acompanhamento</h2>}
           {active.map(item)}
           {closed.length > 0 && <details className="pt-2"><summary className="cursor-pointer text-sm text-slate-500">Concluídas e canceladas ({closed.length})</summary><div className="mt-3 space-y-3">{closed.map(item)}</div></details>}
         </div>

@@ -95,19 +95,9 @@ describe("Portal: pendências, relatórios e notificações", () => {
     await expect(setRequestStatus(w.op, r.id, { status: "PUBLICADA", baseUrl: BASE })).rejects.toBeInstanceOf(ForbiddenError);
   });
 
-  it("não há caminho de resposta, upload ou edição do cliente no portal", async () => {
-    const services = await import("@/server/services/client-requests");
-    const actions = await import("@/app/portal/actions");
-    expect(Object.keys(services).filter((k) => /respond|received|reply/i.test(k))).toEqual([]);
-    expect(Object.keys(actions).filter((k) => /respond|reply|upload|message|enviar/i.test(k))).toEqual([]);
-    const { readFileSync } = await import("node:fs");
-    const views = readFileSync("src/components/portal-views.tsx", "utf8");
-    expect(views).not.toMatch(/<form|<textarea|type="file"/);
-  });
-
-  it("rascunho não aparece no portal; pendência de despesa a identificar mantém a categoria", async () => {
+  it("rascunho não aparece no portal; pendência com categoria a mantém", async () => {
     const w = await world();
-    const r = await createRequest(w.admin, w.a.id, { ...req("Débito 12/10"), kind: "DESPESA_A_IDENTIFICAR" });
+    const r = await createRequest(w.admin, w.a.id, { ...req("Débito 12/10"), category: "Despesa a Identificar" });
     expect((await listClientRequests(w.admin, w.a.id))[0]!.category).toBe("Despesa a Identificar");
     await expect(setRequestStatus(w.admin, r.id, { status: "EM_ANALISE", baseUrl: BASE })).rejects.toThrow("Publique");
     expect(await portalRequests(w.pa, w.a.id)).toHaveLength(0);

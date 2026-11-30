@@ -28,14 +28,17 @@ export async function deleteReminderAction(id: string): Promise<ActionState> {
 
 export async function reminderToTaskAction(id: string, _: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (actor) => {
-    await reminders.reminderToTask(actor, id, String(fd.get("dueDate") ?? ""));
+    await reminders.reminderToTask(actor, id, {
+      title: String(fd.get("title") ?? ""), description: String(fd.get("description") ?? ""), dueDate: String(fd.get("dueDate") ?? ""),
+      dueTime: String(fd.get("dueTime") ?? ""), priority: String(fd.get("priority") ?? "") || undefined, assigneeId: String(fd.get("assigneeId") ?? "") || undefined,
+    });
     return "Tarefa criada a partir do lembrete.";
   }, REVALIDATE);
 }
 
-export async function reminderToRequestAction(id: string): Promise<ActionState> {
+export async function reminderToRequestAction(id: string, _: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (actor) => {
-    await reminders.reminderToRequest(actor, id);
+    await reminders.reminderToRequest(actor, id, { title: String(fd.get("title") ?? ""), description: String(fd.get("description") ?? ""), kind: String(fd.get("kind") ?? "") });
     return "Rascunho de pendência criado na aba Pendências. Nada foi enviado.";
   }, REVALIDATE);
 }

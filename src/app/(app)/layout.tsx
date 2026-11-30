@@ -11,6 +11,7 @@ import { prisma } from "@/server/db";
 import { buildTaskWhere } from "@/server/services/tasks";
 import { getRunningTimer } from "@/server/services/timer";
 import { RunningTimerPill } from "@/components/task-timer";
+import { FocusDock } from "@/components/focus-dock";
 
 export default async function AppLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
   const actor = await requireActor();
@@ -86,6 +87,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
         </div>
       </main>
       {modal}
+      <FocusDock />
       {running && <RunningTimerPill taskId={running.taskId} taskTitle={running.taskTitle} clientName={running.clientName} startedAt={running.startedAt} />}
     </div>
   );

@@ -4,6 +4,7 @@ import { APP_TIMEZONE } from "../config";
 import { prisma } from "../db";
 import { clientScope } from "./access";
 import { receiptsCore } from "./receipts";
+import { pendingReturns } from "./portal-answers";
 
 /** Resumo do Portal do Cliente para o início da Central. Só para quem gerencia clientes; respeita a carteira de cada pessoa. */
 export async function portalOverview(actor: Actor) {
@@ -15,18 +16,19 @@ export async function portalOverview(actor: Actor) {
   const org = actor.organizationId;
   const [awaiting, analysis, draftReports, draftRequests, remindersDue, activity, failedMails] = await Promise.all([
     prisma.clientRequest.count({ where: { organizationId: org, clientId: { in: clientIds }, status: "PUBLICADA" } }),
-    prisma.clientRequest.count({ where: { organizationId: org, clientId: { in: clientIds }, status: "EM_ANALISE" } }),
+    prisma.clientRequest.count({ where: { organizationId: org, clientId: { in: clientIds }, status: { in: ["EM_ANALISE", "CLIENTE_INFORMOU_ENVIO"] } } }),
     prisma.clientReport.count({ where: { organizationId: org, clientId: { in: clientIds }, status: "RASCUNHO" } }),
     prisma.clientRequest.count({ where: { organizationId: org, clientId: { in: clientIds }, status: "RASCUNHO" } }),
     prisma.clientReminder.count({ where: { organizationId: org, clientId: { in: clientIds }, done: false, dueOn: { lte: localDateToDbDate(today) } } }),
     prisma.auditEvent.findMany({ where: { organizationId: org, clientId: { in: clientIds }, action: { in: ["requests.published", "request.status", "reports.published", "closing.published"] } }, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, clientId: true, summary: true, createdAt: true } }),
     prisma.mailOutbox.count({ where: { organizationId: org, status: "FALHOU" } }),
   ]);
+  const returns = await pendingReturns(actor);
   const overdueClients: Array<{ id: string; name: string }> = [];
   for (const c of ids.filter((x) => x.monthlyFee)) {
     const r = await receiptsCore(org, c.id, 3);
     if (r.months.some((m) => m.overdue)) overdueClients.push({ id: c.id, name: c.tradeName });
   }
   const names = new Map(ids.map((c) => [c.id, c.tradeName]));
-  return { awaiting, analysis, draftReports, draftRequests, remindersDue, overdueClients, failedMails, activity: activity.map((a) => ({ ...a, clientName: a.clientId ? names.get(a.clientId) ?? "" : "" })) };
+  return { returns, awaiting, analysis, draftReports, draftRequests, remindersDue, overdueClients, failedMails, activity: activity.map((a) => ({ ...a, clientName: a.clientId ? names.get(a.clientId) ?? "" : "" })) };
 }
