@@ -120,7 +120,7 @@ export async function HomeView(c: ViewCtx) {
   return (
     <div className="space-y-4">
       <header className="mb-2">
-        <p className="text-[11px] font-medium capitalize tracking-wide text-slate-500">{today}</p>
+        <p className="text-[11px] font-medium tracking-wide text-slate-500 first-letter:uppercase">{today}</p>
         <h1 className="mt-1 text-2xl font-semibold text-[#071938]">{first ? `Olá, ${first}!` : "Olá!"}</h1>
         <p className="mt-1 text-sm text-slate-600">Acompanhe sua empresa e sua jornada com a Rosan.</p>
       </header>
