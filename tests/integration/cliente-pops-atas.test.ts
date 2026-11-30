@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { ForbiddenError, NotFoundError } from "@/domain/permissions";
 import { prisma } from "@/server/db";
 import { createClient } from "@/server/services/clients";
-import { createClientNote, deleteClientNote, listClientNotes, updateClientNote } from "@/server/services/client-notes";
+import { createClientNote, deleteClientNote, highlightedNotes, listClientNotes, updateClientNote } from "@/server/services/client-notes";
 import { copyProcedureToClient, createProcedure, listClientProcedures, listProcedures, getProcedure } from "@/server/services/procedures";
 import { resetDb, setupOrg } from "./helpers";
 
@@ -49,5 +49,13 @@ describe("particularidades e atas", () => {
     const s = await setupOrg();
     const c = await createClient(s.admin, base());
     await expect(createClientNote(s.admin, c.id, { kind: "ATA", title: "Sem data", content: "texto aqui" })).rejects.toThrow();
+  });
+  it("post-its: o resumo mostra só os fixados, mesmo os de alerta sem fixar ficam de fora", async () => {
+    const s = await setupOrg();
+    const c = await createClient(s.admin, base());
+    await createClientNote(s.admin, c.id, { kind: "PARTICULARIDADE", title: "Fixado", content: "texto fixado", tone: "INFO", pinned: "on" });
+    await createClientNote(s.admin, c.id, { kind: "PARTICULARIDADE", title: "Alerta solto", content: "texto alerta", tone: "ATENCAO" });
+    expect((await highlightedNotes(s.admin, c.id)).map((n) => n.title)).toEqual(["Fixado"]);
+    expect(await listClientNotes(s.admin, c.id, "PARTICULARIDADE")).toHaveLength(2);
   });
 });

@@ -13,7 +13,7 @@ export default async function NewClientNotePage({ params, searchParams }: { para
   const { tipo } = await searchParams;
   const client = await orNotFound(getClient(actor, id));
   const kind = tipo === "ata" ? "ATA" : "PARTICULARIDADE";
-  const aba = kind === "ATA" ? "atas" : "particularidades";
+  const aba = kind === "ATA" ? "atas" : "observacoes";
   return (
     <>
       <PageHeader

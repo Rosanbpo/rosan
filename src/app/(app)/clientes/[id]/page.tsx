@@ -35,8 +35,8 @@ import { CONTRACT_STATUS_LABEL } from "@/domain/contract";
 import { ClientVaultPanel } from "@/components/client-vault-panel";
 import { vaultConfigured } from "@/server/crypto";
 import { listVault, vaultAccessLog } from "@/server/services/vault";
-import { ClientNotesPanel } from "@/components/client-notes-panel";
-import { NOTE_TONE, toneOf } from "@/domain/client-note-tone";
+import { ClientNotesPanel, PostIt } from "@/components/client-notes-panel";
+import { ObservationComposer } from "@/components/observation-composer";
 import { highlightedNotes } from "@/server/services/client-notes";
 import { ClientProceduresPanel } from "@/components/client-procedures-panel";
 import { BankAccountsPanel } from "@/components/bank-accounts-panel";
@@ -228,8 +228,14 @@ const TABS: Array<{
     show: (_a, _e, _f, lines) => lines.includes("BPO_FINANCEIRO"),
   },
   {
+    key: "observacoes",
+    label: "Observações",
+    icon: StickyNote,
+    show: () => true,
+  },
+  {
     key: "pops",
-    label: "Observações e POPs",
+    label: "POPs",
     icon: BookOpenCheck,
     show: () => true,
   },
@@ -303,7 +309,7 @@ const GROUPS: Array<{
     key: "g-combinados",
     label: "Atas e Acordos",
     icon: BookOpenCheck,
-    keys: ["reunioes", "pops", "atas"],
+    keys: ["reunioes", "observacoes", "pops", "atas"],
   },
   {
     key: "g-fech",
@@ -333,6 +339,7 @@ const TAB_TONE: Record<string, string> = {
   onboarding: "text-rose-400",
   rotinas: "text-blue-500",
   pops: "text-violet-500",
+  observacoes: "text-yellow-500",
   pendencias: "text-orange-500",
   atas: "text-teal-500",
   fechamentos: "text-fuchsia-500",
@@ -345,7 +352,7 @@ const LEGACY_TABS: Record<string, string> = {
   bancos: "dados",
   projetos: "fechamentos",
   documentos: "pendencias",
-  particularidades: "pops",
+  particularidades: "observacoes",
 };
 
 function Fold({
@@ -446,7 +453,7 @@ export default async function ClientPage({
     aba === "pops" && can(actor, "procedures.manage")
       ? procedureOptions(actor)
       : Promise.resolve([]),
-    aba === "pops" || aba === "atas"
+    aba === "observacoes" || aba === "atas"
       ? listClientNotes(actor, id, aba === "atas" ? "ATA" : "PARTICULARIDADE")
       : Promise.resolve([]),
     aba === "resumo" ? highlightedNotes(actor, id) : Promise.resolve([]),
@@ -935,36 +942,19 @@ export default async function ClientPage({
                 <section className="mb-6" aria-label="Observações importantes">
                   <div className="mb-2 flex items-center justify-between">
                     <h2 className="text-sm font-semibold text-brand-900">
-                      📌 Atenção com este cliente
+                      📌 Post-its do cliente
                     </h2>
                     <Link
-                      href={`/clientes/${id}?aba=pops`}
+                      href={`/clientes/${id}?aba=observacoes`}
                       className="text-xs text-brand-700 hover:underline"
                     >
                       Ver todas as observações →
                     </Link>
                   </div>
-                  <ul className="grid gap-3 md:grid-cols-2">
-                    {highlights.map((n) => {
-                      const t = NOTE_TONE[toneOf(n.tone)];
-                      return (
-                        <li
-                          key={n.id}
-                          className={`relative overflow-hidden rounded-xl border p-4 pl-5 ${t.card}`}
-                        >
-                          <span
-                            aria-hidden
-                            className={`absolute inset-y-0 left-0 w-1.5 ${t.bar}`}
-                          />
-                          <p className="text-sm font-semibold text-slate-900">
-                            {t.emoji} {n.title}
-                          </p>
-                          <p className="mt-1 line-clamp-3 whitespace-pre-line text-sm text-slate-700">
-                            {n.content.replace(/\*\*/g, "")}
-                          </p>
-                        </li>
-                      );
-                    })}
+                  <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    {highlights.map((n, i) => (
+                      <PostIt key={n.id} n={n} i={i} compact />
+                    ))}
                   </ul>
                 </section>
               )}
@@ -1022,7 +1012,7 @@ export default async function ClientPage({
                           <li>
                             Registre o que é específico dele em{" "}
                             <Link
-                              href={`/clientes/${id}?aba=pops`}
+                              href={`/clientes/${id}?aba=observacoes`}
                               className="font-medium text-brand-700 hover:underline"
                             >
                               Observações
@@ -1217,22 +1207,15 @@ export default async function ClientPage({
             />
           )}
 
+          {aba === "observacoes" && (
+            <div className="space-y-6">
+              <ObservationComposer clientId={id} />
+              <ClientNotesPanel clientId={id} kind="PARTICULARIDADE" rows={clientNotes} canDelete={manage} />
+            </div>
+          )}
+
           {aba === "pops" && (
             <div className="space-y-8">
-              <section aria-labelledby="sec-part">
-                <h2
-                  id="sec-part"
-                  className="mb-3 text-sm font-semibold text-brand-900"
-                >
-                  Observações importantes
-                </h2>
-                <ClientNotesPanel
-                  clientId={id}
-                  kind="PARTICULARIDADE"
-                  rows={clientNotes}
-                  canDelete={manage}
-                />
-              </section>
               <section aria-labelledby="sec-pops">
                 <h2
                   id="sec-pops"

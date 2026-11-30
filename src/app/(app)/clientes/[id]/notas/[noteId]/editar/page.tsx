@@ -13,7 +13,7 @@ export default async function EditClientNotePage({ params }: { params: Promise<{
   const { id, noteId } = await params;
   const note = await orNotFound(getClientNote(actor, noteId));
   if (note.clientId !== id || note.kind === "RAPIDA") notFound();
-  const aba = note.kind === "ATA" ? "atas" : "particularidades";
+  const aba = note.kind === "ATA" ? "atas" : "observacoes";
   return (
     <>
       <PageHeader title={`Editar: ${note.title}`} breadcrumb={{ href: `/clientes/${id}?aba=${aba}`, label: "Voltar ao cliente" }} />

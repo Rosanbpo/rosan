@@ -86,41 +86,50 @@ export function ClientNotesPanel({
   );
 }
 
-/** Particularidades como quadro de observações coloridas, com as fixadas no topo. */
-function ObservationBoard({ clientId, rows, canDelete }: { clientId: string; rows: ClientNoteRow[]; canDelete: boolean }) {
+/** Cores de post-it por tipo de destaque (o "Informação" é o amarelo clássico). */
+export const POSTIT: Record<string, string> = {
+  ATENCAO: "bg-orange-200 border-orange-300",
+  COMBINADO: "bg-sky-200 border-sky-300",
+  PREFERENCIA: "bg-violet-200 border-violet-300",
+  PROIBIDO: "bg-rose-200 border-rose-300",
+  DICA: "bg-emerald-200 border-emerald-300",
+  INFO: "bg-yellow-200 border-yellow-300",
+};
+const TILT = ["-rotate-1", "rotate-1", "rotate-0", "-rotate-[0.5deg]", "rotate-[0.5deg]"];
+
+/** Post-it de uma observação. `compact` é a versão do Resumo. */
+export function PostIt({ n, i = 0, compact, children }: { n: { title: string; content: string; tone?: string | null; pinned?: boolean }; i?: number; compact?: boolean; children?: React.ReactNode }) {
+  const t = NOTE_TONE[toneOf(n.tone)];
+  const same = n.content.replace(/^[#>*\-\s]+/, "").replace(/\*\*/g, "").trim().startsWith(n.title.replace(/…$/, ""));
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-600">O que a equipe precisa saber ao atender este cliente: combinados, preferências, cuidados e o que nunca fazer.</p>
-        <Link href={`/clientes/${clientId}/notas/nova?tipo=particularidade`} className="btn-primary">
-          <Plus aria-hidden className="h-4 w-4" /> Nova observação
-        </Link>
-      </div>
-      {rows.length === 0 ? (
-        <EmptyState title="Nenhuma observação ainda" description="Anote combinados, preferências e cuidados. As importantes podem ser fixadas e aparecem no resumo do cliente." />
+    <li className={`relative flex flex-col rounded-sm border p-4 shadow-md transition-transform hover:rotate-0 ${POSTIT[toneOf(n.tone)]} ${compact ? "" : TILT[i % TILT.length]}`}>
+      {n.pinned && <span aria-label="Fixada" className="absolute -top-2 right-3 text-lg drop-shadow">📌</span>}
+      <span className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-700/70">{t.emoji} {t.label}</span>
+      {!same && <h3 className="text-[15px] font-semibold leading-snug text-slate-900">{n.title}</h3>}
+      {compact ? (
+        <p className="mt-1 line-clamp-5 whitespace-pre-line text-sm text-slate-800">{n.content.replace(/\*\*/g, "")}</p>
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2">
-          {rows.map((n) => {
-            const t = NOTE_TONE[toneOf(n.tone)];
-            return (
-              <li key={n.id} className={`relative overflow-hidden rounded-xl border p-5 pl-6 shadow-sm ${t.card}`}>
-                <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${t.bar}`} />
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${t.chip}`}>{t.emoji} {t.label}</span>
-                  {n.pinned && <span className="text-xs font-medium text-slate-600">📌 Fixada</span>}
-                </div>
-                <h3 className="text-lg font-semibold leading-snug text-slate-900">{n.title}</h3>
-                <div className="mt-2 text-[15px]"><PopDocument content={n.content} /></div>
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <Link href={`/clientes/${clientId}/notas/${n.id}/editar`} className="btn-secondary btn-sm"><Pencil aria-hidden className="h-3.5 w-3.5" /> Editar</Link>
-                  {canDelete && <ConfirmAction action={deleteClientNoteAction.bind(null, clientId, n.id)} label="Remover" className="btn-ghost btn-sm" confirm="Remover esta observação?" />}
-                  <span className="ml-auto text-xs text-slate-500">{n.author?.name ? `${n.author.name} · ` : ""}{fmtDate(n.updatedAt)}</span>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="mt-1 text-[15px] text-slate-900"><PopDocument content={n.content} /></div>
       )}
-    </section>
+      {children}
+    </li>
+  );
+}
+
+/** Post-its das observações do cliente, fixados no topo. */
+function ObservationBoard({ clientId, rows, canDelete }: { clientId: string; rows: ClientNoteRow[]; canDelete: boolean }) {
+  if (rows.length === 0) return <EmptyState title="Nenhum post-it ainda" description="Escreva no bloco de notas acima e salve. As observações fixadas (📌) aparecem no Resumo do cliente." />;
+  return (
+    <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      {rows.map((n, i) => (
+        <PostIt key={n.id} n={n} i={i}>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Link href={`/clientes/${clientId}/notas/${n.id}/editar`} className="btn-secondary btn-sm"><Pencil aria-hidden className="h-3.5 w-3.5" /> Editar</Link>
+            {canDelete && <ConfirmAction action={deleteClientNoteAction.bind(null, clientId, n.id)} label="Remover" className="btn-ghost btn-sm" confirm="Remover este post-it?" />}
+            <span className="ml-auto text-xs text-slate-700/70">{n.author?.name ? `${n.author.name} · ` : ""}{fmtDate(n.updatedAt)}</span>
+          </div>
+        </PostIt>
+      ))}
+    </ul>
   );
 }
