@@ -11,24 +11,20 @@ import { requirePermission } from "@/server/context";
 import { homeOverview } from "@/server/services/home";
 import { diagnosisInbox } from "@/server/services/diagnosis";
 import { managerDashboard } from "@/server/services/dashboard";
+import { commercialSummary } from "@/server/services/commercial";
+import { can } from "@/domain/permissions";
+import { CLIENT_FLOW_LABEL } from "@/domain/client-flow";
+import { SERVICE_LINE_LABEL, type ServiceLine } from "@/domain/pf-journey";
 import { TaskTable } from "@/components/task-table";
 import { FinishMini, TimerMini } from "@/components/task-timer";
 import { fmtMinutes } from "@/lib/format";
 
 export const metadata = { title: "Início" };
 
-const TONE_BOX = {
-  success: "border-emerald-200 bg-emerald-50",
-  warning: "border-amber-200 bg-amber-50",
-  danger: "border-red-200 bg-red-50",
-  info: "border-violet-200 bg-violet-50",
-} as const;
-const TONE_BTN = {
-  success: "text-emerald-700 border-emerald-300",
-  warning: "text-amber-800 border-amber-300",
-  danger: "text-red-700 border-red-300",
-  info: "text-violet-700 border-violet-300",
-} as const;
+const FLOW_CHIP = { CONCLUIDO: "bg-pastel-sage text-brand-900", PENDENTE: "bg-pastel-yel text-brand-900", EM_ANDAMENTO: "bg-pastel-lav text-brand-900" } as const;
+const TONE_BAR = { danger: "bg-red-700", warning: "bg-gold", info: "bg-brand-700", success: "bg-emerald-600" } as const;
+const TONE_TAG = { danger: "Urgente", warning: "Atenção", info: "Aviso", success: "Em dia" } as const;
+const TONE_ORDER = { danger: 0, warning: 1, info: 2, success: 3 } as const;
 
 function greeting(now: Date) {
   const h = Number(new Intl.DateTimeFormat("pt-BR", { hour: "numeric", hour12: false, timeZone: "America/Sao_Paulo" }).format(now));
@@ -66,7 +62,9 @@ function Stat({ href, icon, label, value, cls }: { href: string; icon: string; l
 export default async function InicioPage() {
   const actor = await requirePermission("dashboard.view");
   const now = new Date();
-  const [d, m, dx, goal] = await Promise.all([homeOverview(actor, now), managerDashboard(actor, {}, now), diagnosisInbox(actor), dayGoal(actor, now)]);
+  const [d, m, dx, goal, com] = await Promise.all([homeOverview(actor, now), managerDashboard(actor, {}, now), diagnosisInbox(actor), dayGoal(actor, now), can(actor, "crm.manage") ? commercialSummary(actor) : Promise.resolve(null)]);
+  const concluded = d.clientsToday.filter((c) => c.flow === "CONCLUIDO").length;
+  const attention = [...d.insights].sort((a, b) => TONE_ORDER[a.tone] - TONE_ORDER[b.tone]);
   const maxLoad = Math.max(1, ...m.workload.map((w) => w.open));
   const first = actor.name.split(" ")[0];
   const dateLabel = new Intl.DateTimeFormat("pt-BR", { dateStyle: "full", timeZone: "America/Sao_Paulo" }).format(now);
@@ -95,8 +93,8 @@ export default async function InicioPage() {
         <Tile href="/resumo-dia" label="Concluídas" value={String(d.doneToday)} bg="bg-pastel-sage" />
         <Tile href="/hoje" label="Pendentes" value={String(d.dayTasks.length)} bg="bg-pastel-sky" />
         <Tile href="/tarefas?atrasadas=1" label="Atrasadas" value={String(d.overdue)} bg="bg-pastel-rose" tone={d.overdue > 0 ? "text-red-700" : undefined} />
-        <Tile href="/pendencias" label="Aguardando cliente" value={String(d.waitingClient)} bg="bg-pastel-yel" />
-        <Tile href="/resumo-dia" label="Horas hoje" value={`${d.hoursToday}h`} bg="bg-pastel-sage" />
+        <Tile href="/hoje" label="Clientes concluídos" value={`${concluded}/${d.clientsToday.length}`} bg="bg-pastel-yel" />
+        <Tile href="/pendencias" label="Aguardando clientes" value={String(d.waitingClient)} bg="bg-pastel-sage" />
       </section>
 
       <DayGoalBoard goal={goal} />
@@ -139,6 +137,136 @@ export default async function InicioPage() {
           <Stat href="/carteira" icon="💰" label="Receita mensal contratada (MRR)" value={fmtMoney(d.mrr)} cls="bg-emerald-50 text-emerald-800" />
         </div>
       )}
+
+      <div className="mb-4 grid gap-4 lg:grid-cols-5">
+        <section className="card lg:col-span-3" aria-label="Clientes de hoje">
+          <div className="flex items-center justify-between px-5 pt-4">
+            <h2 className="text-[17px] font-medium text-brand-900">Clientes de hoje</h2>
+            <Link href="/hoje" className="text-xs text-slate-500 hover:underline">Ver por cliente →</Link>
+          </div>
+          {d.clientsToday.length ? (
+            <>
+              {(() => {
+                const t = d.clientsToday.reduce((a, c) => ({ done: a.done + c.done, total: a.total + c.total }), { done: 0, total: 0 });
+                const pct = t.total ? Math.round((t.done / t.total) * 100) : 0;
+                return (
+                  <div className="mx-5 mt-3 flex items-center gap-3">
+                    <div className="h-1.5 flex-1 rounded-full bg-brand-50"><div className="h-full rounded-full bg-gold" style={{ width: `${pct}%` }} /></div>
+                    <span className="text-xs text-slate-500 tabular-nums">{t.done} de {t.total} tarefas · {pct}%</span>
+                  </div>
+                );
+              })()}
+              <div className="overflow-x-auto px-5 pb-3 pt-2">
+                <table className="w-full text-left text-[13px]">
+                  <caption className="sr-only">Clientes de hoje</caption>
+                  <thead><tr className="border-b border-hair text-xs font-normal text-slate-500">
+                    <th scope="col" className="py-2 pr-3 font-normal">Cliente</th>
+                    <th scope="col" className="py-2 pr-3 font-normal">Serviço</th>
+                    <th scope="col" className="py-2 pr-3 font-normal">Tarefas</th>
+                    <th scope="col" className="py-2 pr-3 font-normal">Próxima atividade</th>
+                    <th scope="col" className="py-2 font-normal">Situação</th>
+                  </tr></thead>
+                  <tbody>
+                    {d.clientsToday.slice(0, 8).map((c) => (
+                      <tr key={c.id} className="border-b border-hair/60 last:border-0">
+                        <td className="py-2.5 pr-3">
+                          <Link href={`/clientes/${c.id}`} className="flex items-center gap-2.5 font-medium text-brand-900 hover:underline">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-pastel-lav text-[11px] font-semibold text-brand-700">
+                              {c.hasLogo ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={`/clientes/${c.id}/logo`} alt="" className="h-full w-full bg-white object-contain" />
+                              ) : initialsOf(c.name)}
+                            </span>
+                            <span className="min-w-0">{c.name}</span>
+                          </Link>
+                        </td>
+                        <td className="whitespace-nowrap py-2.5 pr-3 text-slate-600">{c.serviceLines.length ? c.serviceLines.map((l) => (l === "BPO_FINANCEIRO" ? "BPO Financeiro" : l === "CONSULTORIA_PF" ? "Consultoria PF" : SERVICE_LINE_LABEL[l as ServiceLine] ?? l)).join(", ") : "—"}</td>
+                        <td className="py-2.5 pr-3">
+                          <span className="flex items-center gap-2">
+                            <span className="h-1.5 w-16 rounded-full bg-brand-50"><span className="block h-full rounded-full bg-gold" style={{ width: `${c.total ? (c.done / c.total) * 100 : 0}%` }} /></span>
+                            <span className="text-xs text-slate-500 tabular-nums">{c.done}/{c.total}</span>
+                          </span>
+                        </td>
+                        <td className="max-w-[14rem] truncate py-2.5 pr-3 text-slate-600">{c.nextTitle ?? "Nada pendente"}</td>
+                        <td className="py-2.5"><span className={`inline-block rounded-full px-3 py-1 text-xs ${FLOW_CHIP[c.flow]}`}>{CLIENT_FLOW_LABEL[c.flow]}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {d.clientsToday.length > 8 && <p className="pt-2 text-xs text-slate-500">+{d.clientsToday.length - 8} clientes em <Link href="/hoje" className="text-brand-700 hover:underline">Hoje, por cliente</Link></p>}
+              </div>
+            </>
+          ) : (
+            <p className="p-5 text-sm text-slate-500">Nenhum cliente com tarefa para hoje.</p>
+          )}
+        </section>
+
+        <section className="card p-5 lg:col-span-2" aria-label="Pede sua atenção">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[17px] font-medium text-brand-900">Pede sua atenção</h2>
+            <span className="text-xs text-slate-500">por urgência</span>
+          </div>
+          <ul className="mt-3 space-y-3">
+            {attention.map((i) => (
+              <li key={i.title}>
+                <Link href={i.href} className="flex items-stretch gap-3 rounded-xl hover:bg-brand-50/40">
+                  <span aria-hidden className={`w-1 shrink-0 rounded-full ${TONE_BAR[i.tone]}`} />
+                  <span className="min-w-0 flex-1 py-0.5">
+                    <span className="block text-sm font-medium text-brand-900">{i.title}</span>
+                    <span className="block text-xs text-slate-500">{i.text}</span>
+                  </span>
+                  <span className="self-center rounded-full bg-brand-50 px-2.5 py-1 text-[11px] text-slate-600">{TONE_TAG[i.tone]}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      <div className="mb-4 grid gap-4 lg:grid-cols-5">
+        {com && (
+          <section className="card p-5 lg:col-span-3" aria-label="Comercial">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[17px] font-medium text-brand-900">Comercial</h2>
+              <Link href="/crm" className="text-xs text-slate-500 hover:underline">Funil →</Link>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+              {[
+                { v: com.leads.stages.find((x) => x.stage === "NOVO")?.count ?? 0, l: "novos leads", h: "/crm" },
+                { v: com.proposals.waiting, l: "propostas aguardando", h: "/propostas" },
+                { v: com.leads.stages.find((x) => x.stage === "REUNIAO")?.count ?? 0, l: "em reunião", h: "/crm" },
+                { v: com.leads.followUpsOverdue, l: "retornos vencidos", h: "/crm" },
+              ].map((x) => (
+                <Link key={x.l} href={x.h} className="rounded-2xl bg-pastel-sand px-4 py-3 hover:shadow-sm">
+                  <span className="block text-2xl font-light tabular-nums text-brand-900">{x.v}</span>
+                  <span className="block text-xs text-slate-600">{x.l}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+        <section className={`card p-5 ${com ? "lg:col-span-2" : "lg:col-span-5"}`} aria-label="Agenda de hoje">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[17px] font-medium text-brand-900">Agenda de hoje</h2>
+            <Link href={`/agenda/compromisso/novo?data=${d.today}`} className="text-xs text-slate-500 hover:underline">+ Novo</Link>
+          </div>
+          {appts.length ? (
+            <ul className="mt-2 divide-y divide-hair">
+              {appts.map((e, i) => (
+                <li key={i}>
+                  <Link href={e.href} {...(e.external ? { target: "_blank", rel: "noreferrer" } : {})} className="flex items-center gap-3 py-2.5 hover:bg-brand-50/40">
+                    <span className="w-20 shrink-0 text-xs text-brand-700 tabular-nums">{e.time ? `${e.time}${e.endTime ? `–${e.endTime}` : ""}` : "Dia todo"}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm">{e.label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-sm text-slate-500">Nada marcado para hoje.</p>
+          )}
+          {gToday.error && <p className="mt-2 text-xs text-amber-700">Google Agenda indisponível agora.</p>}
+        </section>
+      </div>
 
       <div className="mb-4 grid gap-4 lg:grid-cols-5">
         <section className="card lg:col-span-3" aria-label="Para hoje">
@@ -218,42 +346,6 @@ export default async function InicioPage() {
         </section>
 
         <div className="space-y-4 lg:col-span-2">
-          <section className="card p-4" aria-label="Compromissos de hoje">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[15px] font-semibold text-brand-900">Compromissos de hoje</h2>
-              <Link href={`/agenda/compromisso/novo?data=${d.today}`} className="text-sm text-brand-700 hover:underline">+ Novo</Link>
-            </div>
-            {appts.length ? (
-              <ul className="mt-2 divide-y divide-slate-100">
-                {appts.map((e, i) => (
-                  <li key={i}>
-                    <Link href={e.href} {...(e.external ? { target: "_blank", rel: "noreferrer" } : {})} className="flex items-center gap-3 py-2 hover:bg-slate-50">
-                      <span className="w-20 shrink-0 text-xs font-semibold text-brand-700 tabular-nums">{e.time ? `${e.time}${e.endTime ? `–${e.endTime}` : ""}` : "Dia todo"}</span>
-                      <span className="min-w-0 flex-1 truncate text-sm">{e.label}</span>
-                      <span className={`h-2 w-2 shrink-0 rounded-full ${e.kind === "GOOGLE" ? "bg-blue-500" : "bg-teal-500"}`} aria-hidden />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-2 text-sm text-slate-500">Nada marcado para hoje.</p>
-            )}
-            {gToday.error && <p className="mt-2 text-xs text-amber-700">Google Agenda indisponível agora.</p>}
-          </section>
-          <section className={`rounded-2xl border p-4 ${d.overdue > 0 ? "border-red-200 bg-red-50" : "border-emerald-200 bg-emerald-50"}`} aria-label="Atrasadas">
-            {d.overdue > 0 ? (
-              <>
-                <p className="font-semibold text-red-700">⚠️ {d.overdue} atrasada{d.overdue === 1 ? "" : "s"}</p>
-                <p className="mt-1 text-sm text-red-700/90">
-                  A mais antiga tem {d.oldestOverdueDays} dia{d.oldestOverdueDays === 1 ? "" : "s"}.
-                  {d.topOverdue && ` ${d.topOverdue.count} ${d.topOverdue.count === 1 ? "é" : "são"} de ${d.topOverdue.name}.`}
-                </p>
-                <Link href="/tarefas?atrasadas=1" className="mt-3 inline-block rounded-full border border-red-300 bg-white px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-100">Resolver atrasadas</Link>
-              </>
-            ) : (
-              <p className="font-semibold text-emerald-800">🎉 Nenhuma tarefa atrasada</p>
-            )}
-          </section>
           <section className="card p-4">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold text-brand-900">Próximos 7 dias</h2>
@@ -273,22 +365,13 @@ export default async function InicioPage() {
         </div>
       </div>
 
-      <details className="card group mb-4">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden">
-          <h2 className="text-[15px] font-semibold text-brand-900">Avisos da operação <span className="ml-1 rounded-full bg-slate-200 px-2 text-xs">{d.insights.length}</span></h2>
-          <span className="text-sm text-brand-700 group-open:hidden">Mostrar ▾</span>
-          <span className="hidden text-sm text-brand-700 group-open:inline">Esconder ▴</span>
-        </summary>
-        <div className="grid gap-3 border-t border-hair p-4 md:grid-cols-2">
-          {d.insights.map((i) => (
-            <div key={i.title} className={`rounded-lg border px-4 py-3 ${TONE_BOX[i.tone]}`}>
-              <p className="font-semibold text-brand-900"><span aria-hidden>{i.emoji}</span> {i.title}</p>
-              <p className="mt-1 text-sm text-slate-600">{i.text}</p>
-              <Link href={i.href} className={`mt-2 inline-block rounded-md border bg-white/60 px-2 py-0.5 text-xs font-medium ${TONE_BTN[i.tone]}`}>{i.cta} →</Link>
-            </div>
-          ))}
+      <section className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-brand-900 px-6 py-5 text-white" aria-label="Fim do dia">
+        <div>
+          <p className="text-xs text-white/60">Fim do dia</p>
+          <p className="text-sm">{d.doneToday} {d.doneToday === 1 ? "tarefa concluída" : "tarefas concluídas"} hoje{d.overdue > 0 ? `, ${d.overdue} em atraso` : ""}.</p>
         </div>
-      </details>
+        <Link href="/resumo-dia" className="rounded-full bg-white px-5 py-2 text-sm font-medium text-brand-900 hover:bg-brand-50">Abrir resumo</Link>
+      </section>
 
       <details className="group mb-4">
         <summary className="card flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden">
