@@ -6,6 +6,7 @@ import { IMPLANTATION_STEPS } from "@/domain/implantation";
 import { PLAN_PRESETS } from "@/domain/plans";
 import { assertCan, ValidationError, type Actor } from "@/domain/permissions";
 import { ROLE_LABEL } from "@/domain/enums";
+import { normalizePop, parsePop, type PopBlock } from "@/domain/pop-markup";
 import { prisma } from "../db";
 import { listEsteirasFor } from "./esteiras";
 import { GOAL_METRICS } from "./goals";
@@ -23,6 +24,10 @@ export interface Candidate {
   sourceHref?: string;
   impl: ImplStatus;
   pendencies: string[];
+}
+
+async function audit(actor: Actor, entityId: string, action: string, summary: string) {
+  await prisma.auditEvent.create({ data: { organizationId: actor.organizationId, actorId: actor.userId, entityType: "StructureInventory", entityId, action, summary } });
 }
 
 const clip = (s: string | null | undefined, n = 280) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -228,6 +233,7 @@ export async function runSurvey(actor: Actor) {
   }
   // Itens cujo original sumiu: ficam no inventário, marcados para revisão (nada é apagado).
   const dup = await markDuplicates(org);
+  await audit(actor, "levantamento", "survey", `Levantamento da Central: ${found.length} itens (${created} novos, ${updated} atualizados).`);
   const keys = new Set(found.map((c) => `${c.sourceType}:${c.sourceId}`));
   let missing = 0;
   for (const e of existing) {
@@ -326,6 +332,8 @@ export async function reviewInventoryItem(actor: Actor, id: string, raw: Record<
     data.implStatus = String(raw.implStatus);
   }
   await prisma.structureInventoryItem.update({ where: { id }, data });
+  const label = data.validation ? VALIDATION[data.validation as Validation] : "Observações atualizadas";
+  await audit(actor, id, "review", `${cur.name}: ${label}.`);
 }
 
 export async function createManualItem(actor: Actor, raw: Record<string, unknown>) {
@@ -337,12 +345,14 @@ export async function createManualItem(actor: Actor, raw: Record<string, unknown
   const href = String(raw.sourceHref ?? "").trim();
   if (href && !/^(https?:\/\/|\/)/i.test(href)) throw new ValidationError("O link deve começar com http://, https:// ou /.");
   const impl = String(raw.implStatus ?? "PENDENTE");
-  return prisma.structureInventoryItem.create({
+  const created = await prisma.structureInventoryItem.create({
     data: {
       organizationId: actor.organizationId, kind, name, description: text(2000)(raw.description), category: text(120)(raw.category), area: text(120)(raw.area), sourceModule: "Cadastro manual",
       sourceHref: href || null, implStatus: impl in IMPL_STATUS ? impl : "PENDENTE", suggestions: text(2000)(raw.suggestions), manual: true,
     },
   });
+  await audit(actor, created.id, "create", `Item cadastrado: ${name}.`);
+  return created;
 }
 
 export async function deleteManualItem(actor: Actor, id: string) {
@@ -390,4 +400,104 @@ export async function originalPreview(actor: Actor, item: { sourceType: string |
   }
   if (t === "cultura") { const c = await prisma.companyCulture.findFirst({ where: { organizationId: org } }); return c ? [c.mission, c.vision].filter(Boolean).join("\n\n") : null; }
   return null;
+}
+
+
+/* ----------------------------------------------------------- Visão por área */
+export interface AreaCard { name: string; slug: string; total: number; processes: number; docs: number; implemented: number; approved: number; pct: number; level: "ESTRUTURADA" | "EM_ESTRUTURACAO" | "INICIAL" }
+
+export const AREA_LEVEL_LABEL = { ESTRUTURADA: "Estruturada", EM_ESTRUTURACAO: "Em estruturação", INICIAL: "Inicial" } as const;
+
+export async function areaCards(actor: Actor): Promise<AreaCard[]> {
+  assertCan(actor, "templates.manage");
+  const items = await prisma.structureInventoryItem.findMany({ where: { organizationId: actor.organizationId, area: { not: null } }, select: { area: true, kind: true, implStatus: true, validation: true } });
+  const map = new Map<string, typeof items>();
+  for (const i of items) map.set(i.area!, [...(map.get(i.area!) ?? []), i]);
+  return [...map.entries()].map(([name, list]) => {
+    const implemented = list.filter((i) => i.implStatus === "IMPLEMENTADO").length;
+    const pct = list.length ? Math.round((implemented / list.length) * 100) : 0;
+    return {
+      name, slug: encodeURIComponent(name), total: list.length,
+      processes: list.filter((i) => i.kind === "POP" || i.kind === "PROCESSO").length,
+      docs: list.filter((i) => ["DOCUMENTO", "MODELO", "LINK", "EMAIL", "MENSAGEM"].includes(i.kind)).length,
+      implemented, approved: list.filter((i) => i.validation === "APROVADO").length, pct,
+      level: pct >= 80 ? "ESTRUTURADA" as const : pct >= 40 ? "EM_ESTRUTURACAO" as const : "INICIAL" as const,
+    };
+  }).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+}
+
+export async function recentActivity(actor: Actor, take = 8) {
+  assertCan(actor, "templates.manage");
+  return prisma.auditEvent.findMany({ where: { organizationId: actor.organizationId, entityType: "StructureInventory" }, orderBy: { createdAt: "desc" }, take, include: { actor: { select: { name: true } } } });
+}
+
+/* ------------------------------------------------------- Processos e POPs */
+export interface ProcessRow { id: string; kind: string; name: string; description: string | null; area: string | null; category: string | null; implStatus: string; validation: string; steps: number; checks: number; published: string | null; sourceId: string | null }
+
+function popStats(content: string) {
+  const blocks = parsePop(normalizePop(content));
+  return { steps: blocks.filter((b): b is Extract<PopBlock, { type: "steps" }> => b.type === "steps").reduce((n, b) => n + b.items.length, 0), checks: blocks.filter((b): b is Extract<PopBlock, { type: "checks" }> => b.type === "checks").reduce((n, b) => n + b.items.length, 0) };
+}
+
+export async function listProcesses(actor: Actor, f: { q?: string; area?: string; category?: string; impl?: string; validation?: string } = {}): Promise<ProcessRow[]> {
+  assertCan(actor, "templates.manage");
+  const items = await listInventory(actor, { kinds: ["POP", "PROCESSO"], q: f.q, area: f.area, impl: f.impl, validation: f.validation });
+  const pops = await prisma.procedure.findMany({ where: { organizationId: actor.organizationId, id: { in: items.filter((i) => i.sourceType === "pop").map((i) => i.sourceId!) } }, select: { id: true, content: true, status: true } });
+  const by = new Map(pops.map((p) => [p.id, p]));
+  return items.filter((i) => !f.category || i.category === f.category).map((i) => {
+    const p = i.sourceId ? by.get(i.sourceId) : undefined;
+    const st = p ? popStats(p.content) : { steps: 0, checks: 0 };
+    return { id: i.id, kind: i.kind, name: i.name.replace(/^POP:\s*/, ""), description: i.description, area: i.area, category: i.category, implStatus: i.implStatus, validation: i.validation, steps: st.steps, checks: st.checks, published: p ? p.status : null, sourceId: i.sourceId };
+  });
+}
+
+export async function processDetail(actor: Actor, itemId: string) {
+  assertCan(actor, "templates.manage");
+  const org = actor.organizationId;
+  const data = await getInventoryItem(actor, itemId);
+  if (!data) return null;
+  const { item, related, dupOf } = data;
+  const proc = item.sourceType === "pop" && item.sourceId
+    ? await prisma.procedure.findFirst({ where: { id: item.sourceId, organizationId: org }, include: { templates: { where: { archivedAt: null }, select: { id: true, name: true, frequency: true } } } })
+    : null;
+  const blocks = proc ? parsePop(normalizePop(proc.content)) : [];
+  const pick = <T extends PopBlock["type"]>(t: T) => blocks.filter((b): b is Extract<PopBlock, { type: T }> => b.type === t);
+  const callouts = pick("callout");
+  const history = proc
+    ? await prisma.auditEvent.findMany({ where: { organizationId: org, entityType: "Procedure", entityId: proc.id }, orderBy: { createdAt: "desc" }, take: 8, include: { actor: { select: { name: true } } } })
+    : [];
+  return {
+    item, proc, related, dupOf, history,
+    steps: pick("steps").flatMap((b) => b.items),
+    checks: pick("checks").flatMap((b) => b.items),
+    rules: callouts.filter((c) => c.tone === "regra" || c.tone === "info"),
+    results: callouts.filter((c) => c.tone === "resultado"),
+    exceptions: callouts.filter((c) => c.tone === "aviso" || c.tone === "dica"),
+    content: proc ? normalizePop(proc.content) : null,
+  };
+}
+
+/** Itens que pedem ação da Roberta, do mais urgente ao menos. */
+export async function attentionItems(actor: Actor, take = 6) {
+  assertCan(actor, "templates.manage");
+  const items = await prisma.structureInventoryItem.findMany({
+    where: { organizationId: actor.organizationId, OR: [{ validation: { in: ["NECESSITA_AJUSTES", "REPROVADO"] } }, { implStatus: { in: ["PRECISA_REVISAO", "DUPLICADO"] } }] },
+    select: { id: true, name: true, kind: true, area: true, implStatus: true, validation: true, autoPendencies: true, pendencies: true },
+    orderBy: { updatedAt: "desc" }, take: 60,
+  });
+  const rank = (i: (typeof items)[number]) => (i.validation === "REPROVADO" ? 0 : i.validation === "NECESSITA_AJUSTES" ? 1 : i.implStatus === "DUPLICADO" ? 2 : 3);
+  return items.sort((a, b) => rank(a) - rank(b)).slice(0, take);
+}
+
+/* -------------------------------------------------------------- Busca global */
+export async function searchStructure(actor: Actor, q: string) {
+  assertCan(actor, "templates.manage");
+  const term = q.trim();
+  if (term.length < 2) return { items: [], pops: [] };
+  const [items, pops] = await Promise.all([
+    listInventory(actor, { kinds: "all", q: term }),
+    prisma.procedure.findMany({ where: { organizationId: actor.organizationId, clientId: null, status: { not: "ARQUIVADO" }, content: { contains: term, mode: "insensitive" } }, select: { id: true, title: true }, take: 10 }),
+  ]);
+  const inv = pops.length ? await prisma.structureInventoryItem.findMany({ where: { organizationId: actor.organizationId, sourceType: "pop", sourceId: { in: pops.map((p) => p.id) } }, select: { id: true, name: true, sourceId: true } }) : [];
+  return { items: items.slice(0, 40), pops: inv };
 }
