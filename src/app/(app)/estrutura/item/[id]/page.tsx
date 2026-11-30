@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@/components/ui/layout";
-import { ImplBadge, ValBadge } from "@/components/estrutura-ui";
+import { Flash, ImplBadge, SectionHeader, ValBadge } from "@/components/estrutura-ui";
 import { deleteItemAction, linkItemAction, reviewItemAction } from "@/app/actions/estrutura";
 import { DECISIONS, IMPL_STATUS, KINDS, VALIDATION, type Kind } from "@/domain/inventory";
 import { requireActor } from "@/server/context";
@@ -23,10 +22,8 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
   const save = reviewItemAction.bind(null, id);
   return (
     <>
-      <PageHeader title={item.name} description={`${KINDS[item.kind as Kind] ?? item.kind} · ${item.manual ? "Cadastro manual" : item.sourceModule}`} />
-      <p className="mb-3 text-sm"><Link href="/estrutura/auditoria" className="text-brand-700 hover:underline">← Voltar para a auditoria</Link></p>
-      {sp.ok && <p className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{sp.ok}</p>}
-      {sp.erro && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{sp.erro}</p>}
+      <SectionHeader title={item.name} description={`${KINDS[item.kind as Kind] ?? item.kind} · ${item.manual ? "Cadastro manual" : item.sourceModule}`} />
+      <Flash ok={sp.ok} erro={sp.erro} />
       <div className="grid gap-4 lg:grid-cols-3">
         <section className="card space-y-3 p-4 lg:col-span-2">
           <div className="flex flex-wrap gap-2"><ImplBadge v={item.implStatus} /><ValBadge v={item.validation} />{item.needsCentralize && <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-800">Precisa centralizar</span>}</div>
@@ -57,8 +54,8 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
           <form action={save} className="card space-y-3 p-4">
             <h2 className="text-sm font-semibold text-brand-900">Validação</h2>
             <div className="grid grid-cols-2 gap-2">
-              <button name="validation" value="APROVADO" className="btn-primary btn-sm">✅ Aprovar</button>
-              <button name="validation" value="NECESSITA_AJUSTES" className="btn-secondary btn-sm">✏️ Pedir ajustes</button>
+              <button name="validation" value="APROVADO" className="btn-primary btn-sm">Aprovar</button>
+              <button name="validation" value="NECESSITA_AJUSTES" className="btn-secondary btn-sm">Pedir ajustes</button>
               <button name="validation" value="AGUARDANDO_VALIDACAO" className="btn-secondary btn-sm">⏳ Pendente</button>
               <button name="validation" value="REPROVADO" className="btn-secondary btn-sm">⛔ Reprovar</button>
             </div>

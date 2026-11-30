@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { cx } from "@/lib/ui";
 import { IMPL_STATUS, KINDS, VALIDATION, type ImplStatus, type Kind, type Validation } from "@/domain/inventory";
 import { createItemAction } from "@/app/actions/estrutura";
@@ -21,7 +22,7 @@ export function InventoryTable({ rows, from }: { rows: Row[]; from: string }) {
   return (
     <div className="card overflow-x-auto">
       <table className="w-full text-sm">
-        <thead className="border-b border-hair text-left text-xs text-slate-500">
+        <thead className="border-b border-hair bg-slate-50/60 text-left text-xs font-medium text-slate-500">
           <tr><th className="p-3">Item</th><th className="p-3">Tipo</th><th className="p-3">Área</th><th className="p-3">Origem</th><th className="p-3">Implementação</th><th className="p-3">Validação</th></tr>
         </thead>
         <tbody className="divide-y divide-hair">
@@ -57,10 +58,10 @@ export function FilterBar({ action, sp, kinds }: { action: string; sp: Record<st
   );
 }
 
-export function NewItemForm({ kinds, from }: { kinds: Kind[]; from: string }) {
+export function NewItemForm({ kinds, from, open }: { kinds: Kind[]; from: string; open?: boolean }) {
   return (
-    <details className="card mb-4 p-4">
-      <summary className="cursor-pointer text-sm font-medium text-brand-900">➕ Cadastrar item</summary>
+    <details id="novo" open={open} className="card mb-4 p-4">
+      <summary className="cursor-pointer text-sm font-medium text-brand-900">Cadastrar item</summary>
       <form action={createItemAction} className="mt-3 grid gap-3 md:grid-cols-2">
         <input type="hidden" name="voltar" value={from} />
         <label className="text-sm">Tipo<select name="kind" className="input mt-1" defaultValue={kinds[0]}>{kinds.map((k) => <option key={k} value={k}>{KINDS[k]}</option>)}</select></label>
@@ -76,3 +77,51 @@ export function NewItemForm({ kinds, from }: { kinds: Kind[]; from: string }) {
     </details>
   );
 }
+
+export function SectionHeader({ title, description, actions }: { title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
+  return (
+    <header className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        <h1 className="page-title">{title}</h1>
+        {description && <p className="mt-1.5 max-w-2xl text-sm text-slate-500">{description}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+    </header>
+  );
+}
+
+export function Flash({ ok, erro }: { ok?: string; erro?: string }) {
+  if (!ok && !erro) return null;
+  return ok
+    ? <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{ok}</p>
+    : <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erro}</p>;
+}
+
+export function Progress({ pct, label, tone = "bg-brand-700" }: { pct: number; label?: string; tone?: string }) {
+  const v = Math.max(0, Math.min(100, pct));
+  return <div role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className={cx("h-full rounded-full transition-all", tone)} style={{ width: `${v}%` }} /></div>;
+}
+
+export function StatCard({ label, value, href, hint }: { label: string; value: number | string; href?: string; hint?: string }) {
+  const body = (<><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums text-brand-900">{value}</p>{hint && <p className="mt-0.5 text-xs text-slate-400">{hint}</p>}</>);
+  const cls = "card block p-4";
+  return href ? <Link href={href} className={cx(cls, "transition hover:border-brand-300")}>{body}</Link> : <div className={cls}>{body}</div>;
+}
+
+export function Tabs({ items, current }: { items: Array<{ key: string; label: string; href: string; count?: number }>; current: string }) {
+  return (
+    <div role="tablist" className="mb-4 flex gap-1 overflow-x-auto border-b border-hair">
+      {items.map((t) => (
+        <Link key={t.key} role="tab" aria-selected={t.key === current} href={t.href} className={cx("-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm transition", t.key === current ? "border-brand-700 font-medium text-brand-900" : "border-transparent text-slate-500 hover:text-brand-900")}>
+          {t.label}{t.count !== undefined && <span className="ml-1.5 text-xs text-slate-400 tabular-nums">{t.count}</span>}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+  return <div className="card p-8 text-center"><p className="text-sm font-medium text-brand-900">{title}</p>{children && <div className="mx-auto mt-1 max-w-md text-sm text-slate-500">{children}</div>}</div>;
+}
+
+export const fmtDate = (d: Date | null | undefined) => (d ? d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }) : "—");

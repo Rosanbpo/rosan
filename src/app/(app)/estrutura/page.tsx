@@ -1,16 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { PageHeader } from "@/components/ui/layout";
 import { HUB_AREAS } from "@/domain/estrutura-hub";
 import { can } from "@/domain/permissions";
 import { requireActor } from "@/server/context";
 import { structureOverview } from "@/server/services/structure";
-import { inventorySummary } from "@/server/services/inventory";
-import { surveyAction } from "@/app/actions/estrutura";
-import { KINDS } from "@/domain/inventory";
+import { attentionItems, inventorySummary, recentActivity } from "@/server/services/inventory";
+import { KINDS, type Kind } from "@/domain/inventory";
+import { Empty, Flash, ImplBadge, Progress, SectionHeader, StatCard, ValBadge, fmtDate } from "@/components/estrutura-ui";
 import { cx } from "@/lib/ui";
 
-export const metadata = { title: "Estrutura Rosan" };
+export const metadata = { title: "Estrutura da Rosan" };
 
 const TONE: Record<string, string> = {
   rose: "bg-pastel-rose", lav: "bg-pastel-lav", yel: "bg-pastel-yel", sage: "bg-pastel-sage", sky: "bg-pastel-sky", sand: "bg-pastel-sand",
@@ -22,34 +21,105 @@ export default async function EstruturaPage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const actor = await requireActor();
   if (!can(actor, "templates.manage")) redirect("/biblioteca");
-  const [map, sum] = await Promise.all([structureOverview(actor), inventorySummary(actor)]);
+  const [map, sum, attention, activity] = await Promise.all([structureOverview(actor), inventorySummary(actor), attentionItems(actor, 6), recentActivity(actor, 8)]);
+  const pct = sum.total ? Math.round((sum.implementados / sum.total) * 100) : 0;
+  const validatedPct = sum.total ? Math.round((sum.aprovados / sum.total) * 100) : 0;
+  const pendencias = sum.parciais + sum.pendentes + sum.revisao;
+  const quick: Array<[string, string, string]> = [
+    ["Áreas da empresa", "Cards por departamento", "/estrutura/areas"],
+    ["Processos e POPs", "Biblioteca e passo a passo", "/estrutura/processos"],
+    ["Documentos e modelos", "Links, planilhas e contratos", "/estrutura/documentos"],
+    ["Jornadas de clientes", "Do contato ao encerramento", "/estrutura/jornadas"],
+    ["Auditoria e validação", "Fila do que falta validar", "/estrutura/auditoria"],
+    ["Melhorias", "Pendências e sugestões", "/estrutura/melhorias"],
+  ];
 
   return (
     <>
-      <PageHeader title="Estrutura da Rosan" description="O retrato de tudo o que existe na empresa, pronto para você validar. Nada daqui altera os módulos atuais." />
-      {sp.ok && <p className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{sp.ok}</p>}
-      {sp.erro && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{sp.erro}</p>}
-      <section className="card mb-6 p-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold text-brand-900">Inventário da Central</h2>
-            <p className="text-sm text-slate-600">{sum.total === 0 ? "O levantamento ainda não foi feito." : `Último levantamento: ${sum.surveyedAt ? sum.surveyedAt.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }) : "—"}.`} O levantamento só lê a Central: não altera nem apaga nada.</p>
+      <SectionHeader title="Estrutura da Rosan" description="Tudo o que existe na empresa em um só lugar: áreas, processos, jornadas e documentos. Aqui você valida, completa e acompanha. Nada daqui altera os módulos atuais." />
+      <Flash ok={sp.ok} erro={sp.erro} />
+
+      {sum.total === 0 ? (
+        <Empty title="O levantamento ainda não foi feito">
+          Use “Atualizar levantamento” no topo da página para a Central ler o que já existe. O levantamento só lê: não altera nem apaga nada.
+        </Empty>
+      ) : (
+        <>
+          <section className="card mb-5 p-5">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-brand-900">Completude geral da estrutura</h2>
+                <p className="mt-0.5 text-xs text-slate-500">{sum.implementados} de {sum.total} itens implementados · {sum.aprovados} aprovados por você ({validatedPct}%)</p>
+              </div>
+              <p className="text-3xl font-semibold tabular-nums text-brand-900">{pct}%</p>
+            </div>
+            <div className="mt-3"><Progress pct={pct} label="Completude geral" /></div>
+            <p className="mt-3 text-xs text-slate-400">Último levantamento: {fmtDate(sum.surveyedAt)}. A completude conta itens que já existem e têm conteúdo na Central.</p>
+          </section>
+
+          <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+            <StatCard label="Áreas" value={sum.areas} href="/estrutura/areas" />
+            <StatCard label="Processos" value={sum.processos} href="/estrutura/processos?kind=PROCESSO" />
+            <StatCard label="POPs" value={sum.pops} href="/estrutura/processos?kind=POP" />
+            <StatCard label="Jornadas" value={sum.jornadas} href="/estrutura/jornadas" />
+            <StatCard label="Documentos" value={sum.documentos} href="/estrutura/documentos" />
+            <StatCard label="Aguardando validação" value={sum.aguardando} href="/estrutura/auditoria?validation=AGUARDANDO_VALIDACAO" />
           </div>
-          <form action={surveyAction}><input type="hidden" name="voltar" value="/estrutura" /><button className="btn-primary">{sum.total === 0 ? "Fazer levantamento" : "Atualizar levantamento"}</button></form>
-        </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {([
-            ["Itens encontrados", sum.total, "/estrutura/auditoria"], ["Áreas identificadas", sum.areas, "/estrutura/areas"], ["Processos", sum.processos, "/estrutura/processos?kind=PROCESSO"], ["POPs", sum.pops, "/estrutura/processos?kind=POP"],
-            ["Jornadas", sum.jornadas, "/estrutura/jornadas"], ["Documentos e modelos", sum.documentos, "/estrutura/documentos"], ["Implementados", sum.implementados, "/estrutura/auditoria?impl=IMPLEMENTADO"], ["Parciais", sum.parciais, "/estrutura/auditoria?impl=PARCIAL"],
-            ["Pendentes", sum.pendentes, "/estrutura/auditoria?impl=PENDENTE"], ["Precisam de revisão", sum.revisao, "/estrutura/auditoria?impl=PRECISA_REVISAO"], ["Aguardando validação", sum.aguardando, "/estrutura/auditoria?validation=AGUARDANDO_VALIDACAO"], ["Aprovados", sum.aprovados, "/estrutura/auditoria?validation=APROVADO"],
-            ["Necessitam ajustes", sum.ajustes, "/estrutura/auditoria?validation=NECESSITA_AJUSTES"], ["Reprovados", sum.reprovados, "/estrutura/auditoria?validation=REPROVADO"], ["Duplicidades", sum.duplicados, "/estrutura/auditoria?impl=DUPLICADO"],
-          ] as Array<[string, number, string]>).map(([label, n, href]) => (
-            <Link key={label} href={href} className="rounded-xl border border-hair bg-white p-3 transition hover:border-brand-300"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-2xl font-semibold text-brand-900">{n}</p></Link>
-          ))}
-        </div>
-        {sum.total > 0 && <p className="mt-3 text-xs text-slate-500">Por tipo: {Object.entries(sum.byKind).filter(([, n]) => n > 0).map(([k, n]) => `${KINDS[k as keyof typeof KINDS]} ${n}`).join(" · ")}</p>}
-      </section>
-      <h2 className="mb-3 text-base font-semibold text-brand-900">Áreas e o que um BPO precisa ter</h2>
+
+          <div className="mb-5 grid gap-4 lg:grid-cols-5">
+            <section className="card lg:col-span-3">
+              <header className="flex items-center justify-between border-b border-hair px-5 py-3.5">
+                <div><h2 className="text-[15px] font-semibold text-brand-900">Precisam da sua atenção</h2><p className="text-xs text-slate-500">{pendencias} itens parciais, pendentes ou para revisar · {sum.duplicados} possíveis duplicidades</p></div>
+                <Link href="/estrutura/melhorias" className="text-sm text-brand-700 hover:underline">Ver todas</Link>
+              </header>
+              {attention.length === 0 ? <p className="p-5 text-sm text-slate-500">Nenhum item reprovado, duplicado ou com ajustes pendentes.</p> : (
+                <ul className="divide-y divide-hair">
+                  {attention.map((i) => (
+                    <li key={i.id}>
+                      <Link href={`/estrutura/item/${i.id}`} className="flex items-start gap-3 px-5 py-3 transition hover:bg-slate-50/70">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-brand-900">{i.name}</p>
+                          <p className="mt-0.5 truncate text-xs text-slate-500">{KINDS[i.kind as Kind]}{i.area ? ` · ${i.area}` : ""}{i.autoPendencies ? ` · ${i.autoPendencies.split("\n")[0]}` : ""}</p>
+                        </div>
+                        <div className="flex shrink-0 flex-col items-end gap-1"><ImplBadge v={i.implStatus} />{i.validation !== "AGUARDANDO_VALIDACAO" && <ValBadge v={i.validation} />}</div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className="card lg:col-span-2">
+              <header className="border-b border-hair px-5 py-3.5"><h2 className="text-[15px] font-semibold text-brand-900">Atividades recentes</h2><p className="text-xs text-slate-500">Levantamentos, validações e cadastros</p></header>
+              {activity.length === 0 ? <p className="p-5 text-sm text-slate-500">Ainda sem atividades. Elas aparecem aqui quando você validar ou cadastrar itens.</p> : (
+                <ul className="divide-y divide-hair">
+                  {activity.map((a) => (
+                    <li key={a.id} className="px-5 py-3">
+                      <p className="text-sm text-slate-700">{a.summary}</p>
+                      <p className="mt-0.5 text-xs text-slate-400">{a.actor?.name ?? "Sistema"} · {fmtDate(a.createdAt)}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+
+          <section className="mb-6">
+            <h2 className="mb-3 text-sm font-semibold text-brand-900">Acesso rápido</h2>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {quick.map(([t, d, href]) => (
+                <Link key={href} href={href} className="card p-4 transition hover:border-brand-300"><p className="text-sm font-medium text-brand-900">{t}</p><p className="mt-0.5 text-xs text-slate-500">{d}</p></Link>
+              ))}
+            </div>
+          </section>
+        </>
+      )}
+
+      <details className="group mb-6">
+        <summary className="mb-3 flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-brand-900">
+          <span>O que um BPO precisa ter · {map.flatMap((a) => a.items).filter((i) => i.status === "VALIDADO").length} de {map.flatMap((a) => a.items).length} validados</span>
+          <span className="text-xs font-normal text-slate-400 group-open:hidden">Abrir</span><span className="hidden text-xs font-normal text-slate-400 group-open:inline">Fechar</span>
+        </summary>
       <div className="grid gap-4 lg:grid-cols-2">
         {HUB_AREAS.map((h) => {
           const parts = map.filter((a) => h.mapIds.includes(a.id));
@@ -88,6 +158,7 @@ export default async function EstruturaPage({ searchParams }: { searchParams: Pr
           );
         })}
       </div>
+      </details>
     </>
   );
 }

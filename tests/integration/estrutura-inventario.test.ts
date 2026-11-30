@@ -83,3 +83,30 @@ describe("Inventário da Estrutura da Rosan", () => {
     await expect(createManualItem(s.op, { kind: "POP", name: "Teste" })).rejects.toBeInstanceOf(ForbiddenError);
   });
 });
+
+describe("Estrutura: telas por área, processos e busca", () => {
+  it("mostra etapas, checklist e resultado do POP sem abrir o documento, e registra atividades reais", async () => {
+    const { createProcedure } = await import("@/server/services/procedures");
+    const { areaCards, attentionItems, listProcesses, processDetail, recentActivity, searchStructure } = await import("@/server/services/inventory");
+    const s = await setupOrg();
+    await createProcedure(s.admin, { title: "Fechamento mensal", category: "FECHAMENTO_MENSAL", status: "PUBLICADO", objective: "Fechar o mês", responsible: "Roberta", content: "1. Conferir extratos\n2. Conciliar o banco\n- [ ] Extrato anexado\n- [ ] Saldo conferido\n> [resultado] Entrega: Mês fechado sem pendências\n\n> [aviso] Atenção: Não fechar com lançamento sem categoria" });
+    await runSurvey(s.admin);
+    const procs = await listProcesses(s.admin, { q: "Fechamento" });
+    const p = procs.find((x) => x.kind === "POP")!;
+    expect(p.steps).toBe(2);
+    expect(p.checks).toBe(2);
+    const d = (await processDetail(s.admin, p.id))!;
+    expect(d.steps.map((x) => x.text)).toEqual(["Conferir extratos", "Conciliar o banco"]);
+    expect(d.checks).toHaveLength(2);
+    expect(d.results[0]!.text).toContain("Mês fechado");
+    expect(d.exceptions).toHaveLength(1);
+    expect((await searchStructure(s.admin, "Saldo conferido")).pops.length).toBe(1);
+    await reviewInventoryItem(s.admin, p.id, { validation: "NECESSITA_AJUSTES" });
+    expect((await attentionItems(s.admin)).some((i) => i.id === p.id)).toBe(true);
+    const act = await recentActivity(s.admin);
+    expect(act.length).toBeGreaterThanOrEqual(2);
+    expect(await areaCards(s.admin)).toEqual(expect.any(Array));
+    await expect(processDetail(s.op, p.id)).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(recentActivity(s.op)).rejects.toBeInstanceOf(ForbiddenError);
+  });
+});
