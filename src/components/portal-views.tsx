@@ -11,6 +11,9 @@ import { portalMeetings } from "@/server/services/meetings";
 import { portalCommitments } from "@/server/services/minutes";
 import { MEETING_STATUS, type MeetingStatus } from "@/domain/meetings";
 import { DeclareButton } from "@/components/declare-button";
+import { portalJourney } from "@/server/services/client-journey";
+import { JOURNEY_STATUS } from "@/domain/client-journey";
+import { BarChart3, Bell, CalendarDays, FileText, Home, ListChecks, Menu, Receipt, Route } from "lucide-react";
 
 /** Telas do portal. A mesma implementação serve ao cliente e à prévia da gestora (somente leitura). */
 export interface ViewCtx {
@@ -26,15 +29,17 @@ export interface ViewCtx {
 }
 
 export const PORTAL_SECTIONS = [
-  { slug: "", label: "Início" },
-  { slug: "pendencias", label: "Pendências e acompanhamento" },
-  { slug: "reunioes", label: "Reuniões" },
-  { slug: "compromissos", label: "Combinados" },
-  { slug: "dashboard", label: "Dashboard financeiro" },
-  { slug: "relatorios", label: "Relatórios" },
-  { slug: "mensalidades", label: "Mensalidades" },
-  { slug: "historico", label: "Notificações" },
+  { slug: "", label: "Início", icon: Home, menu: true },
+  { slug: "jornada", label: "Minha jornada", icon: Route, menu: true },
+  { slug: "pendencias", label: "Pendências", icon: ListChecks, menu: true },
+  { slug: "reunioes", label: "Reuniões", icon: CalendarDays, menu: true },
+  { slug: "dashboard", label: "Dashboard financeiro", icon: BarChart3, menu: true },
+  { slug: "relatorios", label: "Relatórios", icon: FileText, menu: true },
+  { slug: "mensalidades", label: "Mensalidades", icon: Receipt, menu: true },
+  { slug: "historico", label: "Notificações", icon: Bell, menu: true },
+  { slug: "compromissos", label: "Combinados e compromissos", icon: ListChecks, menu: false },
 ] as const;
+const MOBILE_MAIN = ["", "pendencias", "reunioes", "relatorios"];
 
 const brl = (n: number | null) => (n === null ? "—" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 const day = (s: string | null) => (s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : "—");
@@ -56,49 +61,142 @@ const Empty = ({ children }: { children: ReactNode }) => <p className="rounded-x
 const Flash = ({ f }: { f?: ViewCtx["flash"] }) => (f?.ok ? <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{f.ok}</p> : f?.erro ? <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{f.erro}</p> : null);
 
 export function PortalMenu({ base, current, extra }: { base: string; current: string; extra?: string }) {
+  const items = PORTAL_SECTIONS.filter((x) => x.menu);
+  const href = (slug: string) => `${base}${slug ? `/${slug}` : ""}${extra ?? ""}`;
+  const active = current === "compromissos" ? "pendencias" : current;
   return (
-    <nav aria-label="Menu do portal" className="mb-6 flex gap-1 overflow-x-auto border-b border-[#D2B37D]/40">
-      {PORTAL_SECTIONS.map((s) => {
-        const href = `${base}${s.slug ? `/${s.slug}` : ""}${extra ?? ""}`;
-        const on = s.slug === current;
-        return <Link key={s.slug} href={href} aria-current={on ? "page" : undefined} className={cx("-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm", on ? "border-[#071938] font-medium text-[#071938]" : "border-transparent text-slate-500 hover:text-[#071938]")}>{s.label}</Link>;
-      })}
-    </nav>
+    <>
+      <aside className="hidden md:block">
+        <nav aria-label="Menu do portal" className="sticky top-6 flex flex-col gap-0.5 rounded-2xl bg-[#071938] p-3">
+          <p className="mb-2 px-3 pt-1 text-[10px] tracking-[0.25em] text-[#D2B37D]">PORTAL DO CLIENTE</p>
+          {items.map((x) => {
+            const on = x.slug === active;
+            return <Link key={x.slug} href={href(x.slug)} aria-current={on ? "page" : undefined} className={cx("flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm", on ? "bg-white/10 font-medium text-white" : "text-white/75 hover:bg-white/5 hover:text-white")}><x.icon aria-hidden className="h-4 w-4 text-[#D2B37D]" />{x.label}</Link>;
+          })}
+        </nav>
+      </aside>
+      <nav aria-label="Menu do portal" className="fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around border-t border-[#D2B37D]/50 bg-white md:hidden">
+        {items.filter((x) => MOBILE_MAIN.includes(x.slug)).map((x) => {
+          const on = x.slug === active;
+          return <Link key={x.slug} href={href(x.slug)} aria-current={on ? "page" : undefined} className={cx("flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px]", on ? "font-medium text-[#071938]" : "text-slate-500")}><x.icon aria-hidden className="h-5 w-5" />{x.label.split(" ")[0]}</Link>;
+        })}
+        <details className="relative flex-1">
+          <summary className="flex cursor-pointer list-none flex-col items-center gap-0.5 py-2 text-[11px] text-slate-500"><Menu aria-hidden className="h-5 w-5" />Mais</summary>
+          <div className="absolute bottom-full right-2 mb-2 w-56 rounded-2xl border border-[#D2B37D]/50 bg-white p-2">
+            {items.filter((x) => !MOBILE_MAIN.includes(x.slug)).map((x) => <Link key={x.slug} href={href(x.slug)} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-[#071938] hover:bg-[#f6f3ee]"><x.icon aria-hidden className="h-4 w-4" />{x.label}</Link>)}
+          </div>
+        </details>
+      </nav>
+    </>
   );
 }
 
+/** Estrutura das telas: menu lateral no computador, conteúdo ao lado. No celular, o menu fica embaixo. */
+export function PortalShell({ menu, children }: { menu: ReactNode; children: ReactNode }) {
+  return <div className="pb-20 md:grid md:grid-cols-[14.5rem_minmax(0,1fr)] md:gap-8 md:pb-0">{menu}<div className="min-w-0">{children}</div></div>;
+}
+
+const JOURNEY_TONE: Record<string, string> = { CONCLUIDA: "bg-emerald-50 text-emerald-800", EM_ANDAMENTO: "bg-sky-50 text-sky-800", AGUARDANDO_CLIENTE: "bg-amber-50 text-amber-900", AGUARDANDO_ROSAN: "bg-indigo-50 text-indigo-800", PROXIMA: "bg-slate-100 text-slate-600" };
+
 export async function HomeView(c: ViewCtx) {
-  const h = await portalHome(c.session, c.clientId);
+  const [h, j, m, k, reqs] = await Promise.all([portalHome(c.session, c.clientId), portalJourney(c.session, c.clientId), portalMeetings(c.session, c.clientId), portalCommitments(c.session, c.clientId), portalRequests(c.session, c.clientId)]);
   const f = h.finance;
+  const name = c.session.clients.find((x) => x.id === c.clientId)?.name ?? "";
+  type Att = { key: string; title: string; sub: string; tone: string; label: string; href: string; rank: number };
+  const att: Att[] = [];
+  for (const r of reqs) {
+    if (r.status === "PUBLICADA" || r.status === "AGUARDANDO_CLIENTE") att.push({ key: r.id, title: r.title, sub: REQUEST_KIND[r.kind as keyof typeof REQUEST_KIND], tone: "bg-amber-50 text-amber-900", label: "Aguardando você", href: `${c.base}/pendencias`, rank: 1 });
+    else if (r.status === "EM_ANALISE" || r.status === "CLIENTE_INFORMOU_ENVIO") att.push({ key: r.id, title: r.title, sub: REQUEST_KIND[r.kind as keyof typeof REQUEST_KIND], tone: "bg-sky-50 text-sky-800", label: "Em análise pela Rosan", href: `${c.base}/pendencias`, rank: 3 });
+  }
+  for (const g of k.groups) for (const t of g.actions) {
+    if (["CONCLUIDA", "CANCELADA"].includes(t.status)) continue;
+    att.push({ key: t.id, title: t.title, sub: `Compromisso da reunião · prazo ${day(t.dueOn)}`, tone: t.status === "ATRASADA" ? "bg-red-50 text-red-800" : "bg-amber-50 text-amber-900", label: t.status === "ATRASADA" ? "Atrasada" : t.declared ? "Rosan vai conferir" : "Aguardando você", href: `${c.base}/pendencias`, rank: t.status === "ATRASADA" ? 0 : t.declared ? 3 : 1 });
+  }
+  att.sort((x, y) => x.rank - y.rank);
+  const shown = att.slice(0, 6);
+  const implantacao = h.client.status === "IMPLANTACAO";
   return (
     <>
-      <Title sub={ATTENDANCE_LABEL[h.client.status] ?? undefined}>Olá! Este é o seu acompanhamento</Title>
-      {h.needsAnswer.length > 0 && (
-        <Link href={`${c.base}/pendencias`} className="mb-5 flex items-center justify-between gap-3 rounded-2xl bg-[#071938] p-5 text-white">
-          <div><p className="font-semibold">{h.needsAnswer.length === 1 ? "Você tem 1 pendência para acompanhar" : `Você tem ${h.needsAnswer.length} pendências para acompanhar`}</p><p className="mt-0.5 text-sm text-white/70">Veja o que precisa ser feito e por qual canal enviar o retorno.</p></div>
-          <span className="rounded-lg bg-[#D2B37D] px-3 py-1.5 text-sm font-medium text-[#071938]">Ver</span>
-        </Link>
-      )}
-      <HomeAttention {...c} />
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card><p className="text-xs text-slate-500">Mensalidade</p><p className="mt-1 text-xl font-semibold tabular-nums text-[#071938]">{brl(f.monthlyFee)}</p><p className="mt-1 text-xs text-slate-500">{f.billingDay ? `Vence todo dia ${f.billingDay}` : "Vencimento não informado"}</p><div className="mt-2"><Pill tone={PAY_TONE[f.situation]}>{PAYMENT_LABEL[f.situation]}</Pill></div>{f.currentInvoiceUrl && f.situation !== "PAGAMENTO_CONFIRMADO" && <a href={f.currentInvoiceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-medium text-[#6E4E40] underline">Abrir fatura</a>}<Link href={`${c.base}/mensalidades`} className="mt-2 block text-xs text-slate-500 hover:underline">Ver histórico</Link></Card>
-        <Link href={`${c.base}/pendencias`} className="block"><Card><p className="text-xs text-slate-500">Pendências</p><p className="mt-1 text-xl font-semibold tabular-nums text-[#071938]">{h.openCount} em aberto</p><p className="mt-1 text-xs text-slate-500">{h.inAnalysis.length} em análise pela Rosan</p><p className="mt-2 text-xs text-slate-500">{h.needsAnswer.length > 0 ? `${h.needsAnswer.length} precisam da sua atenção` : "Nada precisa da sua atenção"}</p></Card></Link>
-        <Link href={`${c.base}/dashboard`} className="block"><Card><p className="text-xs text-slate-500">Dashboard financeiro</p><p className="mt-1 text-base font-semibold text-[#071938]">{h.lastClosing ? `Fechamento de ${competenceLabel(h.lastClosing.competence)}` : "Em implantação"}</p><p className="mt-2 text-xs text-slate-500">{h.lastClosing ? "Disponível" : "Aguardando o primeiro fechamento mensal"}</p></Card></Link>
-        <Link href={`${c.base}/relatorios`} className="block"><Card><p className="text-xs text-slate-500">Relatórios</p><p className="mt-1 text-xl font-semibold tabular-nums text-[#071938]">{h.reportCount} publicado{h.reportCount === 1 ? "" : "s"}</p><p className="mt-2 text-xs text-slate-500">{h.latestReports[0] ? `Mais recente: ${competenceLabel(h.latestReports[0].competence)}` : "Nenhum ainda"}</p></Card></Link>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Pendências recentes" action={<Link href={`${c.base}/pendencias`} className="text-sm text-[#6E4E40] hover:underline">Ver todas</Link>}>
-          {h.recent.length === 0 ? <Empty>Nenhuma pendência por enquanto.</Empty> : <ul className="divide-y divide-slate-100">{h.recent.map((r) => <li key={r.id} className="flex items-center justify-between gap-3 py-2.5 text-sm"><span className="font-medium text-[#071938]">{r.title}</span><Pill tone={REQ_TONE[r.status] ?? "bg-slate-100 text-slate-700"}>{REQUEST_STATUS[r.status as RequestStatus]}</Pill></li>)}</ul>}
-        </Card>
-        <Card title="Últimas atualizações" action={<Link href={`${c.base}/historico`} className="text-sm text-[#6E4E40] hover:underline">Ver todas</Link>}>
-          {h.feed.length === 0 ? <Empty>Nenhuma novidade por enquanto.</Empty> : <ul className="divide-y divide-slate-100">{h.feed.map((i, k) => <li key={k} className="py-2.5 text-sm"><Link href={`${c.base}${i.href}`} className="font-medium text-[#071938] hover:underline">{i.title}</Link><span className="block text-xs text-slate-500">{dt(i.at)}</span></li>)}</ul>}
-        </Card>
-        <Card title="Relatórios disponibilizados recentemente" action={<Link href={`${c.base}/relatorios`} className="text-sm text-[#6E4E40] hover:underline">Ver todos</Link>}>
-          {h.latestReports.length === 0 ? <Empty>Os relatórios aparecem aqui assim que forem publicados.</Empty> : (
-            <ul className="divide-y divide-slate-100">{h.latestReports.map((r) => <li key={r.id} className="flex items-center justify-between gap-3 py-2.5 text-sm"><span><span className="font-medium text-[#071938]">{REPORT_TYPE[r.type as ReportType]}</span><span className="block text-xs text-slate-500">{competenceLabel(r.competence)}</span></span><a href={c.fileHref(r.id)} className="text-[#6E4E40] hover:underline">Abrir</a></li>)}</ul>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <section className="rounded-2xl bg-[#071938] p-6 text-white lg:col-span-2">
+          <p className="text-[11px] tracking-[0.2em] text-[#D2B37D]">SUA JORNADA COM A ROSAN</p>
+          {j.current ? (
+            <>
+              <h2 className="mt-2 text-xl font-semibold">{j.current.name}</h2>
+              <p className="mt-1 text-sm text-white/80">{implantacao ? "Implantação em andamento · " : ""}{JOURNEY_STATUS[j.current.status]}{j.progress.total > 0 ? ` · etapa ${j.stages.indexOf(j.current) + 1} de ${j.progress.total}` : ""}</p>
+              {j.current.description && <p className="mt-2 text-sm text-white/70">{j.current.description}</p>}
+              {j.progress.pct !== null && <div className="mt-4"><div className="h-1.5 rounded-full bg-white/20"><div className="h-1.5 rounded-full bg-[#D2B37D]" style={{ width: `${j.progress.pct}%` }} /></div><p className="mt-1 text-xs text-white/70">{j.progress.pct}% concluído</p></div>}
+            </>
+          ) : (
+            <>
+              <h2 className="mt-2 text-xl font-semibold">{j.stages.length > 0 ? "Jornada concluída" : ATTENDANCE_LABEL[h.client.status] ?? "Seu acompanhamento"}</h2>
+              <p className="mt-1 text-sm text-white/70">{j.stages.length > 0 ? "Todas as etapas foram concluídas." : "Os detalhes da sua jornada aparecem aqui assim que a Rosan os configurar."}</p>
+            </>
           )}
-        </Card>
+          <Link href={`${c.base}/jornada`} className="mt-4 inline-block text-sm text-[#D2B37D] underline-offset-4 hover:underline">Acompanhar jornada completa</Link>
+        </section>
+        <section className="rounded-2xl border border-[#D2B37D]/50 bg-white p-6">
+          <p className="text-[11px] tracking-[0.2em] text-[#8a6a4f]">SUA PRÓXIMA REUNIÃO</p>
+          {m.next ? (
+            <>
+              <h2 className="mt-2 text-base font-semibold text-[#071938]">{m.next.title}</h2>
+              <p className="mt-1 text-sm text-slate-600">{day(m.next.date)} às {m.next.startTime}</p>
+              <p className="text-sm text-slate-600">{m.next.format === "ONLINE" ? "Online" : `Presencial${m.next.location ? ` · ${m.next.location}` : ""}`}</p>
+              {m.next.link && <a href={m.next.link} target="_blank" rel="noopener noreferrer" className="mt-4 inline-block rounded-lg bg-[#071938] px-4 py-2 text-sm font-medium text-white">Acessar reunião</a>}
+            </>
+          ) : <p className="mt-3 text-sm text-slate-600">Nenhuma reunião agendada no momento. Quando a Rosan marcar, ela aparece aqui.</p>}
+        </section>
       </div>
+
+      <section className="mt-4 rounded-2xl border border-[#D2B37D]/50 bg-white">
+        <header className="flex items-center justify-between gap-3 border-b border-[#D2B37D]/30 px-6 py-4"><h2 className="text-[15px] font-semibold text-[#071938]">O que precisa da sua atenção</h2><Link href={`${c.base}/pendencias`} className="text-sm text-[#6E4E40] hover:underline">Ver tudo</Link></header>
+        {shown.length === 0 ? <p className="px-6 py-6 text-sm text-slate-600">Tudo em dia por aqui. Quando houver algo para você, aparece neste espaço.</p> : (
+          <ul className="divide-y divide-[#D2B37D]/20">{shown.map((a) => <li key={a.key}><Link href={a.href} className="flex flex-wrap items-center justify-between gap-2 px-6 py-3.5 hover:bg-[#f6f3ee]"><span className="min-w-0"><span className="block truncate text-sm font-medium text-[#071938]">{a.title}</span><span className="block text-xs text-slate-500">{a.sub}</span></span><Pill tone={a.tone}>{a.label}</Pill></Link></li>)}</ul>
+        )}
+      </section>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <section className="rounded-2xl border border-[#D2B37D]/50 bg-white p-6 lg:col-span-2">
+          <div className="grid gap-5 sm:grid-cols-3 sm:divide-x sm:divide-[#D2B37D]/30">
+            <Link href={`${c.base}/mensalidades`} className="block sm:pr-4"><p className="text-xs text-slate-500">Mensalidade</p><p className="mt-1 text-lg font-semibold tabular-nums text-[#071938]">{brl(f.monthlyFee)}</p><div className="mt-1"><Pill tone={PAY_TONE[f.situation]}>{PAYMENT_LABEL[f.situation]}</Pill></div></Link>
+            <Link href={`${c.base}/relatorios`} className="block sm:px-4"><p className="text-xs text-slate-500">Relatórios</p><p className="mt-1 text-lg font-semibold text-[#071938]">{h.reportCount === 0 ? "Nenhum ainda" : `${h.reportCount} disponíve${h.reportCount === 1 ? "l" : "is"}`}</p>{h.latestReports[0] && <p className="mt-1 text-xs text-slate-500 capitalize">Último: {competenceLabel(h.latestReports[0].competence)}</p>}</Link>
+            <Link href={`${c.base}/dashboard`} className="block sm:pl-4"><p className="text-xs text-slate-500">Dashboard financeiro</p><p className="mt-1 text-base font-semibold text-[#071938]">{h.lastClosing ? <span className="capitalize">{competenceLabel(h.lastClosing.competence)}</span> : "Em implantação"}</p></Link>
+          </div>
+        </section>
+        <section className="rounded-2xl border border-[#D2B37D]/50 bg-white p-6">
+          <div className="flex items-center justify-between"><h2 className="text-sm font-semibold text-[#071938]">Últimas atualizações</h2><Link href={`${c.base}/historico`} className="text-xs text-[#6E4E40] hover:underline">Ver todas</Link></div>
+          {h.feed.length === 0 ? <p className="mt-3 text-sm text-slate-600">Nenhuma novidade por enquanto.</p> : <ul className="mt-2 divide-y divide-slate-100">{h.feed.slice(0, 4).map((i, n) => <li key={n} className="py-2 text-sm"><Link href={`${c.base}${i.href}`} className="text-[#071938] hover:underline">{i.title}</Link><p className="text-xs text-slate-500">{dt(i.at)}</p></li>)}</ul>}
+        </section>
+      </div>
+      <p className="sr-only">{name}</p>
+    </>
+  );
+}
+
+export async function JornadaView(c: ViewCtx) {
+  const j = await portalJourney(c.session, c.clientId);
+  const dot: Record<string, string> = { CONCLUIDA: "bg-emerald-600", EM_ANDAMENTO: "bg-[#071938]", AGUARDANDO_CLIENTE: "bg-amber-500", AGUARDANDO_ROSAN: "bg-indigo-500", PROXIMA: "bg-slate-300" };
+  return (
+    <>
+      <Title sub="Cada etapa do seu acompanhamento com a Rosan. A equipe atualiza o andamento aqui.">Minha jornada</Title>
+      {j.stages.length === 0 ? <Empty>A jornada da sua empresa ainda não foi configurada. Assim que a Rosan a organizar, as etapas aparecem aqui.</Empty> : (
+        <>
+          {j.progress.pct !== null && <div className="mb-5 rounded-2xl border border-[#D2B37D]/50 bg-white p-5"><div className="flex items-baseline justify-between"><p className="text-sm font-medium text-[#071938]">Progresso geral</p><p className="text-sm tabular-nums text-slate-600">{j.progress.done} de {j.progress.total} etapas</p></div><div className="mt-2 h-2 rounded-full bg-[#ece5d6]"><div className="h-2 rounded-full bg-[#071938]" style={{ width: `${j.progress.pct}%` }} /></div></div>}
+          <ol className="relative space-y-3 border-l-2 border-[#D2B37D]/50 pl-6">
+            {j.stages.map((s, i) => (
+              <li key={s.id} className="relative">
+                <span aria-hidden className={cx("absolute -left-[33px] top-5 h-3 w-3 rounded-full ring-4 ring-[#f6f3ee]", dot[s.status])} />
+                <article className={cx("rounded-2xl border bg-white p-5", j.current?.id === s.id ? "border-[#071938]" : "border-[#D2B37D]/40")}>
+                  <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="font-semibold text-[#071938]">{i + 1}. {s.name}</h3><Pill tone={JOURNEY_TONE[s.status] ?? "bg-slate-100 text-slate-700"}>{s.statusLabel}</Pill></div>
+                  {s.description && <p className="mt-1 text-sm text-slate-600">{s.description}</p>}
+                  <p className="mt-2 text-xs text-slate-500">{s.completedOn ? `Concluída em ${day(s.completedOn)}` : ""}{s.completedOn && s.owner ? " · " : ""}{s.owner ? `Responsável: ${s.owner}` : ""}</p>
+                  {s.clientAction && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"><span className="font-medium">O que precisa de você: </span>{s.clientAction}</p>}
+                </article>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
     </>
   );
 }
@@ -132,12 +230,27 @@ export async function PendenciasView(c: ViewCtx) {
       </div>
     </details>
   );
+  const waiting = active.filter((r) => r.status === "PUBLICADA");
+  const returned = active.filter((r) => r.status === "AGUARDANDO_CLIENTE");
+  const analysis = active.filter((r) => r.status === "EM_ANALISE" || r.status === "CLIENTE_INFORMOU_ENVIO");
+  const docs = active.filter((r) => r.kind === "DOCUMENTO").length;
+  const commit = await portalCommitments(c.session, c.clientId);
+  const openActions = commit.pending;
+  const Chip = ({ n, label, tone }: { n: number; label: string; tone: string }) => <span className={cx("rounded-full px-3 py-1 text-xs font-medium", tone)}>{n} {label}</span>;
+  const group = (title: string, rows: typeof list) => rows.length > 0 && (<section className="space-y-3"><h2 className="pt-4 text-base font-semibold text-[#071938]">{title}</h2>{rows.map(item)}</section>);
   return (
     <>
-      <Title sub="O que a Rosan precisa de você e o andamento de cada pendência.">Pendências e acompanhamento</Title>
-      {list.length === 0 ? <Empty>Nenhuma pendência por enquanto. Quando houver algo para você, aparece aqui e você recebe um e-mail.</Empty> : (
+      <Title sub="O que a Rosan precisa de você e o andamento de cada pendência.">Pendências</Title>
+      <div className="mb-5 flex flex-wrap gap-2">
+        <Chip n={waiting.length + returned.length} label="aguardando sua resposta" tone="bg-amber-50 text-amber-900" />
+        <Chip n={docs} label={docs === 1 ? "documento solicitado" : "documentos solicitados"} tone="bg-[#f1ece0] text-[#6E4E40]" />
+        <Chip n={analysis.length} label="em análise pela Rosan" tone="bg-sky-50 text-sky-800" />
+        <Chip n={openActions} label={openActions === 1 ? "compromisso de reunião" : "compromissos de reunião"} tone="bg-slate-100 text-slate-700" />
+        <Chip n={closed.length} label={closed.length === 1 ? "concluída" : "concluídas"} tone="bg-emerald-50 text-emerald-800" />
+      </div>
+      {list.length === 0 && commit.groups.length === 0 ? <Empty>Nenhuma pendência por enquanto. Quando houver algo para você, aparece aqui e você recebe um e-mail.</Empty> : (
         <div className="space-y-3">
-          {active.length === 0 && <Empty>Nada em aberto. Tudo em dia!</Empty>}
+          {active.length === 0 && <Empty>Nada em aberto nas solicitações. Tudo em dia!</Empty>}
           {active.length > 0 && (
             <PortalResponder
               clientId={c.clientId}
@@ -146,8 +259,10 @@ export async function PendenciasView(c: ViewCtx) {
               requests={active.map((r): PRequest => ({ id: r.id, code: r.code, kind: r.kind, title: r.title, description: r.description, orientation: r.orientation, status: r.status, amount: r.amount, occurredOn: dday(r.occurredOn), bank: r.bank, questions: r.questions.map((q) => ({ ...q, answers: q.answers.map((a) => ({ round: a.round, body: a.body, status: a.status })) })) }))}
             />
           )}
-          {active.length > 0 && <h2 className="pt-4 text-lg font-semibold text-[#071938]">Acompanhamento</h2>}
-          {active.map(item)}
+          {group("Aguardando sua resposta", waiting)}
+          {group("Aguardando novo retorno", returned)}
+          {group("Em análise pela Rosan", analysis)}
+          {commit.groups.length > 0 && <section className="space-y-3"><h2 className="pt-4 text-base font-semibold text-[#071938]">Compromissos das reuniões</h2><CommitmentsBlock {...c} /></section>}
           {closed.length > 0 && <details className="pt-2"><summary className="cursor-pointer text-sm text-slate-500">Concluídas e canceladas ({closed.length})</summary><div className="mt-3 space-y-3">{closed.map(item)}</div></details>}
         </div>
       )}
@@ -225,18 +340,32 @@ export async function MensalidadesView(c: ViewCtx) {
   );
 }
 
+const FEED_TONE: Record<string, string> = { "Pendências": "bg-amber-50 text-amber-900", "Relatórios": "bg-sky-50 text-sky-800", "Reuniões": "bg-indigo-50 text-indigo-800", "Compromissos": "bg-[#f1ece0] text-[#6E4E40]", "Mensalidade": "bg-emerald-50 text-emerald-800", "Fechamentos": "bg-slate-100 text-slate-700" };
+
 export async function HistoricoView(c: ViewCtx) {
-  const feed = await portalFeed(c.session, c.clientId, 60);
+  const feed = await portalFeed(c.session, c.clientId, 80);
+  const days: Array<{ key: string; items: typeof feed }> = [];
+  for (const i of feed) {
+    const key = i.at.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "long", year: "numeric" });
+    const last = days[days.length - 1];
+    if (last && last.key === key) last.items.push(i); else days.push({ key, items: [i] });
+  }
   return (
     <>
       <Title sub="Avisos informativos do que foi publicado ou atualizado, do mais recente ao mais antigo.">Notificações</Title>
       {feed.length === 0 ? <Empty>Nenhuma atividade ainda.</Empty> : (
-        <Card><ul className="divide-y divide-slate-100">{feed.map((i, k) => <li key={k} className="py-3 text-sm"><Link href={`${c.base}${i.href}`} className="font-medium text-[#071938] hover:underline">{i.title}</Link>{i.detail && <p className="text-slate-600">{i.detail}</p>}<p className="text-xs text-slate-500">{dt(i.at)}</p></li>)}</ul></Card>
+        <div className="space-y-5">
+          {days.map((d) => (
+            <section key={d.key}>
+              <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">{d.key}</h2>
+              <Card><ul className="divide-y divide-slate-100">{d.items.map((i, k) => <li key={k} className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm"><span className="min-w-0"><Link href={`${c.base}${i.href}`} className="font-medium text-[#071938] hover:underline">{i.title}</Link>{i.detail && <span className="block text-slate-600">{i.detail}</span>}<span className="block text-xs text-slate-500">{i.at.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })}</span></span><Pill tone={FEED_TONE[i.type] ?? "bg-slate-100 text-slate-700"}>{i.type}</Pill></li>)}</ul></Card>
+            </section>
+          ))}
+        </div>
       )}
     </>
   );
 }
-
 
 type PMeeting = Awaited<ReturnType<typeof portalMeetings>>["upcoming"][number];
 const MEET_TONE: Record<string, string> = { AGENDADA: "bg-sky-50 text-sky-800", REAGENDADA: "bg-amber-50 text-amber-900", REALIZADA: "bg-emerald-50 text-emerald-800", CANCELADA: "bg-slate-100 text-slate-600" };
@@ -268,11 +397,10 @@ export async function ReunioesView(c: ViewCtx) {
   );
 }
 
-export async function CompromissosView(c: ViewCtx) {
+async function CommitmentsBlock(c: ViewCtx) {
   const r = await portalCommitments(c.session, c.clientId);
   return (
     <>
-      <Title sub="O que foi combinado nas reuniões e o que cabe a cada um.">Combinados e compromissos</Title>
       {r.groups.length === 0 ? <Empty>Quando houver combinados registrados nas reuniões, eles aparecem aqui.</Empty> : (
         <div className="space-y-6">
           {r.groups.map((g) => (
@@ -302,14 +430,12 @@ export async function CompromissosView(c: ViewCtx) {
   );
 }
 
-/** Bloco do Início: próxima reunião e compromissos que pedem atenção. */
-export async function HomeAttention(c: ViewCtx) {
-  const [m, k] = await Promise.all([portalMeetings(c.session, c.clientId), portalCommitments(c.session, c.clientId)]);
-  if (!m.next && k.pending === 0) return null;
+export async function CompromissosView(c: ViewCtx) {
   return (
-    <div className="mb-6 grid gap-4 sm:grid-cols-2">
-      {m.next && <Link href={`${c.base}/reunioes`} className="block"><Card><p className="text-xs text-slate-500">Próxima reunião</p><p className="mt-1 font-semibold text-[#071938]">{m.next.title}</p><p className="text-sm text-slate-600">{day(m.next.date)} às {m.next.startTime}</p></Card></Link>}
-      {k.pending > 0 && <Link href={`${c.base}/compromissos`} className="block"><Card><p className="text-xs text-slate-500">Seus compromissos</p><p className="mt-1 font-semibold text-[#071938]">{k.pending === 1 ? "1 ação combinada em aberto" : `${k.pending} ações combinadas em aberto`}</p><p className="text-sm text-slate-600">{k.soon > 0 ? `${k.soon} com prazo próximo` : "Veja os prazos"}</p></Card></Link>}
-    </div>
+    <>
+      <Title sub="O que foi combinado nas reuniões e o que cabe a cada um.">Combinados e compromissos</Title>
+      <CommitmentsBlock {...c} />
+    </>
   );
 }
+

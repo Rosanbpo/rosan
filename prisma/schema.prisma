@@ -148,6 +148,7 @@ enum ClientStatus {
 
 model Client {
   meetings              ClientMeeting[]
+  journeyStages         ClientJourneyStage[]
   minutes               ClientMinute[]
   vaultItems            ClientVaultItem[]
   bankAccounts          ClientBankAccount[]
@@ -2342,4 +2343,26 @@ model MailOutbox {
 
   @@index([organizationId, status, createdAt])
   @@index([clientId])
+}
+
+/// Jornada do cliente com a Rosan (implantação). Administrada só pela equipe; o portal mostra as etapas marcadas como visíveis.
+model ClientJourneyStage {
+  id             String    @id @default(cuid())
+  organizationId String
+  clientId       String
+  position       Int       @default(0)
+  name           String
+  description    String?
+  /// CONCLUIDA | EM_ANDAMENTO | AGUARDANDO_CLIENTE | AGUARDANDO_ROSAN | PROXIMA
+  status         String    @default("PROXIMA")
+  completedAt    DateTime?
+  ownerName      String?
+  clientAction   String?
+  visible        Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId, position])
 }
