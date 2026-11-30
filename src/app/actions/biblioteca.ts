@@ -6,7 +6,7 @@ import { NotFoundError, ValidationError } from "@/domain/permissions";
 import { getActor } from "@/server/context";
 import { formObject } from "@/server/action-utils";
 import { deleteMaterial, deleteSharedMessage, resetSystemMessage, saveAccess, saveMaterial, saveSharedMessage, saveSystemMessage } from "@/server/services/library";
-import { setReview } from "@/server/services/structure";
+import { addStructureItem, removeStructureItem, setReview } from "@/server/services/structure";
 import { addTrainingItem, moveTrainingItem, removeTrainingItem, setTrainingDone, updateTrainingItem } from "@/server/services/training";
 
 async function actorOrThrow() {
@@ -101,7 +101,7 @@ export async function setReviewAction(fd: FormData): Promise<void> {
   const filtro = String(fd.get("filtro") ?? "");
   let q = "";
   try {
-    await setReview(await actorOrThrow(), String(fd.get("key") ?? ""), String(fd.get("status") ?? ""), String(fd.get("note") ?? ""));
+    await setReview(await actorOrThrow(), String(fd.get("key") ?? ""), String(fd.get("status") ?? ""), String(fd.get("note") ?? ""), String(fd.get("url") ?? ""));
   } catch (e) {
     unstable_rethrow(e);
     const m = friendly(e);
@@ -109,4 +109,29 @@ export async function setReviewAction(fd: FormData): Promise<void> {
     q = `&erro=${encodeURIComponent(m)}`;
   }
   redirect(`/biblioteca?secao=visao${filtro ? `&filtro=${filtro}` : ""}${q}#${area}`);
+}
+
+export async function addStructureItemAction(fd: FormData): Promise<void> {
+  const area = String(fd.get("area") ?? "");
+  let q = "";
+  try {
+    await addStructureItem(await actorOrThrow(), area, String(fd.get("title") ?? ""));
+  } catch (e) {
+    unstable_rethrow(e);
+    const m = friendly(e);
+    if (!m) throw e;
+    q = `&erro=${encodeURIComponent(m)}`;
+  }
+  redirect(`/biblioteca?secao=visao${q}#${area}`);
+}
+
+export async function removeStructureItemAction(fd: FormData): Promise<void> {
+  const area = String(fd.get("area") ?? "");
+  try {
+    await removeStructureItem(await actorOrThrow(), String(fd.get("id") ?? ""));
+  } catch (e) {
+    unstable_rethrow(e);
+    if (!friendly(e)) throw e;
+  }
+  redirect(`/biblioteca?secao=visao#${area}`);
 }
