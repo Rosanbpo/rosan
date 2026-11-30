@@ -1,10 +1,14 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ForbiddenError } from "@/domain/permissions";
 import { exportOrganizationData } from "@/server/services/backup";
 import { createClient } from "@/server/services/clients";
+import { ensurePfJourney } from "@/server/services/pf-journey";
+import { generateIntakeLink } from "@/server/services/pf-intake";
 import { registerReceipt } from "@/server/services/receipts";
 import { instantToLocalDate } from "@/domain/dates";
 import { resetDb, setupOrg } from "./helpers";
+
+vi.mock("server-only", () => ({}));
 
 beforeEach(resetDb);
 
@@ -23,5 +27,18 @@ describe("backup", () => {
     expect(json).not.toContain("secretEnc");
     expect(json).not.toContain("totpSecretEnc");
     await expect(exportOrganizationData(s.op)).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("inclui a Consultoria Pessoal, sem os links do formulário", async () => {
+    const s = await setupOrg();
+    await createClient(s.admin, { legalName: "Maria", tradeName: "Maria", status: "ATIVO", services: [], serviceLines: ["CONSULTORIA_PF"], memberIds: [] });
+    const c = (await exportOrganizationData(s.admin)).clientes[0]!;
+    await ensurePfJourney(s.admin, c.id);
+    const link = await generateIntakeLink(s.admin, c.id);
+    const data = await exportOrganizationData(s.admin);
+    expect(data.consultoriaPessoal).toHaveLength(1);
+    expect(data.consultoriaPessoal[0]!.clientId).toBe(c.id);
+    expect(data.consultoriaPessoal[0]!.intakeForms).toHaveLength(1);
+    expect(JSON.stringify(data)).not.toContain(link.token);
   });
 });
