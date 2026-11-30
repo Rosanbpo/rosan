@@ -1,9 +1,11 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ValidationError } from "@/domain/permissions";
 import { addReminder, deleteReminder, listReminders, reminderToTask, setReminderDone } from "@/server/services/client-reminders";
 import { createClient } from "@/server/services/clients";
 import { dayOverview, listTasks } from "@/server/services/tasks";
 import { resetDb, setupOrg } from "./helpers";
+
+vi.mock("server-only", () => ({}));
 
 beforeEach(resetDb);
 

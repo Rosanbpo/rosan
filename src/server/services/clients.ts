@@ -79,11 +79,18 @@ export async function listClients(actor: Actor, filters: ClientListFilters = {})
     _count: { _all: true },
   });
   const overdueMap = new Map(overdue.map((o) => [o.clientId, o._count._all]));
+  const ids = rows.map((r) => r.id);
+  const [portalOpen, lastAct] = await Promise.all([
+    prisma.clientRequest.groupBy({ by: ["clientId"], where: { clientId: { in: ids }, status: { in: ["PUBLICADA", "EM_ANALISE"] } }, _count: { _all: true } }),
+    prisma.auditEvent.groupBy({ by: ["clientId"], where: { clientId: { in: ids } }, _max: { createdAt: true } }),
+  ]);
+  const portalMap = new Map(portalOpen.map((o) => [o.clientId, o._count._all]));
+  const lastMap = new Map(lastAct.map((o) => [o.clientId ?? "", o._max.createdAt]));
   return {
     total,
     page,
     pageSize: PAGE_SIZE,
-    rows: rows.map((r) => ({ ...r, overdueCount: overdueMap.get(r.id) ?? 0 })),
+    rows: rows.map((r) => ({ ...r, overdueCount: overdueMap.get(r.id) ?? 0, portalOpen: portalMap.get(r.id) ?? 0, lastActivity: lastMap.get(r.id) ?? null })),
   };
 }
 
@@ -140,6 +147,9 @@ function toData(input: ClientInput) {
     contactEmail: input.contactEmail ?? null,
     contactPhone: input.contactPhone ?? null,
     contactChannels: input.contactChannels ?? null,
+    whatsappGroup: input.whatsappGroup ?? null,
+    receiptsGroup: input.receiptsGroup ?? null,
+    financeEmail: input.financeEmail ?? null,
     status: input.status,
     services: input.services,
     serviceLines: input.serviceLines,

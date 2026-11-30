@@ -1,4 +1,4 @@
-import { registerReceiptAction, removeReceiptAction } from "@/app/actions/receipts";
+import { registerReceiptAction, removeReceiptAction, setInvoiceLinkAction } from "@/app/actions/receipts";
 import { monthLabel } from "@/components/closing-panel";
 import { Card } from "@/components/ui/layout";
 import type { ReceiptMonth, ReceiptStatus } from "@/server/services/receipts";
@@ -55,6 +55,13 @@ export function ReceiptsPanel({ clientId, months, monthlyFee, billingDay, billin
                 ))}
               </ul>
             )}
+            <form action={setInvoiceLinkAction.bind(null, clientId, m.competence)} className="mb-3 flex flex-wrap items-end gap-2">
+              <label className="min-w-60 flex-1 text-xs text-slate-600">Link da fatura (Conta Azul), que o cliente abre no portal
+                <input name="url" type="url" maxLength={1000} defaultValue={m.invoiceUrl ?? ""} placeholder="https://…" className="input mt-0.5 w-full" />
+              </label>
+              <button type="submit" className="btn-secondary btn-sm">{m.invoiceUrl ? "Atualizar link" : "Salvar link"}</button>
+              {m.invoiceUrl && <a href={m.invoiceUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-brand-700 underline">abrir</a>}
+            </form>
             {m.status !== "RECEBIDO" || m.receipts.length === 0 ? (
               <form action={registerReceiptAction.bind(null, clientId, m.competence)} className="flex flex-wrap items-end gap-2">
                 <label className="text-xs text-slate-600">Valor recebido

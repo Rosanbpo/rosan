@@ -1,12 +1,12 @@
 import "server-only";
 import { sendMail } from "./mail";
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 const LIFE_LOGO = "https://life.rosanfinancas.com.br/email-logo-rosan-life.png";
 
 /** `header: "life"` usa o logo do ROSAN LIFE no cabeçalho azul; sem ele, mantém o texto ROSAN FINANÇAS. */
-function layout(title: string, body: string, cta: { label: string; url: string }, header?: "life") {
+export function layout(title: string, body: string, cta: { label: string; url: string }, header?: "life") {
   const head = header === "life"
     ? `<div style="background:#1a2843;padding:20px 24px"><img src="${LIFE_LOGO}" width="257" height="70" alt="ROSAN LIFE" style="display:block;border:0;width:257px;max-width:100%;height:auto"></div>`
     : `<div style="background:#071938;padding:20px 24px;color:#D2B37D;font-size:18px;letter-spacing:2px">ROSAN FINANÇAS</div>`;

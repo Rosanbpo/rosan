@@ -4,6 +4,7 @@ import { googleEvents } from "@/server/services/google-agenda";
 import { addDays } from "@/domain/dates";
 import { requirePermission } from "@/server/context";
 import { homeOverview } from "@/server/services/home";
+import { portalOverview } from "@/server/services/portal-overview";
 import { diagnosisInbox } from "@/server/services/diagnosis";
 import { commercialSummary } from "@/server/services/commercial";
 import { can } from "@/domain/permissions";
@@ -45,6 +46,7 @@ export default async function InicioPage() {
   const actor = await requirePermission("dashboard.view");
   const now = new Date();
   const [d, dx, com] = await Promise.all([homeOverview(actor, now), diagnosisInbox(actor), can(actor, "crm.manage") ? commercialSummary(actor) : Promise.resolve(null)]);
+  const portal = await portalOverview(actor);
   const concluded = d.clientsToday.filter((c) => c.flow === "CONCLUIDO").length;
   const dxItems = [
     ...(dx.unseen.length ? [{ tone: "warning" as const, emoji: "", title: dx.unseen.length === 1 ? "1 cliente respondeu o diagnóstico" : `${dx.unseen.length} clientes responderam o diagnóstico`, text: dx.unseen.map((u) => u.name).slice(0, 3).join(", "), href: `/clientes/${dx.unseen[0]!.clientId}?aba=dados`, cta: "Ver respostas" }] : []),
@@ -210,6 +212,33 @@ export default async function InicioPage() {
           {gToday.error && <p className="mt-2 text-xs text-amber-700">Google Agenda indisponível agora.</p>}
         </section>
       </div>
+
+      {portal && (
+        <section className="card mb-4 p-5" aria-label="Portal do cliente">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[17px] font-medium text-brand-900">Portal do cliente</h2>
+            <Link href="/clientes" className="text-xs text-slate-500 hover:underline">Ver clientes</Link>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+            {[
+              { v: portal.awaiting, l: "pendências aguardando o cliente" },
+              { v: portal.analysis, l: "em análise pela Rosan" },
+              { v: portal.overdueClients.length, l: "clientes com mensalidade em atraso" },
+              { v: portal.draftRequests + portal.draftReports, l: "rascunhos para publicar" },
+              { v: portal.remindersDue, l: "lembretes vencidos" },
+              { v: portal.failedMails, l: "e-mails com falha de envio" },
+            ].map((x) => (
+              <div key={x.l} className="rounded-2xl bg-pastel-sand px-4 py-3"><span className="block text-2xl font-light tabular-nums text-brand-900">{x.v}</span><span className="block text-xs text-slate-600">{x.l}</span></div>
+            ))}
+          </div>
+          {portal.overdueClients.length > 0 && <p className="mt-3 text-xs text-slate-600">Em atraso: {portal.overdueClients.slice(0, 6).map((c, i) => <span key={c.id}>{i ? ", " : ""}<Link href={`/clientes/${c.id}`} className="underline">{c.name}</Link></span>)}.</p>}
+          {portal.activity.length > 0 && (
+            <ul className="mt-3 divide-y divide-hair text-sm">
+              {portal.activity.map((a) => <li key={a.id} className="flex items-center justify-between gap-3 py-1.5"><span className="min-w-0 truncate">{a.clientName && <strong className="font-medium">{a.clientName}: </strong>}{a.summary}</span><span className="shrink-0 text-xs text-slate-500">{a.createdAt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</span></li>)}
+            </ul>
+          )}
+        </section>
+      )}
 
       <section className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-brand-900 px-6 py-5 text-white" aria-label="Fim do dia">
         <div>
