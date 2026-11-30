@@ -29,3 +29,8 @@ export async function removeReceiptAction(receiptId: string): Promise<void> {
   const r = await receipts.removeReceipt(await actorOrThrow(), receiptId);
   revalidatePath(`/clientes/${r.clientId}`);
 }
+
+export async function setInvoiceLinkAction(clientId: string, competence: string, fd: FormData): Promise<void> {
+  await receipts.setInvoiceLink(await actorOrThrow(), clientId, competence, String(fd.get("url") ?? ""));
+  revalidatePath(`/clientes/${clientId}`);
+}

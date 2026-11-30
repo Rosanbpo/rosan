@@ -62,6 +62,7 @@ import { moneyInput } from "@/lib/format";
 import { ClientStatusBadge } from "@/components/ui/badges";
 import { CLIENT_FLOW_LABEL, clientFlow } from "@/domain/client-flow";
 import { TaskTable } from "@/components/task-table";
+import { PortalTab, ReportsTab, RequestsTab } from "@/components/portal-admin-tabs";
 import { closingProgress } from "@/domain/closing";
 import { JourneyStepper } from "@/components/journey-stepper";
 import { DiagnosisPanel } from "@/components/diagnosis-panel";
@@ -249,6 +250,9 @@ const TABS: Array<{
     icon: Wallet,
     show: (a, _e, _f, lines) => can(a, "finance.view") && lines.includes("BPO_FINANCEIRO"),
   },
+  { key: "solicitacoes", label: "Pendências do cliente", icon: Mail, show: (a) => can(a, "clients.manage") },
+  { key: "relatorios", label: "Relatórios", icon: FolderKanban, show: (a) => can(a, "clients.manage") },
+  { key: "portal", label: "Dashboard e portal", icon: LayoutDashboard, show: (a) => can(a, "clients.manage") },
   { key: "historico", label: "Histórico", icon: History, show: () => true },
 ];
 
@@ -303,6 +307,7 @@ const GROUPS: Array<{
     icon: FolderKanban,
     keys: ["fechamentos", "recebimentos"],
   },
+  { key: "g-portal", label: "Portal do Cliente", icon: Mail, keys: ["solicitacoes", "relatorios", "portal"] },
   { key: "g-hist", label: "Histórico", icon: History, keys: ["historico"] },
 ];
 
@@ -1236,6 +1241,9 @@ export default async function ClientPage({
             </div>
           )}
 
+          {aba === "solicitacoes" && <RequestsTab actor={actor} clientId={id} sp={sp} />}
+          {aba === "relatorios" && <ReportsTab actor={actor} clientId={id} sp={sp} />}
+          {aba === "portal" && <PortalTab actor={actor} clientId={id} sp={sp} />}
           {aba === "atas" && (
             <ClientNotesPanel
               clientId={id}

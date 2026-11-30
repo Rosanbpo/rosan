@@ -9,6 +9,7 @@ import { fmtCnpj, fmtMoney } from "@/lib/format";
 import { requireActor } from "@/server/context";
 import { clientCounts, listClients } from "@/server/services/clients";
 import { oneOf, pageOf, str } from "@/server/page-utils";
+import { clientsWithLogo } from "@/server/services/client-logo";
 
 export const metadata = { title: "Clientes" };
 
@@ -27,6 +28,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     archived,
     page: pageOf(sp),
   });
+  const logos = await clientsWithLogo(actor, result.rows.map((r) => r.id));
   const manage = can(actor, "clients.manage");
   const showFee = can(actor, "finance.view");
   return (
@@ -113,19 +115,31 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
                   <th scope="col" className="text-right">Abertas</th>
                   <th scope="col" className="text-right">Atrasadas</th>
                   <th scope="col" className="text-right">Pendências</th>
+                  {manage && <th scope="col" className="text-right">No portal</th>}
+                  <th scope="col">Última atividade</th>
                 </tr>
               </thead>
               <tbody>
                 {result.rows.map((c) => (
                   <tr key={c.id}>
                     <td>
-                      <Link href={`/clientes/${c.id}`} className="font-medium text-slate-900 hover:text-brand-700 hover:underline">
-                        {c.tradeName}
-                      </Link>
-                      <p className="text-xs text-slate-500">
-                        {c.legalName}
-                        {c.cnpj && ` · ${fmtCnpj(c.cnpj)}`}
-                      </p>
+                      <div className="flex items-center gap-3">
+                        {logos.has(c.id) ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={`/clientes/${c.id}/logo?v=${logos.get(c.id)}`} alt="" className="h-9 w-9 shrink-0 rounded-lg bg-white object-contain" />
+                        ) : (
+                          <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-900 text-xs font-semibold text-gold">{c.tradeName.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("")}</span>
+                        )}
+                        <div>
+                          <Link href={`/clientes/${c.id}`} className="font-medium text-slate-900 hover:text-brand-700 hover:underline">
+                            {c.tradeName}
+                          </Link>
+                          <p className="text-xs text-slate-500">
+                            {c.legalName}
+                            {c.cnpj && ` · ${fmtCnpj(c.cnpj)}`}
+                          </p>
+                        </div>
+                      </div>
                     </td>
                     <td className="whitespace-nowrap text-slate-600">{c.serviceLines.map((l) => (l === "CONSULTORIA_PF" ? "Consultoria PF" : "BPO Financeiro")).join(", ") || "—"}</td>
                     <td>
@@ -138,6 +152,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
                     <td className="text-right tabular-nums">{c._count.tasks}</td>
                     <td className={`text-right tabular-nums ${c.overdueCount ? "font-semibold text-red-700" : ""}`}>{c.overdueCount}</td>
                     <td className="text-right tabular-nums">{c._count.pendings}</td>
+                    {manage && <td className="text-right tabular-nums">{c.portalOpen}</td>}
+                    <td className="whitespace-nowrap text-xs text-slate-500">{c.lastActivity ? c.lastActivity.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—"}</td>
                   </tr>
                 ))}
               </tbody>

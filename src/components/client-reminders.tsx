@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarPlus, Loader2, Trash2 } from "lucide-react";
-import { addReminderAction, deleteReminderAction, reminderToTaskAction, toggleReminderAction } from "@/app/actions/reminders";
+import { addReminderAction, deleteReminderAction, reminderToRequestAction, reminderToTaskAction, toggleReminderAction } from "@/app/actions/reminders";
 import { cx } from "@/lib/ui";
 
 export interface ReminderView {
@@ -12,6 +12,8 @@ export interface ReminderView {
   text: string;
   done: boolean;
   taskId: string | null;
+  /** AAAA-MM-DD ou nada. */
+  dueOn: string | null;
   createdLabel: string;
 }
 
@@ -81,6 +83,11 @@ function Row({ r, today }: { r: ReminderView; today: string }) {
         <p className={cx("text-sm break-words whitespace-pre-wrap", r.done ? "text-slate-400 line-through" : "text-slate-800")}>{r.text}</p>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-400">
           <span>{r.createdLabel}</span>
+          {r.dueOn && !r.done && (
+            <span className={cx("rounded-full px-2 py-0.5 font-medium", r.dueOn < today ? "bg-red-50 text-red-700" : r.dueOn === today ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600")}>
+              {r.dueOn < today ? "Vencido" : r.dueOn === today ? "Hoje" : "Para"} {r.dueOn.split("-").reverse().join("/")}
+            </span>
+          )}
           {r.taskId && (
             <Link href={`/tarefas/${r.taskId}`} className="text-brand-700 hover:underline">
               virou tarefa →
@@ -89,6 +96,11 @@ function Row({ r, today }: { r: ReminderView; today: string }) {
         </div>
       </div>
       {!r.done && !r.taskId && <ToTask id={r.id} today={today} />}
+      {!r.done && !r.taskId && (
+        <button type="button" disabled={pending} className="btn-ghost btn-sm text-brand-700" title="Criar um rascunho de pendência para o cliente (nada é enviado)" onClick={() => start(async () => { await reminderToRequestAction(r.id); router.refresh(); })}>
+          Pedir ao cliente
+        </button>
+      )}
       <button
         type="button"
         aria-label="Excluir lembrete"
@@ -124,12 +136,14 @@ export function ClientReminders({ clientId, reminders, today }: { clientId: stri
   return (
     <section className="card p-4" aria-label="Lembretes do cliente">
       <h3 className="text-[15px] font-semibold text-brand-900">📌 Lembretes</h3>
-      <p className="mt-0.5 text-xs text-slate-500">Anote o que pedir ao cliente ou fazer depois. Marque como feito ou transforme em tarefa.</p>
+      <p className="mt-0.5 text-xs text-slate-500">Anote o que pedir ao cliente ou fazer depois. Ficam aqui até você resolver ou excluir, mesmo depois do dia. Para algo que o cliente precisa ver, use Pendências do cliente.</p>
       <form ref={formRef} action={action} className="mt-3 flex gap-2">
         <label htmlFor={`rem-${clientId}`} className="sr-only">
           Novo lembrete
         </label>
         <input id={`rem-${clientId}`} name="text" required maxLength={500} className="input" placeholder="Ex.: pedir extrato do Itaú" autoComplete="off" />
+        <label htmlFor={`rem-due-new-${clientId}`} className="sr-only">Data do lembrete (opcional)</label>
+        <input id={`rem-due-new-${clientId}`} name="dueOn" type="date" className="input w-40 shrink-0" title="Data (opcional)" />
         <button type="submit" className="btn-primary" disabled={pending}>
           {pending ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : "Salvar"}
         </button>
@@ -143,11 +157,16 @@ export function ClientReminders({ clientId, reminders, today }: { clientId: stri
         <p className="mt-4 text-sm text-slate-400">Nenhum lembrete por aqui ainda.</p>
       ) : (
         <>
-          <ul className="mt-2 divide-y divide-slate-100">
-            {open.map((r) => (
-              <Row key={r.id} r={r} today={today} />
-            ))}
-          </ul>
+          {([["Vencidos", open.filter((r) => r.dueOn && r.dueOn < today)], ["Para hoje", open.filter((r) => r.dueOn === today)], ["Futuros e sem data", open.filter((r) => !r.dueOn || r.dueOn > today)]] as const).map(([label, rows]) => rows.length > 0 && (
+            <div key={label} className="mt-3">
+              <p className={cx("text-xs font-medium", label === "Vencidos" ? "text-red-700" : "text-slate-500")}>{label} ({rows.length})</p>
+              <ul className="divide-y divide-slate-100">
+                {rows.map((r) => (
+                  <Row key={r.id} r={r} today={today} />
+                ))}
+              </ul>
+            </div>
+          ))}
           {closed.length > 0 && (
             <details className="mt-2">
               <summary className="cursor-pointer text-xs font-medium text-slate-500 select-none">Feitos ({closed.length})</summary>

@@ -10,6 +10,7 @@ import { RECEIVABLES_START, dueDateOf, dueMonths } from "@/domain/receivables";
 export type ReceiptStatus = "RECEBIDO" | "PARCIAL" | "ABERTO" | "SEM_VALOR";
 
 export interface ReceiptMonth {
+  invoiceUrl: string | null;
   competence: string;
   expected: number | null;
   received: number;
@@ -31,6 +32,12 @@ export function receiptStatus(expected: number | null, received: number): Receip
 export async function receiptsOverview(actor: Actor, clientId: string, months = 6) {
   assertCan(actor, "finance.view");
   await assertClientAccess(actor, clientId);
+  return receiptsCore(actor.organizationId, clientId, months);
+}
+
+/** Cálculo compartilhado pela Central e pelo portal. Quem chama já validou o acesso ao cliente. */
+export async function receiptsCore(organizationId: string, clientId: string, months = 6) {
+  const actor = { organizationId };
   const client = await prisma.client.findFirst({ where: { id: clientId, organizationId: actor.organizationId }, select: { monthlyFee: true, billingDay: true, billingDay2: true } });
   if (!client) throw new NotFoundError("Cliente não encontrado.");
   const todayStr = instantToLocalDate(new Date(), APP_TIMEZONE);
@@ -42,6 +49,7 @@ export async function receiptsOverview(actor: Actor, clientId: string, months = 
     include: { createdBy: { select: { name: true } } },
   });
   const expected = client.monthlyFee ? client.monthlyFee.toNumber() : null;
+  const links = await invoiceLinks(organizationId, clientId, list);
   const out: ReceiptMonth[] = list.map((competence) => {
     const receipts = rows
       .filter((r) => r.competence === competence)
@@ -49,7 +57,7 @@ export async function receiptsOverview(actor: Actor, clientId: string, months = 
     const received = Math.round(receipts.reduce((a, r) => a + r.amount, 0) * 100) / 100;
     const status = receiptStatus(expected, received);
     const overdue = !!expected && competence >= RECEIVABLES_START && status !== "RECEBIDO" && todayStr > dueDateOf(competence, client.billingDay, client.billingDay2);
-    return { competence, expected, received, status, overdue, receipts };
+    return { competence, expected, received, status, overdue, receipts, invoiceUrl: links.get(competence) ?? null };
   });
   return { months: out, monthlyFee: expected, billingDay: client.billingDay, billingDay2: client.billingDay2, current };
 }
@@ -162,4 +170,36 @@ export async function overdueReceivables(actor: Actor) {
   }
   rows.sort((a, b) => b.amount - a.amount);
   return { rows, total: Math.round(rows.reduce((a, r) => a + r.amount, 0) * 100) / 100 };
+}
+
+/* ---------------------------------------------------------------- Link da fatura (Conta Azul) */
+
+/** Aceita só endereços https. O link vai para o cliente no portal, então nada de javascript: ou http. */
+export function parseInvoiceUrl(raw: string): string {
+  const v = raw.trim();
+  if (v.length > 1000) throw new ValidationError("Link muito longo.");
+  let u: URL;
+  try { u = new URL(v); } catch { throw new ValidationError("Informe um link válido (começando com https://)."); }
+  if (u.protocol !== "https:") throw new ValidationError("O link da fatura precisa começar com https://.");
+  return u.toString();
+}
+
+/** Salva (ou limpa, se vazio) o link da fatura de uma competência. */
+export async function setInvoiceLink(actor: Actor, clientId: string, competence: string, rawUrl: string) {
+  assertCan(actor, "finance.view");
+  await assertClientAccess(actor, clientId);
+  if (!isCompetenceMonth(competence)) throw new ValidationError("Competência inválida.");
+  const where = { clientId_competence: { clientId, competence } };
+  if (!rawUrl.trim()) {
+    await prisma.clientInvoiceLink.deleteMany({ where: { organizationId: actor.organizationId, clientId, competence } });
+    return null;
+  }
+  const url = parseInvoiceUrl(rawUrl);
+  const row = await prisma.clientInvoiceLink.upsert({ where, create: { organizationId: actor.organizationId, clientId, competence, url, createdById: actor.userId }, update: { url } });
+  return row;
+}
+
+export async function invoiceLinks(organizationId: string, clientId: string, competences: string[]) {
+  const rows = await prisma.clientInvoiceLink.findMany({ where: { organizationId, clientId, competence: { in: competences } }, select: { competence: true, url: true } });
+  return new Map(rows.map((r) => [r.competence, r.url]));
 }

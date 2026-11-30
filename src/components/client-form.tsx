@@ -19,6 +19,9 @@ export interface ClientFormValues {
   contactEmail?: string | null;
   contactPhone?: string | null;
   contactChannels?: string | null;
+  whatsappGroup?: string | null;
+  receiptsGroup?: string | null;
+  financeEmail?: string | null;
   status?: string;
   services?: string[];
   serviceLines?: string[];
@@ -287,6 +290,15 @@ export function ClientForm({
             className="input"
             defaultValue={values.contactPhone ?? ""}
           />
+        </Field>
+        <Field label="Grupo de WhatsApp (atendimento geral)" name="whatsappGroup" hint="Nome ou link do grupo. Aparece para o cliente como canal de retorno.">
+          <input id="whatsappGroup" name="whatsappGroup" className="input" defaultValue={values.whatsappGroup ?? ""} />
+        </Field>
+        <Field label="Grupo de WhatsApp de comprovantes" name="receiptsGroup" hint="Separado do atendimento geral; segue o fluxo atual do Conta Azul.">
+          <input id="receiptsGroup" name="receiptsGroup" className="input" defaultValue={values.receiptsGroup ?? ""} />
+        </Field>
+        <Field label="E-mail do financeiro" name="financeEmail" hint="Para assuntos formais. O e-mail principal é o do contato acima.">
+          <input id="financeEmail" type="email" name="financeEmail" className="input" defaultValue={values.financeEmail ?? ""} />
         </Field>
         <Field
           label="Outros canais"

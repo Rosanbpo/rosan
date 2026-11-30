@@ -111,7 +111,7 @@ export async function ClientDayPanel({ clientId }: { clientId: string }) {
         <ClientReminders
           clientId={clientId}
           today={today}
-          reminders={reminders.map((r) => ({ id: r.id, text: r.text, done: r.done, taskId: r.taskId, createdLabel: fmtDateTime(r.createdAt).slice(0, 10) }))}
+          reminders={reminders.map((r) => ({ id: r.id, text: r.text, done: r.done, taskId: r.taskId, dueOn: r.dueOn ? r.dueOn.toISOString().slice(0, 10) : null, createdLabel: fmtDateTime(r.createdAt).slice(0, 10) }))}
         />
       </div>
     </div>

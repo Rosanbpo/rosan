@@ -1,6 +1,8 @@
+import { isValidLocalDate, localDateToDbDate } from "@/domain/dates";
 import { NotFoundError, ValidationError, type Actor } from "@/domain/permissions";
 import { prisma } from "../db";
 import { assertClientAccess } from "./access";
+import { createRequest } from "./client-requests";
 import { createTask } from "./tasks";
 
 /** Lembretes rápidos do cliente. Quem tem acesso ao cliente lê e escreve. */
@@ -8,7 +10,7 @@ export async function listReminders(actor: Actor, clientId: string) {
   await assertClientAccess(actor, clientId);
   return prisma.clientReminder.findMany({
     where: { organizationId: actor.organizationId, clientId },
-    orderBy: [{ done: "asc" }, { createdAt: "desc" }],
+    orderBy: [{ done: "asc" }, { dueOn: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }],
     take: 100,
     include: { author: { select: { name: true } } },
   });
@@ -21,12 +23,14 @@ async function own(actor: Actor, id: string) {
   return row;
 }
 
-export async function addReminder(actor: Actor, clientId: string, text: string) {
+export async function addReminder(actor: Actor, clientId: string, text: string, dueOn?: string | null) {
   await assertClientAccess(actor, clientId);
   const clean = text.trim();
   if (!clean) throw new ValidationError("Escreva o lembrete.");
   if (clean.length > 500) throw new ValidationError("O lembrete pode ter até 500 caracteres.");
-  return prisma.clientReminder.create({ data: { organizationId: actor.organizationId, clientId, text: clean, authorId: actor.userId } });
+  const due = dueOn?.trim() || null;
+  if (due && !isValidLocalDate(due)) throw new ValidationError("Data do lembrete inválida.");
+  return prisma.clientReminder.create({ data: { organizationId: actor.organizationId, clientId, text: clean, dueOn: due ? localDateToDbDate(due) : null, authorId: actor.userId } });
 }
 
 export async function setReminderDone(actor: Actor, id: string, done: boolean) {
@@ -56,4 +60,14 @@ export async function reminderToTask(actor: Actor, id: string, dueDate: string) 
   });
   await prisma.clientReminder.update({ where: { id }, data: { taskId: task.id, done: true, doneAt: new Date() } });
   return task;
+}
+
+/** Cria um RASCUNHO de solicitação ao cliente a partir do lembrete e conclui o lembrete (sem duplicar). Nada é publicado nem enviado. */
+export async function reminderToRequest(actor: Actor, id: string) {
+  const r = await own(actor, id);
+  if (r.done || r.taskId) throw new ValidationError("Este lembrete já foi resolvido.");
+  const title = r.text.length > 80 ? `${r.text.slice(0, 77)}…` : r.text;
+  const req = await createRequest(actor, r.clientId, { title, description: r.text });
+  await prisma.clientReminder.update({ where: { id }, data: { done: true, doneAt: new Date() } });
+  return req;
 }

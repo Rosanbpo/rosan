@@ -26,7 +26,7 @@ export async function getClientLogo(actor: Actor, clientId: string) {
 
 /** Ids dos clientes (do conjunto dado) que têm logo — para listagens. */
 export async function clientsWithLogo(actor: Actor, ids: string[]) {
-  if (!ids.length) return new Set<string>();
+  if (!ids.length) return new Map<string, number>();
   const rows = await prisma.clientLogo.findMany({ where: { clientId: { in: ids }, client: { organizationId: actor.organizationId } }, select: { clientId: true, updatedAt: true } });
   return new Map(rows.map((r) => [r.clientId, r.updatedAt.getTime()]));
 }
