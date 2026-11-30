@@ -110,7 +110,7 @@ export function PortalResponder({ clientId, clientName, requests, readOnly }: { 
               {!confirming ? (
                 <button type="button" className="btn-primary" disabled={pending || done.length === 0} onClick={() => setConfirming(true)}>Enviar todas as respostas</button>
               ) : (
-                <div role="alertdialog" aria-label="Confirmar envio" className="rounded-2xl border border-[#D2B37D] bg-[#f6f3ee] p-4 text-sm">
+                <div role="alertdialog" aria-label="Confirmar envio" className="rounded-2xl border border-[#D2B37D] bg-[#f3f2ee] p-4 text-sm">
                   <p className="font-medium text-[#071938]">Enviar {done.length} {done.length === 1 ? "resposta" : "respostas"} para a Rosan?</p>
                   {answerable.length > done.length && <p className="mt-1 text-slate-600">{answerable.length - done.length} {answerable.length - done.length === 1 ? "linha incompleta continua pendente" : "linhas incompletas continuam pendentes"}, com o que você já preencheu salvo.</p>}
                   <p className="mt-1 text-slate-600">Depois de enviadas, as respostas ficam em análise e não podem ser editadas.</p>
@@ -138,9 +138,9 @@ export function PortalResponder({ clientId, clientName, requests, readOnly }: { 
             {!readOnly && answerable.some((r) => r.kind === "VALOR") && <p className="text-sm font-medium text-[#071938]" aria-live="polite">{progress}{saved === "saving" ? " · salvando…" : saved === "saved" ? " · salvo" : saved === "error" ? " · não foi possível salvar" : ""}</p>}
           </div>
 
-          <div className="hidden overflow-x-auto rounded-2xl border border-[#D2B37D]/40 bg-white md:block">
+          <div className="hidden overflow-x-auto rounded-2xl border border-[#e8e6e1] bg-white md:block">
             <table className="w-full text-sm">
-              <thead className="bg-[#f6f3ee] text-left text-xs text-slate-600">
+              <thead className="bg-[#f3f2ee] text-left text-xs text-slate-600">
                 <tr>
                   <th className="px-3 py-2.5 font-medium">Data</th><th className="px-3 py-2.5 font-medium">Valor</th><th className="px-3 py-2.5 font-medium">Banco</th>
                   {columns.map((c) => <th key={c} className="px-3 py-2.5 font-medium">{c}</th>)}
@@ -163,7 +163,7 @@ export function PortalResponder({ clientId, clientName, requests, readOnly }: { 
 
           <ul className="space-y-3 md:hidden">
             {valores.map((r) => (
-              <li key={r.id} className="space-y-3 rounded-2xl border border-[#D2B37D]/40 bg-white p-4">
+              <li key={r.id} className="space-y-3 rounded-2xl border border-[#e8e6e1] bg-white p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div><p className="text-base font-semibold text-[#071938]">{brl(r.amount)}</p><p className="text-xs text-slate-500">{day(r.occurredOn)} · {r.bank ?? "—"}</p></div>
                   <Chip status={r.status} />
@@ -185,7 +185,7 @@ export function PortalResponder({ clientId, clientName, requests, readOnly }: { 
             <h2 id="g-docs" className="text-lg font-semibold text-[#071938]">Documentos solicitados</h2>
             <p className="text-sm text-slate-600">Marque os documentos que vai enviar. O portal não recebe arquivos: o envio é por e-mail, e você avisa aqui quando enviar.</p>
           </div>
-          <ul className="divide-y divide-slate-100 rounded-2xl border border-[#D2B37D]/40 bg-white">
+          <ul className="divide-y divide-slate-100 rounded-2xl border border-[#e8e6e1] bg-white">
             {docs.map((d) => {
               const open = canAnswer(d.status);
               return (
@@ -217,13 +217,13 @@ export function PortalResponder({ clientId, clientName, requests, readOnly }: { 
           <h2 id="g-info" className="text-lg font-semibold text-[#071938]">Informações adicionais</h2>
           <ul className="space-y-3">
             {infos.map((r) => (
-              <li key={r.id} className="space-y-3 rounded-2xl border border-[#D2B37D]/40 bg-white p-4">
+              <li key={r.id} className="space-y-3 rounded-2xl border border-[#e8e6e1] bg-white p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold text-[#071938]">{r.title}</p><p className="text-sm text-slate-600">{r.description}</p></div><Chip status={r.status} /></div>
                 {visibleQuestions(r.questions, mapFor(r)).map((q) => (<label key={q.id} className="block text-sm"><span className="mb-1 block font-medium text-[#071938]">{q.label}</span>{field(r, q)}</label>))}
               </li>
             ))}
             {gerais.map((r) => (
-              <li key={r.id} className="rounded-2xl border border-[#D2B37D]/40 bg-white p-4">
+              <li key={r.id} className="rounded-2xl border border-[#e8e6e1] bg-white p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold text-[#071938]">{r.title}</p><p className="text-sm text-slate-600">{r.description}</p>{r.orientation && <p className="mt-1 text-sm text-slate-700"><span className="font-medium">O que fazer: </span>{r.orientation}</p>}</div><Chip status={r.status} /></div>
               </li>
             ))}
