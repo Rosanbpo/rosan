@@ -1,23 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import { NOTE_TONE, NOTE_TONES } from "@/domain/client-note-tone";
 import { quickClientNoteAction } from "@/app/actions/client-notes";
 import { POSTIT } from "./client-notes-panel";
+import { RichNoteEditor } from "./rich-note-editor";
 import { ActionForm, SubmitButton } from "./ui/action-form";
 
 /** Bloco de notas grande: escreve, escolhe a cor, salva e vira post-it na hora. */
 export function ObservationComposer({ clientId }: { clientId: string }) {
+  const [reset, setReset] = useState(0);
   return (
-    <ActionForm action={quickClientNoteAction.bind(null, clientId)} resetOnSuccess className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <label htmlFor="obs-content" className="mb-2 block text-sm font-medium text-slate-700">Bloco de notas</label>
-      <textarea
-        id="obs-content"
-        name="content"
-        required
-        rows={9}
-        className="w-full resize-y rounded-lg border border-slate-200 bg-[#fffdf3] p-4 text-[15px] leading-relaxed text-slate-900 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20"
-        placeholder={"Escreva livremente: combinados, preferências, cuidados, o que nunca fazer…\nA primeira linha vira o título do post-it. Use **negrito** e “- ” para listas."}
-      />
+    <ActionForm action={quickClientNoteAction.bind(null, clientId)} resetOnSuccess onSuccess={() => setReset((r) => r + 1)} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <p className="mb-2 text-sm font-medium text-slate-700">Bloco de notas</p>
+      <RichNoteEditor key={reset} name="content" label="Bloco de notas" rows={8} placeholder={"Escreva livremente: combinados, preferências, cuidados, o que nunca fazer…\nA primeira linha vira o título do post-it."} />
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <fieldset className="flex flex-wrap items-center gap-2">
           <legend className="sr-only">Cor do post-it</legend>

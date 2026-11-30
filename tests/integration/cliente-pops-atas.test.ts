@@ -58,4 +58,16 @@ describe("particularidades e atas", () => {
     expect((await highlightedNotes(s.admin, c.id)).map((n) => n.title)).toEqual(["Fixado"]);
     expect(await listClientNotes(s.admin, c.id, "PARTICULARIDADE")).toHaveLength(2);
   });
+  it("post-it com texto formatado: guarda só o permitido e tira scripts e estilos perigosos", async () => {
+    const s = await setupOrg();
+    const c = await createClient(s.admin, base());
+    const html = '<p><strong>Importante</strong> <span style="color:#b91c1c;position:fixed" onclick="x()">vermelho</span> <mark style="background-color:#fde047">grifo</mark></p><ul><li>item</li></ul><script>alert(1)</script><img src=x onerror=alert(1)>';
+    const n = await createClientNote(s.admin, c.id, { kind: "PARTICULARIDADE", title: "Formatado", content: html });
+    expect(n.content).toContain("<strong>Importante</strong>");
+    expect(n.content).toContain("color:#b91c1c");
+    expect(n.content).toContain("background-color:#fde047");
+    expect(n.content).toContain("<li>item</li>");
+    for (const bad of ["script", "onclick", "onerror", "position", "<img"]) expect(n.content).not.toContain(bad);
+    await expect(createClientNote(s.admin, c.id, { kind: "PARTICULARIDADE", title: "Vazio", content: "<p><br></p>" })).rejects.toThrow();
+  });
 });

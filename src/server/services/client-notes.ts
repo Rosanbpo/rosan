@@ -5,6 +5,15 @@ import { prisma } from "../db";
 import { clientNoteSchema, parseInput } from "../validation";
 import { assertClientAccess } from "./access";
 import { recordAudit } from "./audit";
+import { isHtmlNote, noteToText } from "@/lib/note-html";
+import { sanitizeNoteHtml } from "../note-sanitize";
+
+/** Limpa o HTML do post-it e garante que há texto de verdade. */
+function cleanContent(content: string) {
+  const c = isHtmlNote(content) ? sanitizeNoteHtml(content) : content;
+  if (noteToText(c).trim().length < 2) throw new ValidationError("Escreva o conteúdo.", { content: "Escreva o conteúdo." });
+  return c;
+}
 
 /** Particularidades e atas de reunião do cliente. Quem tem acesso ao cliente pode ler e escrever. */
 export async function listClientNotes(actor: Actor, clientId: string, kind: ClientNoteKind) {
@@ -37,7 +46,7 @@ export async function createClientNote(actor: Actor, clientId: string, raw: unkn
         clientId,
         kind: input.kind,
         title: input.title,
-        content: input.content,
+        content: input.kind === "PARTICULARIDADE" ? cleanContent(input.content) : input.content,
         meetingDate: input.kind === "ATA" && input.meetingDate ? localDateToDbDate(input.meetingDate) : null,
         participants: input.participants ?? null,
         tone: input.kind === "PARTICULARIDADE" ? input.tone ?? "INFO" : null,
@@ -65,7 +74,7 @@ export async function updateClientNote(actor: Actor, noteId: string, raw: unknow
     where: { id: noteId },
     data: {
       title: input.title,
-      content: input.content,
+      content: current.kind === "PARTICULARIDADE" ? cleanContent(input.content) : input.content,
       meetingDate: current.kind === "ATA" && input.meetingDate ? localDateToDbDate(input.meetingDate) : current.meetingDate,
       participants: input.participants ?? null,
       ...(current.kind === "PARTICULARIDADE" ? { tone: input.tone ?? "INFO", pinned: input.pinned } : {}),

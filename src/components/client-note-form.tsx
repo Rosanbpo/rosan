@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { ActionState } from "@/lib/action-state";
 import { NOTE_TONE, NOTE_TONES } from "@/domain/client-note-tone";
 import { PopEditor } from "./pop-editor";
+import { RichNoteEditor } from "./rich-note-editor";
+import { isHtmlNote, textToHtml } from "@/lib/note-html";
 import { ActionForm, Field, SubmitButton } from "./ui/action-form";
 
 export const ATA_TEMPLATE = `## Pauta
@@ -74,8 +76,8 @@ export function ClientNoteForm({
             <PopEditor name="content" title={values.title ?? ""} defaultValue={values.content ?? ATA_TEMPLATE} />
           </Field>
         ) : (
-          <Field label="Observação" name="content" required className="md:col-span-2" hint="Escreva em linhas curtas. Use **negrito** para destacar o mais importante e “- ” para fazer listas.">
-            <textarea id="content" name="content" required rows={6} className="input" defaultValue={values.content ?? ""} placeholder="Ex.: A dona só aprova pagamentos às quintas-feiras. Nunca incluir pagamentos na segunda." />
+          <Field label="Observação" name="content" required className="md:col-span-2" hint="Use os botões para negrito, listas, cor da letra e grifo.">
+            <RichNoteEditor name="content" label="Observação" rows={7} defaultValue={values.content ? (isHtmlNote(values.content) ? values.content : textToHtml(values.content)) : ""} placeholder="Ex.: A dona só aprova pagamentos às quintas-feiras. Nunca incluir pagamentos na segunda." />
           </Field>
         )}
       </section>
