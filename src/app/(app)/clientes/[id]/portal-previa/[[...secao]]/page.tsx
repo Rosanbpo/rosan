@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CompanyHeader } from "@/components/portal-frame";
-import { DashboardView, HistoricoView, HomeView, MensalidadesView, PendenciasView, ReunioesView, CompromissosView, PortalMenu, RelatoriosView, PORTAL_SECTIONS, type ViewCtx } from "@/components/portal-views";
+import { DashboardView, HistoricoView, HomeView, MensalidadesView, PendenciasView, ReunioesView, CompromissosView, PortalMenu, PortalShell, JornadaView, RelatoriosView, PORTAL_SECTIONS, type ViewCtx } from "@/components/portal-views";
 import { requireActor } from "@/server/context";
 import { previewSession } from "@/server/services/portal-data";
 
@@ -22,18 +22,19 @@ export default async function PortalPreview({ params }: { params: Promise<{ id: 
   if (!session) notFound();
   const base = `/clientes/${id}/portal-previa`;
   const ctx: ViewCtx = { session, clientId: id, base, readOnly: true, fileHref: (rid) => `/clientes/${id}/relatorios/${rid}/arquivo` };
-  const View = { "": HomeView, pendencias: PendenciasView, reunioes: ReunioesView, compromissos: CompromissosView, dashboard: DashboardView, relatorios: RelatoriosView, mensalidades: MensalidadesView, historico: HistoricoView }[slug]!;
+  const View = { "": HomeView, jornada: JornadaView, pendencias: PendenciasView, reunioes: ReunioesView, compromissos: CompromissosView, dashboard: DashboardView, relatorios: RelatoriosView, mensalidades: MensalidadesView, historico: HistoricoView }[slug]!;
   return (
     <div className="min-h-screen bg-[#f6f3ee] text-[#1b2540]">
       <div className="bg-amber-400 px-4 py-2 text-center text-sm font-medium text-amber-950" role="status">
         Modo de pré-visualização — é assim que {session.clients[0]!.name} vê o portal. Somente conferência: nenhuma ação é feita em nome do cliente.{" "}
         <Link href={`/clientes/${id}?aba=portal`} className="underline">Voltar ao Painel do Cliente</Link>
       </div>
-      <header className="bg-[#071938] text-white"><div className="mx-auto max-w-4xl px-4 py-3 text-sm tracking-[0.2em] text-[#D2B37D]">ROSAN FINANÇAS</div></header>
-      <main className="mx-auto max-w-4xl px-4 py-6">
-        <CompanyHeader session={session} clientId={id} base={base} logoSrc={`/clientes/${id}/logo`} />
-        <PortalMenu base={base} current={slug} />
-        <View {...ctx} />
+      <header className="bg-[#071938] text-white"><div className="mx-auto max-w-6xl px-4 py-3 text-sm tracking-[0.2em] text-[#D2B37D]">ROSAN FINANÇAS</div></header>
+      <main className="mx-auto max-w-6xl px-4 py-6">
+        <PortalShell menu={<PortalMenu base={base} current={slug} />}>
+          <CompanyHeader session={session} clientId={id} base={base} logoSrc={`/clientes/${id}/logo`} />
+          <View {...ctx} />
+        </PortalShell>
       </main>
     </div>
   );

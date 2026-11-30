@@ -39,7 +39,7 @@ export async function portalFinance(session: PortalSession, clientId: string) {
   return { monthlyFee: r.monthlyFee, billingDay: r.billingDay, situation, currentInvoiceUrl: current?.invoiceUrl ?? null, nextDue: nextDue && nextDue >= todayStr ? nextDue : nextDue, history };
 }
 
-export type FeedItem = { at: Date; title: string; detail?: string; href: string };
+export type FeedItem = { at: Date; title: string; detail?: string; href: string; type: string };
 
 /** Histórico e notificações do cliente: só o que foi publicado ou respondido para ele. */
 export async function portalFeed(session: PortalSession, clientId: string, take = 40): Promise<FeedItem[]> {
@@ -50,12 +50,27 @@ export async function portalFeed(session: PortalSession, clientId: string, take 
     for (const e of r.events) {
       const title = e.kind === "PUBLICADA" ? "Nova pendência" : e.kind === "STATUS" ? `Pendência: ${REQUEST_STATUS[e.toStatus as RequestStatus] ?? "atualizada"}` : e.kind === "EDITADA" ? "Pendência atualizada" : null;
       if (!title) continue;
-      items.push({ at: e.createdAt, title: `${title} — ${r.title}`, detail: e.kind === "PUBLICADA" ? undefined : e.body ?? undefined, href: "/pendencias" });
+      items.push({ at: e.createdAt, title: `${title} — ${r.title}`, detail: e.kind === "PUBLICADA" ? undefined : e.body ?? undefined, href: "/pendencias", type: "Pendências" });
     }
   }
-  for (const r of reports) items.push({ at: r.publishedAt ?? r.createdAt, title: `Novo relatório — ${r.title}`, href: "/relatorios" });
-  for (const c of closings) items.push({ at: c.publishedAt, title: `Fechamento de ${competenceLabel(c.competence)} disponível`, href: "/dashboard" });
-  for (const h of fin.history) if (h.status === "RECEBIDO" && h.paidOn) items.push({ at: new Date(`${h.paidOn}T12:00:00-03:00`), title: `Pagamento registrado — ${competenceLabel(h.competence)}`, href: "/mensalidades" });
+  for (const r of reports) items.push({ at: r.publishedAt ?? r.createdAt, title: `Novo relatório — ${r.title}`, href: "/relatorios", type: "Relatórios" });
+  for (const c of closings) items.push({ at: c.publishedAt, title: `Fechamento de ${competenceLabel(c.competence)} disponível`, href: "/dashboard", type: "Fechamentos" });
+  for (const h of fin.history) if (h.status === "RECEBIDO" && h.paidOn) items.push({ at: new Date(`${h.paidOn}T12:00:00-03:00`), title: `Pagamento registrado — ${competenceLabel(h.competence)}`, href: "/mensalidades", type: "Mensalidade" });
+  const todayStr = instantToLocalDate(new Date(), APP_TIMEZONE);
+  for (const h of fin.history) {
+    if (h.status === "RECEBIDO" || h.status === "SEM_VALOR" || !h.dueOn) continue;
+    const days = (new Date(`${h.dueOn}T00:00:00Z`).getTime() - new Date(`${todayStr}T00:00:00Z`).getTime()) / 86400000;
+    if (days >= 0 && days <= 5) items.push({ at: new Date(`${todayStr}T12:00:00-03:00`), title: `Mensalidade de ${competenceLabel(h.competence)} vence em ${h.dueOn.slice(8, 10)}/${h.dueOn.slice(5, 7)}`, href: "/mensalidades", type: "Mensalidade" });
+  }
+  const meetEvents = await prisma.clientMeetingEvent.findMany({ where: { organizationId: session.user.organizationId, kind: { in: ["CRIADA", "REAGENDADA", "CANCELADA"] }, meeting: { clientId } }, include: { meeting: { select: { title: true } } }, orderBy: { createdAt: "desc" }, take: 30 });
+  for (const e of meetEvents) items.push({ at: e.createdAt, title: `${e.kind === "CRIADA" ? "Reunião agendada" : e.kind === "REAGENDADA" ? "Reunião alterada" : "Reunião cancelada"} — ${e.meeting.title}`, href: "/reunioes", type: "Reuniões" });
+  const shared = await prisma.clientAgreement.findMany({ where: { organizationId: session.user.organizationId, clientId, sharedAt: { not: null } }, select: { minuteId: true, sharedAt: true } });
+  const byMinute = new Map<string, Date>();
+  for (const a of shared) { const cur = byMinute.get(a.minuteId); if (!cur || a.sharedAt! > cur) byMinute.set(a.minuteId, a.sharedAt!); }
+  if (byMinute.size > 0) {
+    const mins = await prisma.clientMinute.findMany({ where: { id: { in: [...byMinute.keys()] } }, select: { id: true, title: true } });
+    for (const m of mins) items.push({ at: byMinute.get(m.id)!, title: `Novos compromissos publicados — ${m.title}`, href: "/compromissos", type: "Compromissos" });
+  }
   return items.sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, take);
 }
 
