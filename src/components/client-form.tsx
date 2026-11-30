@@ -406,19 +406,8 @@ export function ClientForm({
             ))}
           </div>
         </fieldset>
-        <Field
-          label="Observações operacionais"
-          name="notes"
-          hint="Particularidades, acessos necessários (não registre senhas aqui), horários de corte etc."
-        >
-          <textarea
-            id="notes"
-            name="notes"
-            rows={4}
-            className="input"
-            defaultValue={values.notes ?? ""}
-          />
-        </Field>
+        {/* Observações agora ficam na aba "Observações" do cliente; o texto antigo é preservado. */}
+        <input type="hidden" name="notes" defaultValue={values.notes ?? ""} />
       </section>
 
       <div className="flex justify-end gap-2">

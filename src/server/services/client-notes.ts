@@ -92,13 +92,13 @@ export async function deleteClientNote(actor: Actor, noteId: string) {
   return current;
 }
 
-/** Observações fixadas ou de alerta (atenção / nunca fazer), para o resumo do cliente. */
+/** Post-its fixados, para o resumo do cliente. */
 export async function highlightedNotes(actor: Actor, clientId: string) {
   await assertClientAccess(actor, clientId);
   return prisma.clientNote.findMany({
-    where: { organizationId: actor.organizationId, clientId, kind: "PARTICULARIDADE", OR: [{ pinned: true }, { tone: { in: ["ATENCAO", "PROIBIDO"] } }] },
+    where: { organizationId: actor.organizationId, clientId, kind: "PARTICULARIDADE", pinned: true },
     orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }],
-    take: 6,
+    take: 8,
     select: { id: true, title: true, content: true, tone: true, pinned: true },
   });
 }

@@ -138,7 +138,7 @@ export default async function ResumoDia() {
           {notes.length + comments.length ? (
             <ul className="divide-y divide-slate-100 text-sm">
               {notes.map((n) => (
-                <li key={n.id} className="py-1.5"><Link href={`/clientes/${n.clientId}?aba=${n.kind === "ATA" ? "atas" : "pops"}`} className="block truncate hover:underline">{n.kind === "ATA" ? "Ata" : "Observação"}: {n.title}</Link><span className="text-xs text-slate-500">{n.client.tradeName}</span></li>
+                <li key={n.id} className="py-1.5"><Link href={`/clientes/${n.clientId}?aba=${n.kind === "ATA" ? "atas" : "observacoes"}`} className="block truncate hover:underline">{n.kind === "ATA" ? "Ata" : "Observação"}: {n.title}</Link><span className="text-xs text-slate-500">{n.client.tradeName}</span></li>
               ))}
               {comments.map((c) => (
                 <li key={c.id} className="py-1.5"><Link href={`/tarefas/${c.taskId}`} className="block truncate hover:underline">{c.body}</Link><span className="text-xs text-slate-500">em {c.task.title}</span></li>
