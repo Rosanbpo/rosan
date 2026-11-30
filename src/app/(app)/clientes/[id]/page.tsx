@@ -953,7 +953,7 @@ export default async function ClientPage({
                   </div>
                   <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {highlights.map((n, i) => (
-                      <PostIt key={n.id} n={n} i={i} compact />
+                      <PostIt key={n.id} n={n} i={i} compact actions={<Link href={`/clientes/${id}/notas/${n.id}/editar`} className="btn-secondary btn-sm">Editar</Link>} />
                     ))}
                   </ul>
                 </section>

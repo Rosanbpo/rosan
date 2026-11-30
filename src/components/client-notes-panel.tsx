@@ -5,6 +5,10 @@ import { NOTE_TONE, toneOf } from "@/domain/client-note-tone";
 import { fmtDate, fmtLocalDate } from "@/lib/format";
 import { ConfirmAction } from "./confirm-action";
 import { PopDocument } from "./pop-document";
+import { PostItFrame } from "./post-it-frame";
+import { NOTE_PROSE } from "./rich-note-editor";
+import { isHtmlNote, noteToText } from "@/lib/note-html";
+import { sanitizeNoteHtml } from "@/server/note-sanitize";
 import { EmptyState } from "./ui/layout";
 
 export interface ClientNoteRow {
@@ -97,22 +101,33 @@ export const POSTIT: Record<string, string> = {
 };
 const TILT = ["-rotate-1", "rotate-1", "rotate-0", "-rotate-[0.5deg]", "rotate-[0.5deg]"];
 
-/** Post-it de uma observação. `compact` é a versão do Resumo. */
-export function PostIt({ n, i = 0, compact, children }: { n: { title: string; content: string; tone?: string | null; pinned?: boolean }; i?: number; compact?: boolean; children?: React.ReactNode }) {
+/** Texto da observação: formatado (HTML limpo) ou, nas antigas, no formato de texto simples. */
+export function NoteContent({ content }: { content: string }) {
+  if (!isHtmlNote(content)) return <PopDocument content={content} />;
+  return <div className={NOTE_PROSE} dangerouslySetInnerHTML={{ __html: sanitizeNoteHtml(content) }} />;
+}
+
+/** Post-it de uma observação. Clicar abre a observação completa. */
+export function PostIt({ n, i = 0, compact, actions, meta }: { n: { title: string; content: string; tone?: string | null; pinned?: boolean }; i?: number; compact?: boolean; actions?: React.ReactNode; meta?: string }) {
   const t = NOTE_TONE[toneOf(n.tone)];
-  const same = n.content.replace(/^[#>*\-\s]+/, "").replace(/\*\*/g, "").trim().startsWith(n.title.replace(/…$/, ""));
+  const text = noteToText(n.content);
+  const same = text.replace(/^[#>*\-\s]+/, "").trim().startsWith(n.title.replace(/…$/, ""));
   return (
-    <li className={`relative flex flex-col rounded-sm border p-4 shadow-md transition-transform hover:rotate-0 ${POSTIT[toneOf(n.tone)]} ${compact ? "" : TILT[i % TILT.length]}`}>
-      {n.pinned && <span aria-label="Fixada" className="absolute -top-2 right-3 text-lg drop-shadow">📌</span>}
-      <span className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-700/70">{t.emoji} {t.label}</span>
-      {!same && <h3 className="text-[15px] font-semibold leading-snug text-slate-900">{n.title}</h3>}
-      {compact ? (
-        <p className="mt-1 line-clamp-5 whitespace-pre-line text-sm text-slate-800">{n.content.replace(/\*\*/g, "")}</p>
-      ) : (
-        <div className="mt-1 text-[15px] text-slate-900"><PopDocument content={n.content} /></div>
-      )}
-      {children}
-    </li>
+    <PostItFrame
+      className={`${POSTIT[toneOf(n.tone)]} ${compact ? "" : TILT[i % TILT.length]}`}
+      pinned={n.pinned}
+      label={`${t.emoji} ${t.label}`}
+      title={n.title}
+      meta={meta}
+      actions={actions}
+      preview={
+        <>
+          {!same && <h3 className="text-[15px] font-semibold leading-snug text-slate-900">{n.title}</h3>}
+          <div className={`mt-1 max-h-40 overflow-hidden text-[15px] text-slate-900 ${compact ? "max-h-28" : ""}`}><NoteContent content={n.content} /></div>
+        </>
+      }
+      full={<NoteContent content={n.content} />}
+    />
   );
 }
 
@@ -122,13 +137,18 @@ function ObservationBoard({ clientId, rows, canDelete }: { clientId: string; row
   return (
     <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
       {rows.map((n, i) => (
-        <PostIt key={n.id} n={n} i={i}>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Link href={`/clientes/${clientId}/notas/${n.id}/editar`} className="btn-secondary btn-sm"><Pencil aria-hidden className="h-3.5 w-3.5" /> Editar</Link>
-            {canDelete && <ConfirmAction action={deleteClientNoteAction.bind(null, clientId, n.id)} label="Remover" className="btn-ghost btn-sm" confirm="Remover este post-it?" />}
-            <span className="ml-auto text-xs text-slate-700/70">{n.author?.name ? `${n.author.name} · ` : ""}{fmtDate(n.updatedAt)}</span>
-          </div>
-        </PostIt>
+        <PostIt
+          key={n.id}
+          n={n}
+          i={i}
+          meta={`${n.author?.name ? `${n.author.name} · ` : ""}${fmtDate(n.updatedAt)}`}
+          actions={
+            <>
+              <Link href={`/clientes/${clientId}/notas/${n.id}/editar`} className="btn-secondary btn-sm"><Pencil aria-hidden className="h-3.5 w-3.5" /> Editar</Link>
+              {canDelete && <ConfirmAction action={deleteClientNoteAction.bind(null, clientId, n.id)} label="Remover" className="btn-ghost btn-sm" confirm="Remover este post-it?" />}
+            </>
+          }
+        />
       ))}
     </ul>
   );
