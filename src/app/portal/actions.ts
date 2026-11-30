@@ -8,6 +8,7 @@ import { clearPortalCookie, getPortalSession, PORTAL_COOKIE, portalBaseUrl, port
 import { sendResetEmail } from "@/server/portal-mail";
 import { revalidatePath } from "next/cache";
 import { informDocuments, saveAnswerDraft, submitAnswers } from "@/server/services/portal-answers";
+import { declareCommitmentDone } from "@/server/services/minutes";
 import { acceptInvite, endSession, portalLogin, requestPasswordReset, resetPassword } from "@/server/services/portal-auth";
 import { cookies } from "next/headers";
 
@@ -108,5 +109,13 @@ export async function informDocumentsAction(clientId: string, requestIds: string
     const r = await informDocuments(s, clientId, requestIds);
     revalidatePath("/portal", "layout");
     return r.informed === 1 ? "Aviso registrado. A Rosan vai conferir o documento." : `Aviso registrado para ${r.informed} documentos. A Rosan vai conferir.`;
+  });
+}
+
+export async function declareCommitmentAction(clientId: string, taskId: string) {
+  return reply(async (s) => {
+    await declareCommitmentDone(s, clientId, taskId);
+    revalidatePath("/portal", "layout");
+    return "Pronto. A Rosan vai conferir e atualizar a situação.";
   });
 }

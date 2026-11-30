@@ -12,36 +12,36 @@ datasource db {
 // ---------------------------------------------------------------------------
 
 model Organization {
-  marketingIdeas  MarketingIdea[]
-  marketingBrand  MarketingBrand?
-  marketingPhotos MarketingPhoto[]
-  procedureImages ProcedureImage[]
-  runningTimers   RunningTimer[]
-  pricingSheet    PricingSheet?
-  contracts       Contract[]
-  closings        ClientClosing[]
-  clientReceipts  ClientReceipt[]
-  invoiceLinks    ClientInvoiceLink[]
+  marketingIdeas    MarketingIdea[]
+  marketingBrand    MarketingBrand?
+  marketingPhotos   MarketingPhoto[]
+  procedureImages   ProcedureImage[]
+  runningTimers     RunningTimer[]
+  pricingSheet      PricingSheet?
+  contracts         Contract[]
+  closings          ClientClosing[]
+  clientReceipts    ClientReceipt[]
+  invoiceLinks      ClientInvoiceLink[]
   standardQuestions StandardQuestion[]
-  id              String           @id @default(cuid())
-  name            String
-  timezone        String           @default("America/Sao_Paulo")
+  id                String              @id @default(cuid())
+  name              String
+  timezone          String              @default("America/Sao_Paulo")
   /// Custo médio da hora de trabalho (R$), usado na rentabilidade por cliente.
-  hourCost        Decimal?         @db.Decimal(10, 2)
+  hourCost          Decimal?            @db.Decimal(10, 2)
   /// Meta de receita recorrente mensal (R$) e data-alvo.
-  revenueGoal     Decimal?         @db.Decimal(12, 2)
-  revenueGoalDate DateTime?        @db.Date
+  revenueGoal       Decimal?            @db.Decimal(12, 2)
+  revenueGoalDate   DateTime?           @db.Date
   /// Horas mensais disponíveis da equipe (capacidade).
-  capacityHours   Int?
+  capacityHours     Int?
   /// Dados da empresa usados em propostas e contratos.
-  legalName       String?
-  cnpj            String?
-  email           String?
-  phone           String?
-  website         String?
-  city            String?
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
+  legalName         String?
+  cnpj              String?
+  email             String?
+  phone             String?
+  website           String?
+  city              String?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
 
   memberships   Membership[]
   leads         Lead[]
@@ -147,6 +147,8 @@ enum ClientStatus {
 }
 
 model Client {
+  meetings              ClientMeeting[]
+  minutes               ClientMinute[]
   vaultItems            ClientVaultItem[]
   bankAccounts          ClientBankAccount[]
   procedures            Procedure[]
@@ -418,41 +420,52 @@ enum TaskOrigin {
 }
 
 model Task {
-  runningTimers    RunningTimer[]
-  id               String         @id @default(cuid())
-  organizationId   String
-  clientId         String?
-  title            String
-  description      String?
-  category         TaskCategory
-  status           TaskStatus     @default(A_FAZER)
-  priority         Priority       @default(NORMAL)
-  competence       String? // AAAA-MM
-  startAt          DateTime?
-  dueAt            DateTime
-  estimatedMinutes Int?
-  requiresEvidence Boolean        @default(false)
-  origin           TaskOrigin     @default(MANUAL)
-  recurrenceId     String?
-  projectId        String?
+  runningTimers     RunningTimer[]
+  id                String         @id @default(cuid())
+  organizationId    String
+  clientId          String?
+  title             String
+  description       String?
+  category          TaskCategory
+  status            TaskStatus     @default(A_FAZER)
+  priority          Priority       @default(NORMAL)
+  competence        String? // AAAA-MM
+  startAt           DateTime?
+  dueAt             DateTime
+  estimatedMinutes  Int?
+  requiresEvidence  Boolean        @default(false)
+  origin            TaskOrigin     @default(MANUAL)
+  recurrenceId      String?
+  projectId         String?
   /// Esteira que originou a tarefa: "slug:etapa:tarefa" (ex.: "onboarding:0:2").
-  journeyKey       String?
+  journeyKey        String?
   /// Data nominal da ocorrência (antes de ajuste de dia útil). Chave de idempotência.
-  occurrenceKey    String?
-  assigneeId       String?
-  reviewerId       String?
-  createdById      String?
-  executedById     String?
-  executedAt       DateTime?
-  reviewedById     String?
-  reviewedAt       DateTime?
-  completedById    String?
-  completedAt      DateTime?
-  returnCount      Int            @default(0)
-  lastReturnReason String?
-  archivedAt       DateTime?
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  occurrenceKey     String?
+  assigneeId        String?
+  reviewerId        String?
+  createdById       String?
+  executedById      String?
+  executedAt        DateTime?
+  reviewedById      String?
+  reviewedAt        DateTime?
+  completedById     String?
+  completedAt       DateTime?
+  returnCount       Int            @default(0)
+  lastReturnReason  String?
+  archivedAt        DateTime?
+  /// Origem em reunião: ata e acordo. A tarefa continua sendo uma tarefa comum da Central.
+  minuteId          String?
+  agreementId       String?
+  /// Tarefa que o cliente precisa cumprir (só aparece no portal depois de publicada).
+  forClient         Boolean        @default(false)
+  portalPublishedAt DateTime?
+  /// Declaração do cliente de que cumpriu. Não conclui: a Rosan confere.
+  clientDeclaredAt  DateTime?
+  clientDeclaredBy  String?
+  /// Evita tarefas duplicadas ao clicar duas vezes em "Criar tarefa".
+  linkKey           String?        @unique
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
 
   organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   client         Client?         @relation(fields: [clientId], references: [id], onDelete: Cascade)
@@ -1535,6 +1548,114 @@ model JourneyStageStart {
 }
 
 /// Lembretes rápidos do cliente: algo a pedir ao cliente ou a fazer depois. Podem ser marcados ou virar tarefa.
+/// Reunião com o cliente, cadastrada uma vez na Central e exibida no portal.
+model ClientMeeting {
+  id             String   @id @default(cuid())
+  organizationId String
+  clientId       String
+  title          String
+  date           DateTime @db.Date
+  startTime      String
+  endTime        String?
+  /// ONLINE | PRESENCIAL
+  format         String   @default("ONLINE")
+  link           String?
+  location       String?
+  description    String?
+  /// AGENDADA | REALIZADA | CANCELADA | REAGENDADA
+  status         String   @default("AGENDADA")
+  /// IMPLANTACAO | ACOMPANHAMENTO | ALINHAMENTO | RESULTADOS | OUTRA
+  meetingType    String   @default("OUTRA")
+  createdById    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  client Client               @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  events ClientMeetingEvent[]
+  minute ClientMinute?
+
+  @@index([clientId, date])
+  @@index([organizationId, date])
+}
+
+model ClientMeetingEvent {
+  id             String   @id @default(cuid())
+  organizationId String
+  meetingId      String
+  kind           String
+  authorName     String?
+  summary        String
+  createdAt      DateTime @default(now())
+
+  meeting ClientMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId, createdAt])
+}
+
+/// Ata da reunião. O registro interno NUNCA é lido pelo portal.
+model ClientMinute {
+  id             String   @id @default(cuid())
+  organizationId String
+  clientId       String
+  meetingId      String?  @unique
+  title          String
+  date           DateTime @db.Date
+  startTime      String?
+  meetingType    String   @default("OUTRA")
+  participants   String?
+  internalNotes  String   @default("")
+  recordedById   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  client     Client              @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  meeting    ClientMeeting?      @relation(fields: [meetingId], references: [id], onDelete: SetNull)
+  agreements ClientAgreement[]
+  events     ClientMinuteEvent[]
+
+  @@index([clientId, date])
+}
+
+model ClientMinuteEvent {
+  id             String   @id @default(cuid())
+  organizationId String
+  minuteId       String
+  kind           String
+  authorName     String?
+  summary        String
+  /// Versão anterior do registro interno (histórico de alterações). Só a equipe lê.
+  detail         String?
+  createdAt      DateTime @default(now())
+
+  minute ClientMinute @relation(fields: [minuteId], references: [id], onDelete: Cascade)
+
+  @@index([minuteId, createdAt])
+}
+
+/// Acordo da reunião. Só aparece no portal quando sharedAt está preenchido (publicação deliberada).
+model ClientAgreement {
+  id             String    @id @default(cuid())
+  organizationId String
+  clientId       String
+  minuteId       String
+  position       Int       @default(0)
+  description    String
+  /// Contexto interno: nunca vai ao portal.
+  context        String?
+  agreedOn       DateTime  @db.Date
+  /// Marcado para compartilhar: ainda não aparece no portal até a equipe publicar.
+  shareMarked    Boolean   @default(false)
+  sharedAt       DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  minute ClientMinute @relation(fields: [minuteId], references: [id], onDelete: Cascade)
+
+  @@index([minuteId, position])
+  @@index([clientId])
+}
+
+/// Lembretes rápidos do cliente: algo a pedir ao cliente ou a fazer depois. Podem ser marcados ou virar tarefa.
 model ClientReminder {
   id             String    @id @default(cuid())
   organizationId String
@@ -2020,8 +2141,8 @@ model ClientRequest {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  client Client               @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  events ClientRequestEvent[]
+  client    Client                  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  events    ClientRequestEvent[]
   questions ClientRequestQuestion[]
 
   @@unique([organizationId, code])
@@ -2114,7 +2235,7 @@ model ClientReturn {
   seenAt         DateTime?
   createdAt      DateTime  @default(now())
 
-  client Client           @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  client Client             @relation(fields: [clientId], references: [id], onDelete: Cascade)
   items  ClientReturnItem[]
 
   @@index([clientId, createdAt])
