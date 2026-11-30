@@ -4,12 +4,13 @@ import { recordAudit } from "./audit";
 
 /**
  * Cópia dos dados da empresa em JSON. Nunca inclui senhas de login, segredos de duas etapas
- * nem as senhas do cofre (só o cadastro dos itens, sem o segredo).
+ * nem as senhas do cofre (só o cadastro dos itens, sem o segredo). Os links do formulário da
+ * Consultoria Pessoal também ficam de fora; as respostas e o histórico entram.
  */
 export async function exportOrganizationData(actor: Actor) {
   assertCan(actor, "org.settings");
   const where = { organizationId: actor.organizationId };
-  const [org, users, clients, bankAccounts, tasks, procedures, notes, vault, leads, proposals, contracts, projects, pendings, templates, recurrences, timeEntries, documents, reminders, marketing, marketingBrand, receipts] = await Promise.all([
+  const [org, users, clients, bankAccounts, tasks, procedures, notes, vault, leads, proposals, contracts, projects, pendings, templates, recurrences, timeEntries, documents, reminders, marketing, marketingBrand, receipts, pfJourneys] = await Promise.all([
     prisma.organization.findUniqueOrThrow({ where: { id: actor.organizationId } }),
     prisma.membership.findMany({ where, select: { role: true, active: true, user: { select: { id: true, name: true, email: true } } } }),
     prisma.client.findMany({ where, include: { members: { select: { userId: true } } } }),
@@ -31,13 +32,26 @@ export async function exportOrganizationData(actor: Actor) {
     prisma.marketingIdea.findMany({ where }),
     prisma.marketingBrand.findMany({ where }),
     prisma.clientReceipt.findMany({ where }),
+    // O link do formulário (token) é uma chave de acesso: fica de fora, como as senhas.
+    prisma.pfJourney.findMany({
+      where,
+      include: {
+        stages: true,
+        meetings: true,
+        profile: true,
+        actions: true,
+        history: true,
+        documents: { include: { revisions: true } },
+        intakeForms: { omit: { token: true }, include: { edits: true } },
+      },
+    }),
   ]);
   await prisma.$transaction((tx) =>
     recordAudit(tx, { organizationId: actor.organizationId, actorId: actor.userId, entityType: "Organization", entityId: actor.organizationId, action: "backup.exported", summary: "Cópia dos dados exportada" }),
   );
   return {
     geradoEm: new Date().toISOString(),
-    aviso: "Não inclui senhas de login, segredos de duas etapas nem as senhas do cofre.",
+    aviso: "Não inclui senhas de login, segredos de duas etapas, senhas do cofre nem os links do formulário da consultoria.",
     empresa: org,
     usuarios: users,
     clientes: clients,
@@ -59,5 +73,6 @@ export async function exportOrganizationData(actor: Actor) {
     conteudosDeMarketing: marketing,
     identidadeVisual: marketingBrand,
     recebimentosDosClientes: receipts,
+    consultoriaPessoal: pfJourneys,
   };
 }
