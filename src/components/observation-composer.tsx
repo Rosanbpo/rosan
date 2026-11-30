@@ -16,7 +16,7 @@ export function ObservationComposer({ clientId }: { clientId: string }) {
         required
         rows={9}
         className="w-full resize-y rounded-lg border border-slate-200 bg-[#fffdf3] p-4 text-[15px] leading-relaxed text-slate-900 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20"
-        placeholder={"Escreva livremente: combinados, preferências, cuidados, o que nunca fazer…\\nA primeira linha vira o título do post-it. Use **negrito** e “- ” para listas."}
+        placeholder={"Escreva livremente: combinados, preferências, cuidados, o que nunca fazer…\nA primeira linha vira o título do post-it. Use **negrito** e “- ” para listas."}
       />
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <fieldset className="flex flex-wrap items-center gap-2">
