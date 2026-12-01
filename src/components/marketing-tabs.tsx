@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { CalendarDays, Layers, Palette, Smartphone, Target } from "lucide-react";
+import { CalendarDays, Layers, LayoutDashboard, Palette, Smartphone, Target } from "lucide-react";
 import { cx } from "@/lib/ui";
 
 const TABS = [
-  { href: "/marketing", label: "Conteúdos", key: "conteudos", Icon: Layers },
+  { href: "/marketing", label: "Visão geral", key: "visao", Icon: LayoutDashboard },
+  { href: "/marketing/ideias", label: "Ideias e conteúdos", key: "ideias", Icon: Layers },
   { href: "/marketing/calendario", label: "Calendário", key: "calendario", Icon: CalendarDays },
   { href: "/marketing/stories", label: "Stories", key: "stories", Icon: Smartphone },
   { href: "/marketing/plano", label: "Plano do Instagram", key: "plano", Icon: Target },

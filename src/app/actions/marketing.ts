@@ -45,7 +45,7 @@ export async function deleteIdeaAction(id: string): Promise<ActionState> {
   const res = await runAction(async (actor) => {
     await marketing.deleteIdea(actor, id);
   }, REVALIDATE);
-  if (res?.ok) redirect("/marketing");
+  if (res?.ok) redirect("/marketing/ideias");
   return res;
 }
 

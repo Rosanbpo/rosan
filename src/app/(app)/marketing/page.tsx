@@ -1,128 +1,120 @@
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
-import { ActionForm, Field, SubmitButton } from "@/components/ui/action-form";
-import { MarketingTabs } from "@/components/marketing-tabs";
+import { Film, LayoutGrid } from "lucide-react";
 import { MarketingHero } from "@/components/marketing-hero";
-import { createIdeaAction, importLibraryAction } from "@/app/actions/marketing";
-import { parseSlides, PILLARS, PILLAR_LABEL, POST_STATUSES, POST_STATUS_LABEL, type Pillar } from "@/domain/marketing";
+import { MarketingTabs } from "@/components/marketing-tabs";
+import { summarize, type OverviewItem } from "@/domain/marketing-overview";
+import { POST_STATUS_LABEL, type PostStatus } from "@/domain/marketing";
 import { cx } from "@/lib/ui";
 import { requireActor } from "@/server/context";
-import { listIdeas } from "@/server/services/marketing";
+import { listIdeas, listCalendar } from "@/server/services/marketing";
 
-export const metadata = { title: "Marketing" };
+export const metadata = { title: "Visão geral · Marketing" };
 
-const PILLAR_TONE: Record<Pillar, string> = {
-  EDUCATIVO: "bg-sky-50 text-sky-800",
-  MITOS: "bg-amber-50 text-amber-800",
-  BASTIDORES: "bg-violet-50 text-violet-800",
-  AUTORIDADE: "bg-emerald-50 text-emerald-800",
-};
+const WD = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
-export default async function MarketingPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function MarketingOverviewPage() {
   const actor = await requireActor();
-  const sp = await searchParams;
-  const pillar = typeof sp.pilar === "string" && (PILLARS as readonly string[]).includes(sp.pilar) ? (sp.pilar as Pillar) : null;
-  const all = await listIdeas(actor);
-  const ideas = pillar ? all.filter((i) => i.pillar === pillar) : all;
-
+  const [ideas, calendar] = await Promise.all([listIdeas(actor), listCalendar(actor)]);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const dated = new Map(calendar.map((c) => [c.id, c]));
+  const items: OverviewItem[] = ideas.map((i) => {
+    const c = dated.get(i.id);
+    return { id: i.id, title: i.title, status: i.status, format: c?.format ?? "CARROSSEL", approved: c?.approved ?? false, scheduled: c?.scheduled ?? false, publishTime: c?.publishTime ?? "12:00", date: i.publishOn ? (i.publishOn as Date).toISOString().slice(0, 10) : null };
+  });
+  const s = summarize(items, today);
+  const tiles: Array<[number, string, boolean?]> = [
+    [s.planned, "previstas na semana"],
+    [s.inProduction, "em produção"],
+    [s.awaitingApproval, "aguardando aprovação"],
+    [s.ready, "prontas para agendar"],
+    [s.scheduled, "agendadas"],
+    [s.published, "publicadas"],
+    [s.late.length, "atrasadas", true],
+  ];
   return (
     <>
       <MarketingHero actor={actor} />
+      <MarketingTabs active="visao" />
 
-      <MarketingTabs active="conteudos" />
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-700">Guarde ideias, produza carrosséis com a sua identidade e baixe os slides prontos para postar.</p>
-        <ActionForm action={importLibraryAction} inlineFeedback>
-          <SubmitButton className="btn-secondary" pendingText="Importando…">
-            <Sparkles aria-hidden className="h-4 w-4" /> Importar posts prontos
-          </SubmitButton>
-        </ActionForm>
-      </div>
-
-      <ActionForm action={createIdeaAction} className="card mb-5 p-4" resetOnSuccess>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-[260px] flex-1">
-            <Field label="Nova ideia de conteúdo" name="title">
-              <input name="title" className="input" required minLength={3} maxLength={160} placeholder="Ex.: Como organizar as contas a pagar da semana" />
-            </Field>
-          </div>
-          <div className="w-48">
-            <Field label="Linha de conteúdo" name="pillar">
-              <select name="pillar" className="input" defaultValue="EDUCATIVO">
-                {PILLARS.map((p) => (
-                  <option key={p} value={p}>
-                    {PILLAR_LABEL[p]}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </div>
-          <div className="min-w-[200px] flex-1">
-            <Field label="Anotação (opcional)" name="notes">
-              <input name="notes" className="input" maxLength={2000} placeholder="Ângulo, referência, o que não esquecer" />
-            </Field>
-          </div>
-          <SubmitButton pendingText="Criando…">Adicionar ideia</SubmitButton>
-        </div>
-      </ActionForm>
-
-      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filtrar por linha de conteúdo">
-        {[null, ...PILLARS].map((p) => (
-          <Link
-            key={p ?? "todas"}
-            href={p ? `/marketing?pilar=${p}` : "/marketing"}
-            aria-current={pillar === p ? "true" : undefined}
-            className={cx("rounded-full border px-3.5 py-1.5 text-[13px] font-medium", pillar === p ? "border-brand-900 bg-brand-900 text-white" : "border-[#d3dae5] bg-white text-slate-700 hover:border-brand-700")}
-          >
-            {p ? PILLAR_LABEL[p] : "Todas"}
-          </Link>
+      <ul className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+        {tiles.map(([n, l, warn]) => (
+          <li key={l} className={cx("card p-4", warn && n > 0 && "border-amber-300 bg-amber-50/60")}>
+            <p className={cx("text-3xl font-semibold tracking-tight", warn && n > 0 ? "text-amber-800" : "text-brand-900")}>{n}</p>
+            <p className="mt-1 text-xs text-slate-600">{l}</p>
+          </li>
         ))}
-      </div>
+      </ul>
 
-      {all.length === 0 ? (
-        <div className="card p-8 text-center text-sm text-slate-600">
-          Nenhum conteúdo ainda. Adicione uma ideia acima ou use <strong>Importar posts prontos</strong> para começar com 8 carrosséis e 10 ideias.
+      <div className="grid gap-5 xl:grid-cols-3">
+        <section className="card p-5 xl:col-span-2" aria-label="Semana">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-brand-900">Esta semana</h2>
+            <Link href="/marketing/calendario" className="text-xs text-brand-700 hover:underline">Abrir calendário</Link>
+          </div>
+          <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+            {s.weekDays.map((d, n) => {
+              const list = s.week.filter((i) => i.date === d);
+              return (
+                <li key={d} className={cx("rounded-xl border p-2 text-xs", d === today ? "border-brand-900 bg-brand-900/5" : "border-slate-200")}>
+                  <p className="mb-1.5 font-medium text-slate-700">{WD[n]} {dm(d)}</p>
+                  {list.length === 0 ? (
+                    <p className="rounded-lg border border-dashed border-slate-300 px-1.5 py-2 text-center text-slate-400">livre</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {list.map((i) => {
+                        const Icon = i.format === "REEL" ? Film : LayoutGrid;
+                        return (
+                          <li key={i.id}>
+                            <Link href={`/marketing/${i.id}`} className="block rounded-lg bg-slate-50 p-1.5 hover:bg-slate-100">
+                              <span className="flex items-center gap-1 font-medium text-slate-800"><Icon aria-hidden className="h-3 w-3 shrink-0" /> {i.publishTime}</span>
+                              <span className="line-clamp-2 text-slate-600">{i.title}</span>
+                              <span className="mt-0.5 block text-[11px] text-slate-500">{i.status === "PUBLICADO" ? "Publicado" : i.scheduled ? "Agendado" : POST_STATUS_LABEL[i.status as PostStatus]}</span>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        <div className="space-y-5">
+          <section className="card p-5" aria-label="Atrasadas">
+            <h2 className="mb-2 text-sm font-semibold text-brand-900">Conteúdos atrasados</h2>
+            {s.late.length === 0 ? (
+              <p className="text-sm text-slate-600">Nada atrasado. O calendário está em dia.</p>
+            ) : (
+              <ul className="space-y-2 text-sm">
+                {s.late.slice(0, 5).map((i) => (
+                  <li key={i.id}>
+                    <Link href={`/marketing/${i.id}`} className="font-medium text-amber-900 hover:underline">{i.title}</Link>
+                    <span className="block text-xs text-slate-500">previsto para {dm(i.date!)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="card p-5" aria-label="Banco de ideias">
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-brand-900">Banco de ideias</h2>
+              <Link href="/marketing/ideias" className="text-xs text-brand-700 hover:underline">Ver tudo</Link>
+            </div>
+            {s.ideasBank.length === 0 ? (
+              <p className="text-sm text-slate-600">Nenhuma ideia guardada sem data. Peça uma nova rodada de pautas na conversa de planejamento.</p>
+            ) : (
+              <ul className="space-y-1.5 text-sm">
+                {s.ideasBank.slice(0, 5).map((i) => (
+                  <li key={i.id}><Link href={`/marketing/${i.id}`} className="text-slate-800 hover:underline">{i.title}</Link></li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {POST_STATUSES.map((st) => {
-            const col = ideas.filter((i) => i.status === st);
-            return (
-              <section key={st} aria-label={POST_STATUS_LABEL[st]} className="rounded-2xl bg-white/70 p-3 ring-1 ring-[#d3dae5]">
-                <h2 className="mb-3 flex items-center justify-between px-1 text-sm font-semibold text-brand-900">
-                  <span className="flex items-center gap-2">
-                    <span aria-hidden className={cx("h-2.5 w-2.5 rounded-full", { IDEIA: "bg-slate-400", PRODUCAO: "bg-amber-400", PRONTO: "bg-emerald-500", PUBLICADO: "bg-brand-900" }[st])} />
-                    {POST_STATUS_LABEL[st]}
-                  </span>
-                  <span className="rounded-full bg-slate-100 px-2 text-xs font-semibold text-slate-600">{col.length}</span>
-                </h2>
-                <ul className="space-y-2.5">
-                  {col.map((i) => {
-                    const n = parseSlides(i.slidesText).length;
-                    return (
-                      <li key={i.id}>
-                        <Link href={`/marketing/${i.id}`} className="card block overflow-hidden transition-colors hover:border-brand-700">
-                          {n > 0 && (st === "PRONTO" || st === "PUBLICADO") && (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={`/marketing/${i.id}/slide/1?v=${i.updatedAt.getTime()}`} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover" />
-                          )}
-                          <div className="p-3">
-                            <p className="text-sm font-medium text-slate-900">{i.title}</p>
-                            <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                              <span className={cx("rounded-full px-2 py-0.5 font-medium", PILLAR_TONE[i.pillar as Pillar])}>{PILLAR_LABEL[i.pillar as Pillar]}</span>
-                              {n > 0 && <span className="text-slate-500">{n} slides</span>}
-                            </p>
-                          </div>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            );
-          })}
-        </div>
-      )}
+      </div>
     </>
   );
 }
