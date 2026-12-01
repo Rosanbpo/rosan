@@ -12,7 +12,9 @@ describe("relatório do mês", () => {
   it("conta entregas, pontualidade e pendências", async () => {
     const s = await setupOrg();
     const c = await createClient(s.admin, { legalName: "Cliente Ltda", tradeName: "Cliente", status: "ATIVO", services: [], memberIds: [], responsibleOperatorId: s.op.userId });
-    const now = new Date();
+    // Data-base fixa no meio do mês corrente: o teste não pode depender do dia em que roda (dia 1º não há "vencida" dentro do mês).
+    const today = new Date();
+    const now = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 15, 15, 0, 0));
     const hour = 3600 * 1000;
     const mk = (title: string, data: Record<string, unknown>) =>
       prisma.task.create({ data: { organizationId: s.admin.organizationId, clientId: c.id, title, category: "OUTRAS", priority: "NORMAL", createdById: s.admin.userId, assigneeId: s.op.userId, dueAt: new Date(now.getTime() + hour), ...data } as never });

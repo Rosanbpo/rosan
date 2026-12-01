@@ -27,7 +27,7 @@ export default async function IdeaPage({ params }: { params: Promise<{ id: strin
     <>
       <PageHeader
         title={idea.title}
-        breadcrumb={{ href: "/marketing", label: "Marketing" }}
+        breadcrumb={{ href: "/marketing/ideias", label: "Ideias e conteúdos" }}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <CopyCaption text={copy} />
