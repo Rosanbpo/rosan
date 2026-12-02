@@ -188,6 +188,18 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               </ul>
             </Card>
           )}
+          {Array.isArray(lead.diagnosticAnswers) && lead.diagnosticAnswers.length > 0 && (
+            <Card title="Respostas do diagnóstico gratuito">
+              <dl className="space-y-3 text-sm">
+                {(lead.diagnosticAnswers as { pergunta: string; resposta: string }[]).map((a, i) => (
+                  <div key={i}>
+                    <dt className="text-slate-500">{a.pergunta}</dt>
+                    <dd className="font-medium text-slate-800">{a.resposta}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Card>
+          )}
           {lead.notes && (
             <Card title="Observações">
               <p className="text-sm whitespace-pre-wrap text-slate-700">{lead.notes}</p>
