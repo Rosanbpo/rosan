@@ -675,6 +675,8 @@ model Lead {
   nextAction        String?
   lostReason        String?
   notes             String?
+  /// Respostas do Diagnóstico gratuito: [{ pergunta, resposta }]. Vem da rota /api/leads/diagnostico.
+  diagnosticAnswers Json?
   convertedClientId String?
   closedAt          DateTime?
   createdAt         DateTime  @default(now())

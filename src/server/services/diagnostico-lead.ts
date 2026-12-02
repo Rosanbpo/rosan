@@ -17,8 +17,20 @@ export const diagnosticoSchema = z.object({
   pontosAtencao: z.array(z.string().trim().min(1).max(300)).max(3).default([]),
   data: text(40),
   horario: text(20),
+  /** Respostas do diagnóstico: lista de { pergunta, resposta } ou objeto { pergunta: resposta }. */
+  respostas: z
+    .union([
+      z.array(z.object({ pergunta: text(500), resposta: z.union([z.string(), z.number(), z.boolean()]).transform((v) => String(v).slice(0, 1000)) })).max(100),
+      z.record(z.string().max(500), z.union([z.string(), z.number(), z.boolean()]).transform((v) => String(v).slice(0, 1000))),
+    ])
+    .optional(),
 });
 export type DiagnosticoPayload = z.infer<typeof diagnosticoSchema>;
+
+export function normalizeAnswers(r: DiagnosticoPayload["respostas"]): { pergunta: string; resposta: string }[] {
+  if (!r) return [];
+  return Array.isArray(r) ? r : Object.entries(r).map(([pergunta, resposta]) => ({ pergunta, resposta }));
+}
 
 export const digits = (v: string | null | undefined) => (v ?? "").replace(/\D/g, "");
 
@@ -60,6 +72,7 @@ export async function saveDiagnosticoLead(p: DiagnosticoPayload): Promise<{ lead
   const email = p.email?.toLowerCase() || null;
   const notes = buildNotes(p);
   const nextActionAt = todayDate();
+  const answers = normalizeAnswers(p.respostas);
 
   const previous = await prisma.lead.findMany({
     where: { organizationId, source: SOURCE },
@@ -77,6 +90,7 @@ export async function saveDiagnosticoLead(p: DiagnosticoPayload): Promise<{ lead
         ...(email ? { contactEmail: email } : {}),
         nextAction: NEXT_ACTION,
         nextActionAt,
+        ...(answers.length ? { diagnosticAnswers: answers } : {}),
         notes: found.notes ? `${found.notes}\n${notes}` : notes,
       },
     });
@@ -97,6 +111,7 @@ export async function saveDiagnosticoLead(p: DiagnosticoPayload): Promise<{ lead
       nextAction: NEXT_ACTION,
       nextActionAt,
       notes,
+      ...(answers.length ? { diagnosticAnswers: answers } : {}),
     },
     select: { id: true },
   });

@@ -19,3 +19,13 @@ describe("diagnóstico → lead", () => {
     expect(todayDate(new Date("2026-12-03T01:00:00Z"), "America/Sao_Paulo").toISOString()).toBe("2026-12-02T00:00:00.000Z");
   });
 });
+
+describe("respostas do diagnóstico", () => {
+  it("aceita lista ou objeto e normaliza", async () => {
+    const { normalizeAnswers } = await import("@/server/services/diagnostico-lead");
+    const a = diagnosticoSchema.parse({ ...base, respostas: [{ pergunta: "Separa as contas?", resposta: "Não" }] });
+    const b = diagnosticoSchema.parse({ ...base, respostas: { "Separa as contas?": "Não", "Tem fluxo de caixa?": 2 } });
+    expect(normalizeAnswers(a.respostas)).toEqual([{ pergunta: "Separa as contas?", resposta: "Não" }]);
+    expect(normalizeAnswers(b.respostas)).toEqual([{ pergunta: "Separa as contas?", resposta: "Não" }, { pergunta: "Tem fluxo de caixa?", resposta: "2" }]);
+  });
+});
