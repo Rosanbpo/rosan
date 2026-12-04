@@ -20,14 +20,14 @@ export const POST_STATUS_LABEL: Record<PostStatus, string> = {
 
 /** Identidade visual dos posts (cores tiradas da logo da Rosan). */
 export const BRAND = {
-  navy: "#0C1633",
+  navy: "#0B1632",
   navySoft: "#16244A",
   gold: "#F0D5AA",
   goldDeep: "#B8935A",
   brown: "#8E744F",
   white: "#FFFFFF",
   cream: "#FBF8F3",
-  ink: "#0C1633",
+  ink: "#0B1632",
   muted: "#4B5675",
 } as const;
 
@@ -79,7 +79,7 @@ export const BRAND_STYLE_INFO: Record<BrandStyle, { label: string; note: string 
 };
 
 export const DEFAULT_BRAND = {
-  navy: "#0C1633",
+  navy: "#0B1632",
   gold: "#C5A364",
   cream: "#FBF8F3",
   brown: "#684331",

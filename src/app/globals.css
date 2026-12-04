@@ -9,7 +9,7 @@
   --color-brand-500: #ae926d;
   --color-brand-600: #475673;
   --color-brand-700: #684331;
-  --color-brand-900: #0f1e3a;
+  --color-brand-900: #0b1632;
   --color-gold: #c5a364;
   --color-paper: #f4eee2;
   --color-hair: #e3d6bd;
@@ -144,7 +144,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: #0c1633;
+  background: #0b1632;
   color: #f3e7cc;
 }
 .doc-frame {
@@ -168,7 +168,7 @@
   font-family: Georgia, "Times New Roman", serif;
   font-size: 21pt;
   line-height: 1.15;
-  color: #0c1633;
+  color: #0b1632;
 }
 .doc-rule {
   height: 0.3mm;
@@ -200,7 +200,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  background: #0c1633;
+  background: #0b1632;
   font-family: Georgia, serif;
   font-size: 11pt;
   color: #e6d1a5;
