@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, Layers, LayoutDashboard, Palette, Smartphone, Target } from "lucide-react";
+import { BookOpen, CalendarDays, Layers, LayoutDashboard, Palette, Smartphone, Target } from "lucide-react";
 import { cx } from "@/lib/ui";
 
 const TABS = [
@@ -9,6 +9,7 @@ const TABS = [
   { href: "/marketing/stories", label: "Stories", key: "stories", Icon: Smartphone },
   { href: "/marketing/plano", label: "Plano do Instagram", key: "plano", Icon: Target },
   { href: "/marketing/identidade", label: "Identidade visual", key: "identidade", Icon: Palette },
+  { href: "/marketing/manual", label: "Manual da marca", key: "manual", Icon: BookOpen },
 ] as const;
 
 export function MarketingTabs({ active }: { active: (typeof TABS)[number]["key"] }) {
