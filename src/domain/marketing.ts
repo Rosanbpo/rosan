@@ -26,7 +26,7 @@ export const BRAND = {
   goldDeep: "#B8935A",
   brown: "#8E744F",
   white: "#FFFFFF",
-  cream: "#FBF8F3",
+  cream: "#F6F4EF",
   ink: "#0B1632",
   muted: "#4B5675",
 } as const;
@@ -80,14 +80,14 @@ export const BRAND_STYLE_INFO: Record<BrandStyle, { label: string; note: string 
 
 export const DEFAULT_BRAND = {
   navy: "#0B1632",
-  gold: "#C5A364",
-  cream: "#FBF8F3",
-  brown: "#684331",
+  gold: "#D2B37D",
+  cream: "#F6F4EF",
+  brown: "#6E4E40",
   slate: "#475673",
   bronze: "#AE926D",
   sand: "#CCB69F",
-  titleFont: "inter" as FontKey,
-  bodyFont: "inter" as FontKey,
+  titleFont: "montserrat" as FontKey,
+  bodyFont: "montserrat" as FontKey,
   style: "MINIMALISTA" as BrandStyle,
   guidelines: "",
 };

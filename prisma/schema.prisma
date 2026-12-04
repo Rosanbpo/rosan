@@ -1725,16 +1725,16 @@ model MarketingBrand {
   id             String   @id @default(cuid())
   organizationId String   @unique
   navy           String   @default("#0B1632")
-  gold           String   @default("#C5A364")
-  cream          String   @default("#FBF8F3")
-  brown          String   @default("#684331")
+  gold           String   @default("#D2B37D")
+  cream          String   @default("#F6F4EF")
+  brown          String   @default("#6E4E40")
   /// Azul-acinzentado, bronze e areia (cores de apoio da identidade).
   slate          String   @default("#475673")
   bronze         String   @default("#AE926D")
   sand           String   @default("#CCB69F")
   /// Chave da fonte dos títulos e do texto (ver domain/marketing.ts).
-  titleFont      String   @default("inter")
-  bodyFont       String   @default("inter")
+  titleFont      String   @default("montserrat")
+  bodyFont       String   @default("montserrat")
   /// MINIMALISTA | CLASSICO | MODERNO
   style          String   @default("MINIMALISTA")
   /// Anotações livres sobre o tom e as regras da marca.
