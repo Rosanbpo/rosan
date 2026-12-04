@@ -1,6 +1,6 @@
 import { buildMindMap, layoutMindMap, MIND_NODE_W, parsePop } from "@/domain/pop-markup";
 
-const FILL = ["#0c1633", "#1e3a8a", "#8a6a2f", "#64748b"];
+const FILL = ["#0b1632", "#1e3a8a", "#8a6a2f", "#64748b"];
 
 /** Mapa mental do POP: título no centro-esquerda, seções e itens à direita. */
 export function PopMindMap({ title, content }: { title: string; content: string }) {

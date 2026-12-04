@@ -62,7 +62,7 @@ export function ProposalDocument({ proposal: p, issuer }: { proposal: ProposalDo
   return (
     <section className="doc-sheet doc-one" aria-label="Proposta comercial">
       {/* Faixa de topo */}
-      <header className="flex h-[40mm] items-center justify-between bg-[#0c1633] px-[14mm] text-[#f3e7cc]">
+      <header className="flex h-[40mm] items-center justify-between bg-[#0b1632] px-[14mm] text-[#f3e7cc]">
         <Image src="/logo.png" alt={issuer.name} width={620} height={530} priority unoptimized className="h-auto w-[38mm]" />
         <div className="text-right">
           <p className="text-[7.5pt] tracking-[0.3em] text-[#b08d57] uppercase">Proposta comercial · nº {p.number}</p>
@@ -80,9 +80,9 @@ export function ProposalDocument({ proposal: p, issuer }: { proposal: ProposalDo
         <div className="grid grid-cols-[1fr_64mm] gap-[6mm]">
           <div>
             <p className="doc-eyebrow">Nossa proposta</p>
-            <p className="doc-serif mt-[1.5mm] border-l-[1mm] border-[#b08d57] pl-[4mm] text-[10.5pt] leading-snug text-[#0c1633]">{intro}</p>
+            <p className="doc-serif mt-[1.5mm] border-l-[1mm] border-[#b08d57] pl-[4mm] text-[10.5pt] leading-snug text-[#0b1632]">{intro}</p>
           </div>
-          <div className="rounded-[1.5mm] bg-[#0c1633] px-[5mm] py-[4.5mm] text-[#f3e7cc]">
+          <div className="rounded-[1.5mm] bg-[#0b1632] px-[5mm] py-[4.5mm] text-[#f3e7cc]">
             <p className="text-[7pt] tracking-[0.28em] text-[#b08d57] uppercase">Investimento mensal</p>
             <p className="doc-serif mt-[1mm] text-[25pt] leading-none">{fmtMoney(p.monthlyFee)}</p>
             <p className="mt-[1.8mm] text-[8pt] text-[#e6d1a5]">
@@ -96,11 +96,11 @@ export function ProposalDocument({ proposal: p, issuer }: { proposal: ProposalDo
         <ul className={`mt-[2mm] grid grid-cols-2 ${dense ? "gap-[1.6mm]" : "gap-[2.2mm]"}`}>
           {services.map((s) => (
             <li key={s.left} className={`doc-card flex items-start gap-[2.5mm] ${dense ? "!px-[3mm] !py-[1.3mm]" : "!px-[3mm] !py-[1.9mm]"}`}>
-              <span className="mt-[0.4mm] flex h-[4mm] w-[4mm] shrink-0 items-center justify-center rounded-full bg-[#0c1633] text-[#e6d1a5]">
+              <span className="mt-[0.4mm] flex h-[4mm] w-[4mm] shrink-0 items-center justify-center rounded-full bg-[#0b1632] text-[#e6d1a5]">
                 <Check aria-hidden className="h-[2.5mm] w-[2.5mm]" strokeWidth={3.2} />
               </span>
               <div>
-                <p className={`${dense ? "text-[8.3pt]" : "text-[8.8pt]"} font-semibold leading-tight text-[#0c1633]`}>{s.left}</p>
+                <p className={`${dense ? "text-[8.3pt]" : "text-[8.8pt]"} font-semibold leading-tight text-[#0b1632]`}>{s.left}</p>
                 {s.right && <p className={`${dense ? "text-[7.3pt]" : "text-[7.8pt]"} leading-tight text-[#4a5272]`}>{s.right}</p>}
               </div>
             </li>
@@ -116,7 +116,7 @@ export function ProposalDocument({ proposal: p, issuer }: { proposal: ProposalDo
                 {volumes.map((v, i) => (
                   <li key={v.left} className={`flex justify-between gap-3 px-[2.5mm] ${dense ? "py-[0.7mm] text-[7.8pt]" : "py-[1mm] text-[8.3pt]"} ${i % 2 === 0 ? "bg-[#faf4e8]" : ""}`}>
                     <span className="text-[#2b3350]">{v.left}</span>
-                    <span className="shrink-0 font-semibold text-[#0c1633]">{v.right}</span>
+                    <span className="shrink-0 font-semibold text-[#0b1632]">{v.right}</span>
                   </li>
                 ))}
               </ul>
@@ -130,7 +130,7 @@ export function ProposalDocument({ proposal: p, issuer }: { proposal: ProposalDo
             <dl className="mt-[2mm] space-y-[1.8mm]">
               {conditions.map((c) => (
                 <div key={c.label}>
-                  <dt className={`${dense ? "text-[7.8pt]" : "text-[8.3pt]"} font-semibold leading-tight text-[#0c1633]`}>{c.label}</dt>
+                  <dt className={`${dense ? "text-[7.8pt]" : "text-[8.3pt]"} font-semibold leading-tight text-[#0b1632]`}>{c.label}</dt>
                   <dd className={`${dense ? "text-[7.3pt]" : "text-[7.8pt]"} leading-tight text-[#4a5272]`}>{c.text}</dd>
                 </div>
               ))}
@@ -157,13 +157,13 @@ export function ProposalDocument({ proposal: p, issuer }: { proposal: ProposalDo
         {/* Aceite */}
         <div className="mt-[6mm] grid grid-cols-2 gap-[14mm]">
           <div>
-            <div className="h-[0.3mm] bg-[#0c1633]" />
-            <p className="mt-[1mm] text-[8.3pt] font-semibold text-[#0c1633]">De acordo — {p.companyName}</p>
+            <div className="h-[0.3mm] bg-[#0b1632]" />
+            <p className="mt-[1mm] text-[8.3pt] font-semibold text-[#0b1632]">De acordo — {p.companyName}</p>
             <p className="text-[7.3pt] text-[#7a5a30]">Nome, cargo e data</p>
           </div>
           <div>
-            <div className="h-[0.3mm] bg-[#0c1633]" />
-            <p className="mt-[1mm] text-[8.3pt] font-semibold text-[#0c1633]">{issuer.legalName ?? issuer.name}</p>
+            <div className="h-[0.3mm] bg-[#0b1632]" />
+            <p className="mt-[1mm] text-[8.3pt] font-semibold text-[#0b1632]">{issuer.legalName ?? issuer.name}</p>
             <p className="text-[7.3pt] text-[#7a5a30]">
               {[issuer.cnpj && `CNPJ ${cnpjMask(issuer.cnpj)}`, issuer.city].filter(Boolean).join(" · ") || "Contratada"}
             </p>

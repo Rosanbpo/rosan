@@ -1724,7 +1724,7 @@ model MarketingIdea {
 model MarketingBrand {
   id             String   @id @default(cuid())
   organizationId String   @unique
-  navy           String   @default("#0C1633")
+  navy           String   @default("#0B1632")
   gold           String   @default("#C5A364")
   cream          String   @default("#FBF8F3")
   brown          String   @default("#684331")
