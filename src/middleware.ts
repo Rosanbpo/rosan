@@ -36,5 +36,5 @@ export default function middleware(req: NextRequest, evt: NextFetchEvent) {
 
 export const config = {
   // Rotas de API de autenticação e cron têm proteção própria.
-  matcher: ["/((?!api/auth|api/cron|api/leads/diagnostico|_next/static|_next/image|favicon.ico|logo.png|icon.png).*)"],
+  matcher: ["/((?!api/auth|api/cron|api/leads/diagnostico|_next/static|_next/image|favicon.ico|logo.png|logo-transparente.png|icon.png).*)"],
 };

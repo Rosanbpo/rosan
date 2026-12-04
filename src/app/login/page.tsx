@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <main className="flex min-h-screen items-center justify-center bg-brand-900 px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center text-center">
-          <Image src="/logo.png" alt={APP_NAME} width={620} height={530} priority className="h-auto w-56" />
+          <Image src="/logo-transparente.png" alt={APP_NAME} width={790} height={703} priority className="h-auto w-56" />
         </div>
         {configurado && (
           <p role="status" className="mb-4 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">

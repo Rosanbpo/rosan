@@ -1,18 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-poppins), "Poppins", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  /* Identidade da Rosan: azul-marinho, dourado, creme, marrom, ardósia, bronze, areia */
-  --color-brand-50: #f6f1e8;
-  --color-brand-100: #ede3d3;
-  --color-brand-200: #ccb69f;
-  --color-brand-500: #ae926d;
-  --color-brand-600: #475673;
-  --color-brand-700: #684331;
+  --font-sans: var(--font-montserrat), "Montserrat", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Títulos: Juana (fonte oficial). Playfair Display (serifada parecida com a Juana, que não será licenciada). */
+  --font-display: var(--font-playfair), "Playfair Display", Georgia, serif;
+  /* Identidade oficial da Rosan: azul-marinho #0B1632, dourado #D2B37D, branco, marrom #6E4E40 e off-white #F6F4EF (tons derivados para fundos e estados) */
+  --color-brand-50: #f6f4ef;
+  --color-brand-100: #ece6d8;
+  --color-brand-200: #e4d4b4;
+  --color-brand-500: #d2b37d;
+  --color-brand-600: #1e2b4d;
+  --color-brand-700: #6e4e40;
   --color-brand-900: #0b1632;
-  --color-gold: #c5a364;
-  --color-paper: #f4eee2;
-  --color-hair: #e3d6bd;
+  --color-gold: #d2b37d;
+  --color-paper: #f6f4ef;
+  --color-hair: #e6dcc8;
   --color-pastel-rose: #ecd8d0;
   --color-pastel-lav: #dcdcec;
   --color-pastel-yel: #efe3b3;
@@ -31,7 +33,7 @@
     
   }
   ::selection {
-    background: rgb(197 163 100 / 0.35);
+    background: rgb(210 179 125 / 0.35);
   }
   * {
     scrollbar-width: thin;
@@ -93,6 +95,7 @@
     @apply bg-paper;
   }
   .page-title {
+    font-family: var(--font-display);
     @apply text-[2rem] leading-tight font-light tracking-tight text-brand-900;
   }
 }
