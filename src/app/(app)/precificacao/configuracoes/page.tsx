@@ -35,6 +35,7 @@ export default async function PricingConfigPage() {
             {field("Seu custo por hora (R$)", "hourCost", c.hourCost, "Quanto CUSTA 1 hora de trabalho (salário e encargos). Não é o que você cobra. Se deixar vazio, uso metade da hora cobrada.")}
             {field("Custos fixos da operação (%)", "overheadPct", c.overheadPct, "Quanto soma de custos fixos (sistemas, contador, internet…) sobre o custo das horas de cada cliente.", "%")}
             {field("Meta de margem (%)", "marginTarget", c.marginTarget, "A precificação avisa se o preço ficar abaixo dessa margem de contribuição.", "%")}
+            {field("Custo do sistema por cliente (R$/mês)", "systemCost", c.systemCost, "Quanto o sistema custa para atender 1 cliente. Na precificação de cada cliente você escolhe se soma esse valor ou não.")}
             {field("Imposto sobre o seu faturamento (%)", "taxPct", c.taxPct, "Ex.: Simples Nacional Anexo III ≈ 6%, Anexo V ≈ 8,8%, Lucro Presumido ≈ 13,5%, MEI 0%.", "%")}
           </div>
         </Card>

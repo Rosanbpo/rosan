@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { recordPricingAction } from "@/app/actions/diagnosis";
 import { analyze, recommend, type Books, type Diagnosis, type Extra, type Regime, type TimeTable } from "@/domain/consultive-pricing";
 
-export type PricingConfigProps = { minimumWage: number; hourCost: number | null; overheadPct: number; marginTarget: number; taxPct: number; times: TimeTable };
+export type PricingConfigProps = { minimumWage: number; hourCost: number | null; overheadPct: number; marginTarget: number; taxPct: number; times: TimeTable; systemCost: number };
 
 const STEPS = ["Mapeamento", "Análise", "Recomendação", "Decisão", "Proposta", "Contrato"] as const;
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -49,6 +49,8 @@ export function PricingWizard({ config, capacityHours, usedHours, clients, initi
   const [tax, setTax] = useState(config.taxPct);
   const hourCost = config.hourCost;
   const targetMargin = config.marginTarget / 100;
+  const [useSystem, setUseSystem] = useState(false);
+  const [systemCost, setSystemCost] = useState(config.systemCost);
   const [clientId, setClientId] = useState(initial?.id ?? "");
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const [chosen, setChosen] = useState<number | null>(null);
@@ -56,7 +58,7 @@ export function PricingWizard({ config, capacityHours, usedHours, clients, initi
 
   const x: Extra = d.extra ?? {};
   const setX = <K extends keyof Extra>(k: K, v: Extra[K]) => setD((p) => ({ ...p, extra: { ...p.extra, [k]: v } }));
-  const a = useMemo(() => ({ minimumWage: wage, hourCost, overheadPct: overhead, taxPct: tax, times: config.times, targetMargin }), [wage, hourCost, overhead, tax, config.times, targetMargin]);
+  const a = useMemo(() => ({ minimumWage: wage, hourCost, overheadPct: overhead, taxPct: tax, times: config.times, targetMargin, systemCost: useSystem ? systemCost : 0 }), [wage, hourCost, overhead, tax, config.times, targetMargin, useSystem, systemCost]);
   const an = useMemo(() => analyze(d, a), [d, a]);
   const rec = useMemo(() => recommend(d, an, a), [d, an, a]);
   const price = chosen ?? rec.recommended;
@@ -126,13 +128,12 @@ export function PricingWizard({ config, capacityHours, usedHours, clients, initi
               <Check label="Agendar pagamentos no banco" checked={!!x.schedulesPayments} onChange={(v) => setX("schedulesPayments", v)} />
               <Check label="Cobrança automática dos clientes" checked={!!x.autoBilling} onChange={(v) => setX("autoBilling", v)} />
               <Check label="Enviar documentos para a contabilidade" checked={!!x.sendsToAccounting} onChange={(v) => setX("sendsToAccounting", v)} />
-              <Check label="Lembretes de vencimento por WhatsApp" checked={!!x.whatsapp} onChange={(v) => setX("whatsapp", v)} />
             </div>
             <div className="grid gap-4 md:grid-cols-3">
               <label className="block text-sm"><span className="font-medium text-slate-700">Relatórios</span>
                 <select className="input mt-1" value={x.reports ?? "NONE"} onChange={(e) => setX("reports", e.target.value as Extra["reports"])}><option value="NONE">Nenhum além do básico</option><option value="BASIC">Básicos (DRE e fluxo)</option><option value="FULL">Completos com indicadores</option></select></label>
-              <label className="block text-sm"><span className="font-medium text-slate-700">Reunião mensal</span>
-                <select className="input mt-1" value={x.meeting ?? "NONE"} onChange={(e) => setX("meeting", e.target.value as Extra["meeting"])}><option value="NONE">Sem reunião</option><option value="ONLINE">Online</option><option value="PRESENCIAL">Presencial</option></select></label>
+              <label className="block text-sm"><span className="font-medium text-slate-700">Reunião mensal (sempre online)</span>
+                <select className="input mt-1" value={x.meeting ?? "NONE"} onChange={(e) => setX("meeting", e.target.value as Extra["meeting"])}><option value="NONE">Sem reunião</option><option value="ONLINE">Sim, online</option></select></label>
               <label className="block text-sm"><span className="font-medium text-slate-700">Consultoria financeira</span>
                 <select className="input mt-1" value={x.consulting ?? "NONE"} onChange={(e) => setX("consulting", e.target.value as Extra["consulting"])}><option value="NONE">Sem consultoria</option><option value="ANALISES">Análises estratégicas</option><option value="COMPLETO">Planejamento completo</option></select></label>
             </div>
@@ -146,7 +147,7 @@ export function PricingWizard({ config, capacityHours, usedHours, clients, initi
               <Meter label="Horas por mês" value={Math.min(100, an.hours * 2)} text={`${hh} h`} tone="bg-sky-500" />
               <Meter label="Complexidade" value={an.complexity} text={`${an.complexityLabel} (${an.complexity})`} tone="bg-violet-500" />
               <Meter label="Risco" value={an.risk} text={`${an.riskLabel} (${an.risk})`} tone={an.risk < 35 ? "bg-emerald-500" : an.risk < 65 ? "bg-amber-500" : "bg-red-500"} />
-              <div className="rounded-xl border border-hair p-4"><p className="text-xs font-medium text-slate-500">Custo real do atendimento</p><p className="mt-1 text-xl font-bold text-brand-900">{brl(an.realCost)}</p><p className="text-xs text-slate-500">{hh} h × {brl(an.costHour)}/h + {overhead}% de estrutura</p></div>
+              <div className="rounded-xl border border-hair p-4"><p className="text-xs font-medium text-slate-500">Custo real do atendimento</p><p className="mt-1 text-xl font-bold text-brand-900">{brl(an.realCost)}</p><p className="text-xs text-slate-500">{hh} h × {brl(an.costHour)}/h + {overhead}% de estrutura{useSystem ? ` + ${brl(systemCost)} do sistema` : ""}</p></div>
             </div>
             <div className="overflow-x-auto rounded-xl border border-hair">
               <table className="w-full text-sm">
@@ -160,6 +161,10 @@ export function PricingWizard({ config, capacityHours, usedHours, clients, initi
             </div>
             <details className="rounded-xl border border-hair p-4 text-sm">
               <summary className="cursor-pointer font-medium">⚙️ Premissas do cálculo</summary>
+              <div className="mt-3 rounded-lg bg-slate-50 p-3">
+                <Check label="Incluir o custo do sistema no preço deste cliente" checked={useSystem} onChange={setUseSystem} />
+                {useSystem && <div className="mt-2 max-w-xs"><Num label="Custo do sistema por mês (R$)" value={systemCost} onChange={setSystemCost} hint="Vem de Custos e tempos; ajuste só para este cliente se precisar." /></div>}
+              </div>
               <div className="mt-3 grid gap-4 md:grid-cols-3">
                 <Num label="Salário mínimo (R$)" value={wage} onChange={setWage} hint={`Hora cobrada = SM ÷ 220 × 10 = ${brl(an.chargedHour)}`} />
                 <Num label="Estrutura/overhead (%)" value={overhead} onChange={setOverhead} />

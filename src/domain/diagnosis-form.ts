@@ -30,7 +30,6 @@ const SERVICES = [
   "Agendamento de pagamentos",
   "Cobrança automática dos clientes",
   "Envio dos documentos para a contabilidade",
-  "Lembretes de vencimento por WhatsApp",
   "Consultoria financeira",
   "Relatórios (inadimplentes, contas a pagar, DRE e fluxo de caixa)",
   "Reunião mensal de análise dos resultados",
@@ -104,7 +103,6 @@ export const DIAGNOSIS_SECTIONS: Section[] = [
     id: "busca", emoji: "🎯", title: "O que você procura", intro: "Para montar a proposta certa.",
     questions: [
       { key: "services", label: "Quais serviços você deseja?", type: "checks", options: SERVICES, hint: "Marque pelo menos um." },
-      { key: "meetingMode", label: "Como prefere a reunião mensal de resultados?", type: "radio", options: ["Online", "Presencial", "Não quero reunião"] },
       { key: "consultingLevel", label: "Quer consultoria financeira além da rotina?", type: "radio", options: ["Não", "Análises estratégicas", "Planejamento completo"] },
       { key: "outsourceBoletos", label: "Deseja terceirizar a emissão de boletos?", type: "radio", options: ["Sim", "Não", "Não emito boletos"] },
       { key: "outsourceInvoices", label: "Deseja terceirizar a emissão de notas fiscais?", type: "radio", options: ["Sim", "Não", "Outro prestador já faz", "Não emito notas fiscais"] },
@@ -184,7 +182,6 @@ export function toColumns(a: Answers) {
   const notes = [str(a, "painPoints") && `Busca: ${str(a, "painPoints")}`, str(a, "specificNeeds") && !isNo(str(a, "specificNeeds")) ? `Necessidades: ${str(a, "specificNeeds")}` : ""].filter(Boolean).join("\n");
   const hasReports = services.some((s) => s.startsWith("Relatórios"));
   const hasMeeting = services.some((s) => s.startsWith("Reunião"));
-  const meetingMode = str(a, "meetingMode");
   const consulting = str(a, "consultingLevel");
   const erp = str(a, "erpName");
   const onlinePlatforms = str(a, "onlinePlatforms") && !isNo(str(a, "onlinePlatforms")) ? 1 : 0;
@@ -197,9 +194,8 @@ export function toColumns(a: Answers) {
     schedulesPayments: services.includes("Agendamento de pagamentos"),
     autoBilling: services.includes("Cobrança automática dos clientes"),
     sendsToAccounting: services.includes("Envio dos documentos para a contabilidade"),
-    whatsapp: services.includes("Lembretes de vencimento por WhatsApp"),
     reports: hasReports ? (hasMeeting ? "FULL" : "BASIC") : "NONE",
-    meeting: hasMeeting ? (meetingMode === "Presencial" ? "PRESENCIAL" : "ONLINE") : "NONE",
+    meeting: hasMeeting ? "ONLINE" : "NONE",
     consulting: consulting === "Planejamento completo" ? "COMPLETO" : consulting === "Análises estratégicas" ? "ANALISES" : "NONE",
     erp: erp && !isNo(erp) ? erp : "",
   };

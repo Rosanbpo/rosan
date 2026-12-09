@@ -2389,6 +2389,8 @@ model PricingSettings {
   marginTarget   Decimal  @default(35) @db.Decimal(5, 2)
   /// Imposto sobre o faturamento da Rosan, em %.
   taxPct         Decimal  @default(6) @db.Decimal(5, 2)
+  /// Custo mensal do sistema por cliente (opcional no preço de cada cliente).
+  systemCost     Decimal  @default(0) @db.Decimal(10, 2)
   /// Tempos por serviço (ver TimeTable em domain/consultive-pricing).
   times          Json     @default("{}")
   updatedAt      DateTime @updatedAt

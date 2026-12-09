@@ -34,7 +34,7 @@ export const diagnosisSchema = z.object({
   notes: text(2000),
   pricingExtra: z.object({
     manualReceivables: int.optional(), invoices: int.optional(), boletos: int.optional(), cards: int.optional(),
-    schedulesPayments: bool.optional(), autoBilling: bool.optional(), sendsToAccounting: bool.optional(), whatsapp: bool.optional(),
+    schedulesPayments: bool.optional(), autoBilling: bool.optional(), sendsToAccounting: bool.optional(),
     platforms: z.coerce.number().int().min(0).max(2).optional(),
     reports: z.enum(["NONE", "BASIC", "FULL"]).optional(), meeting: z.enum(["NONE", "ONLINE", "PRESENCIAL"]).optional(), consulting: z.enum(["NONE", "ANALISES", "COMPLETO"]).optional(),
     erp: z.string().trim().max(60).optional(),

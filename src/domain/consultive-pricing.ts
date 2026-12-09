@@ -42,13 +42,12 @@ export interface TimeTable {
   meetingInPersonMin: number;
   consultingAnalysesMin: number;
   consultingFullMin: number;
-  whatsappMin: number;
 }
 /** Estimativas iniciais da Rosan. Ajuste conforme o seu tempo real. */
 export const DEFAULT_TIMES: TimeTable = {
   bankAccountMin: 90, statementLineSec: 11, entryMin: 3, employeeMin: 10,
   manualReceivableMin: 5, invoiceMin: 6, boletoMin: 4, schedulingMin: 3, cardMin: 30, autoBillingMin: 30, platformMin: 60, accountingDocsMin: 30,
-  reportsBasicMin: 120, reportsFullMin: 240, meetingOnlineMin: 60, meetingInPersonMin: 120, consultingAnalysesMin: 120, consultingFullMin: 300, whatsappMin: 20,
+  reportsBasicMin: 120, reportsFullMin: 240, meetingOnlineMin: 60, meetingInPersonMin: 120, consultingAnalysesMin: 120, consultingFullMin: 300,
 };
 export const TIME_FIELDS: { key: keyof TimeTable; label: string; unit: string }[] = [
   { key: "bankAccountMin", label: "Conciliação por conta bancária", unit: "min/mês" },
@@ -69,7 +68,6 @@ export const TIME_FIELDS: { key: keyof TimeTable; label: string; unit: string }[
   { key: "meetingInPersonMin", label: "Reunião mensal presencial (com deslocamento)", unit: "min" },
   { key: "consultingAnalysesMin", label: "Consultoria: análises estratégicas", unit: "min/mês" },
   { key: "consultingFullMin", label: "Consultoria: planejamento completo", unit: "min/mês" },
-  { key: "whatsappMin", label: "Lembretes de vencimento no WhatsApp", unit: "min/mês" },
 ];
 
 /** O que o cliente vai receber de serviço, além do volume básico. */
@@ -86,7 +84,6 @@ export interface Extra {
   reports?: "NONE" | "BASIC" | "FULL";
   meeting?: "NONE" | "ONLINE" | "PRESENCIAL";
   consulting?: "NONE" | "ANALISES" | "COMPLETO";
-  whatsapp?: boolean;
   erp?: string;
 }
 
@@ -110,6 +107,8 @@ export interface PricingAssumptions {
   /** Custo real da sua hora; se ausente, assume metade da hora cobrada. */
   hourCost: number | null;
   overheadPct: number;
+  /** Custo mensal do sistema por cliente, quando a Rosan escolhe repassá-lo ao preço. */
+  systemCost?: number;
   taxPct: number;
   /** Tempos por serviço; o que faltar usa o padrão. */
   times?: Partial<TimeTable>;
@@ -181,7 +180,6 @@ export function analyze(d: Diagnosis, a: PricingAssumptions): Analysis {
   if (x.meeting === "PRESENCIAL") add("Reunião mensal", "presencial", t.meetingInPersonMin);
   if (x.consulting === "ANALISES") add("Consultoria", "análises estratégicas mensais", t.consultingAnalysesMin);
   if (x.consulting === "COMPLETO") add("Consultoria", "planejamento completo", t.consultingFullMin);
-  if (x.whatsapp) add("Lembretes no WhatsApp", "vencimentos", t.whatsappMin);
 
   let factor = 1;
   if (d.inventory) factor += 0.1;
@@ -213,7 +211,7 @@ export function analyze(d: Diagnosis, a: PricingAssumptions): Analysis {
     riskLabel: risk < 35 ? "Baixo" : risk < 65 ? "Médio" : "Alto",
     chargedHour,
     costHour,
-    realCost: round2(hours * costHour * (1 + a.overheadPct / 100)),
+    realCost: round2(hours * costHour * (1 + a.overheadPct / 100) + Math.max(0, a.systemCost ?? 0)),
   };
 }
 

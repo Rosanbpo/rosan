@@ -56,4 +56,7 @@ describe("análise por serviço (custos e tempos editáveis)", () => {
     const slow = analyze(base, { ...pa, times: { ...DEFAULT_TIMES, bankAccountMin: 180 } });
     expect(slow.minutes).toBeGreaterThan(analyze(base, pa).minutes);
   });
+  it("soma o custo do sistema só quando escolhido", () => {
+    expect(analyze(base, { ...pa, systemCost: 100 }).realCost).toBeCloseTo(analyze(base, pa).realCost + 100, 2);
+  });
 });

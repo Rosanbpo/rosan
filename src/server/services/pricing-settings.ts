@@ -11,6 +11,7 @@ export const settingsSchema = z.object({
   overheadPct: num(0, 500),
   marginTarget: num(0, 95),
   taxPct: num(0, 60),
+  systemCost: num(0, 100_000),
 });
 
 export interface PricingConfig {
@@ -19,6 +20,7 @@ export interface PricingConfig {
   overheadPct: number;
   marginTarget: number;
   taxPct: number;
+  systemCost: number;
   times: TimeTable;
   saved: boolean;
 }
@@ -36,6 +38,7 @@ export async function getPricingConfig(actor: Actor): Promise<PricingConfig> {
     overheadPct: row ? Number(row.overheadPct) : 15,
     marginTarget: row ? Number(row.marginTarget) : TARGET_MARGIN * 100,
     taxPct: row ? Number(row.taxPct) : 6,
+    systemCost: row ? Number(row.systemCost) : 0,
     times: { ...DEFAULT_TIMES, ...saved },
     saved: !!row,
   };
