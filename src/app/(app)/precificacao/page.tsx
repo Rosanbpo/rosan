@@ -21,8 +21,22 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   const usedHours = Math.round(((used._sum.minutes ?? 0) / 60) * 10) / 10;
   const rows = await prisma.client.findMany({ where: { ...clientScope(actor), archivedAt: null }, orderBy: { tradeName: "asc" }, select: { id: true, tradeName: true, diagnosis: true } });
   const leadRows = await prisma.lead.findMany({ where: { organizationId: actor.organizationId, stage: { notIn: ["GANHO", "PERDIDO"] }, mappingAnswers: { not: Prisma.DbNull } }, orderBy: { companyName: "asc" }, select: { id: true, companyName: true, mappingAnswers: true } });
-  const leads = leadRows.map((l) => ({ id: `lead:${l.id}`, name: `${l.companyName} (lead)`, diagnosis: toDiagnosis(toColumns(l.mappingAnswers as Answers)) }));
-  const clients = rows.map((c) => ({ id: c.id, name: c.tradeName, diagnosis: c.diagnosis ? toDiagnosis(c.diagnosis) : null }));
+  // Uma linha com dados fora do padrão não pode derrubar a página inteira.
+  const safe = <T,>(label: string, id: string, fn: () => T): T | null => {
+    try {
+      return fn();
+    } catch (e) {
+      console.error(`[precificacao] ${label} ${id}:`, e);
+      return null;
+    }
+  };
+  const leads = leadRows.flatMap((l) => {
+    const answers = l.mappingAnswers;
+    if (!answers || typeof answers !== "object" || Array.isArray(answers)) return [];
+    const diagnosis = safe("lead", l.id, () => toDiagnosis(toColumns(answers as Answers)));
+    return diagnosis ? [{ id: `lead:${l.id}`, name: `${l.companyName} (lead)`, diagnosis }] : [];
+  });
+  const clients = rows.map((c) => ({ id: c.id, name: c.tradeName, diagnosis: c.diagnosis ? safe("cliente", c.id, () => toDiagnosis(c.diagnosis!)) : null }));
   return (
     <>
       <PageHeader title="Precificação consultiva" description="Do mapeamento ao contrato: descubra quanto cobrar de um novo cliente sem perder margem." />
