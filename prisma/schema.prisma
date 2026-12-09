@@ -1152,6 +1152,8 @@ model ClientDiagnosis {
   notes                String?
   /// Respostas completas do questionário (chave → resposta).
   answers              Json?
+  /// Serviços e volumes extras usados na precificação (notas, boletos, reunião, ERP etc.).
+  pricingExtra         Json?
   /// Quando alguém da equipe abriu as respostas pela primeira vez.
   viewedAt             DateTime?
   /// Mensalidade e horas usadas na precificação (base para acompanhar reajuste).
@@ -2373,4 +2375,21 @@ model ClientJourneyStage {
   client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
   @@index([clientId, position])
+}
+
+/// Custos e tempos que alimentam a Precificação consultiva (um registro por organização).
+model PricingSettings {
+  organizationId String   @id
+  minimumWage    Decimal  @default(1621) @db.Decimal(10, 2)
+  /// Quanto custa 1 hora de trabalho (salário e encargos). Se vazio, usa o custo por hora salvo na organização.
+  hourCost       Decimal? @db.Decimal(10, 2)
+  /// Custos fixos mensais da operação, rateados entre os clientes (%, sobre o custo das horas).
+  overheadPct    Decimal  @default(15) @db.Decimal(6, 2)
+  /// Meta de margem de contribuição, em %.
+  marginTarget   Decimal  @default(35) @db.Decimal(5, 2)
+  /// Imposto sobre o faturamento da Rosan, em %.
+  taxPct         Decimal  @default(6) @db.Decimal(5, 2)
+  /// Tempos por serviço (ver TimeTable em domain/consultive-pricing).
+  times          Json     @default("{}")
+  updatedAt      DateTime @updatedAt
 }

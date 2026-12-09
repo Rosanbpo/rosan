@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { recordPricingAction } from "@/app/actions/diagnosis";
-import { analyze, recommend, TARGET_MARGIN, type Books, type Diagnosis, type Regime } from "@/domain/consultive-pricing";
+import { analyze, recommend, type Books, type Diagnosis, type Extra, type Regime, type TimeTable } from "@/domain/consultive-pricing";
+
+export type PricingConfigProps = { minimumWage: number; hourCost: number | null; overheadPct: number; marginTarget: number; taxPct: number; times: TimeTable };
 
 const STEPS = ["Mapeamento", "Análise", "Recomendação", "Decisão", "Proposta", "Contrato"] as const;
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -37,20 +39,24 @@ function Meter({ label, value, text, tone }: { label: string; value: number; tex
 
 export type WizardClient = { id: string; name: string; diagnosis: Diagnosis | null };
 
-export function PricingWizard({ hourCost, capacityHours, usedHours, defaultWage, clients, initialCompany, initialClientId }: { initialCompany?: string; initialClientId?: string; hourCost: number | null; capacityHours: number | null; usedHours: number; defaultWage: number; clients: WizardClient[] }) {
+export function PricingWizard({ config, capacityHours, usedHours, clients, initialCompany, initialClientId }: { initialCompany?: string; initialClientId?: string; config: PricingConfigProps; capacityHours: number | null; usedHours: number; clients: WizardClient[] }) {
   const [step, setStep] = useState(0);
   const initial = clients.find((x) => x.id === initialClientId);
   const [company, setCompany] = useState(initial?.name.replace(/ \(lead\)$/, "") ?? initialCompany ?? "");
   const [d, setD] = useState<Diagnosis>(initial?.diagnosis ?? { regime: "SIMPLES", revenue: 50000, bankAccounts: 1, statementLines: 300, entries: 100, employees: 0, inventory: false, multiCnpj: false, cardsAndMarketplaces: false, books: "ORGANIZADA", catchUpMonths: 0, wantsReports: true });
-  const [wage, setWage] = useState(defaultWage);
-  const [overhead, setOverhead] = useState(15);
-  const [tax, setTax] = useState(6);
+  const [wage, setWage] = useState(config.minimumWage);
+  const [overhead, setOverhead] = useState(config.overheadPct);
+  const [tax, setTax] = useState(config.taxPct);
+  const hourCost = config.hourCost;
+  const targetMargin = config.marginTarget / 100;
   const [clientId, setClientId] = useState(initial?.id ?? "");
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const [chosen, setChosen] = useState<number | null>(null);
   const set = <K extends keyof Diagnosis>(k: K, v: Diagnosis[K]) => setD((p) => ({ ...p, [k]: v }));
 
-  const a = useMemo(() => ({ minimumWage: wage, hourCost, overheadPct: overhead, taxPct: tax }), [wage, hourCost, overhead, tax]);
+  const x: Extra = d.extra ?? {};
+  const setX = <K extends keyof Extra>(k: K, v: Extra[K]) => setD((p) => ({ ...p, extra: { ...p.extra, [k]: v } }));
+  const a = useMemo(() => ({ minimumWage: wage, hourCost, overheadPct: overhead, taxPct: tax, times: config.times, targetMargin }), [wage, hourCost, overhead, tax, config.times, targetMargin]);
   const an = useMemo(() => analyze(d, a), [d, a]);
   const rec = useMemo(() => recommend(d, an, a), [d, an, a]);
   const price = chosen ?? rec.recommended;
@@ -106,6 +112,30 @@ export function PricingWizard({ hourCost, capacityHours, usedHours, defaultWage,
               <Check label="Cartões, marketplaces ou maquininhas" checked={d.cardsAndMarketplaces} onChange={(v) => set("cardsAndMarketplaces", v)} />
               <Check label="Quer relatórios (DRE e fluxo de caixa)" checked={d.wantsReports} onChange={(v) => set("wantsReports", v)} />
             </div>
+            <h3 className="pt-2 text-sm font-semibold text-brand-900">Pagamentos, cobranças e rotina</h3>
+            <div className="grid gap-4 md:grid-cols-3">
+              <Num label="Clientes que pagam manualmente (por mês)" value={x.manualReceivables ?? 0} onChange={(v) => setX("manualReceivables", v)} hint="Recebimentos que você precisa conferir um a um." />
+              <Num label="Notas fiscais por mês" value={x.invoices ?? 0} onChange={(v) => setX("invoices", v)} />
+              <Num label="Boletos por mês" value={x.boletos ?? 0} onChange={(v) => setX("boletos", v)} />
+              <Num label="Cartões de crédito" value={x.cards ?? 0} onChange={(v) => setX("cards", v)} />
+              <label className="block text-sm"><span className="font-medium text-slate-700">Plataformas e maquininhas</span>
+                <select className="input mt-1" value={x.platforms ?? 0} onChange={(e) => setX("platforms", Number(e.target.value) as 0 | 1 | 2)}><option value={0}>Nenhuma</option><option value={1}>Uma</option><option value={2}>Duas ou mais</option></select></label>
+              <label className="block text-sm"><span className="font-medium text-slate-700">Sistema de gestão (ERP) do cliente</span><input className="input mt-1" value={x.erp ?? ""} onChange={(e) => setX("erp", e.target.value)} placeholder="Ex.: Omie, Conta Azul, nenhum" /></label>
+            </div>
+            <div className="grid gap-2 md:grid-cols-2">
+              <Check label="Agendar pagamentos no banco" checked={!!x.schedulesPayments} onChange={(v) => setX("schedulesPayments", v)} />
+              <Check label="Cobrança automática dos clientes" checked={!!x.autoBilling} onChange={(v) => setX("autoBilling", v)} />
+              <Check label="Enviar documentos para a contabilidade" checked={!!x.sendsToAccounting} onChange={(v) => setX("sendsToAccounting", v)} />
+              <Check label="Lembretes de vencimento por WhatsApp" checked={!!x.whatsapp} onChange={(v) => setX("whatsapp", v)} />
+            </div>
+            <div className="grid gap-4 md:grid-cols-3">
+              <label className="block text-sm"><span className="font-medium text-slate-700">Relatórios</span>
+                <select className="input mt-1" value={x.reports ?? "NONE"} onChange={(e) => setX("reports", e.target.value as Extra["reports"])}><option value="NONE">Nenhum além do básico</option><option value="BASIC">Básicos (DRE e fluxo)</option><option value="FULL">Completos com indicadores</option></select></label>
+              <label className="block text-sm"><span className="font-medium text-slate-700">Reunião mensal</span>
+                <select className="input mt-1" value={x.meeting ?? "NONE"} onChange={(e) => setX("meeting", e.target.value as Extra["meeting"])}><option value="NONE">Sem reunião</option><option value="ONLINE">Online</option><option value="PRESENCIAL">Presencial</option></select></label>
+              <label className="block text-sm"><span className="font-medium text-slate-700">Consultoria financeira</span>
+                <select className="input mt-1" value={x.consulting ?? "NONE"} onChange={(e) => setX("consulting", e.target.value as Extra["consulting"])}><option value="NONE">Sem consultoria</option><option value="ANALISES">Análises estratégicas</option><option value="COMPLETO">Planejamento completo</option></select></label>
+            </div>
           </div>
         )}
 
@@ -117,6 +147,16 @@ export function PricingWizard({ hourCost, capacityHours, usedHours, defaultWage,
               <Meter label="Complexidade" value={an.complexity} text={`${an.complexityLabel} (${an.complexity})`} tone="bg-violet-500" />
               <Meter label="Risco" value={an.risk} text={`${an.riskLabel} (${an.risk})`} tone={an.risk < 35 ? "bg-emerald-500" : an.risk < 65 ? "bg-amber-500" : "bg-red-500"} />
               <div className="rounded-xl border border-hair p-4"><p className="text-xs font-medium text-slate-500">Custo real do atendimento</p><p className="mt-1 text-xl font-bold text-brand-900">{brl(an.realCost)}</p><p className="text-xs text-slate-500">{hh} h × {brl(an.costHour)}/h + {overhead}% de estrutura</p></div>
+            </div>
+            <div className="overflow-x-auto rounded-xl border border-hair">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="p-2">Serviço</th><th className="p-2">Volume</th><th className="p-2 text-right">Horas/mês</th></tr></thead>
+                <tbody>
+                  {an.breakdown.map((r) => <tr key={r.service} className="border-t border-hair"><td className="p-2">{r.service}</td><td className="p-2 text-slate-500">{r.detail}</td><td className="p-2 text-right">{(r.minutes / 60).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} h</td></tr>)}
+                  <tr className="border-t border-hair text-slate-500"><td className="p-2" colSpan={2}>Fator de complexidade ×{an.factor.toLocaleString("pt-BR")}</td><td className="p-2 text-right">{(an.minutes / 60).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} h</td></tr>
+                </tbody>
+              </table>
+              <p className="border-t border-hair p-2 text-xs text-slate-500">Tempos por serviço e custos ficam em <Link href="/precificacao/configuracoes" className="underline">Custos e tempos</Link>.</p>
             </div>
             <details className="rounded-xl border border-hair p-4 text-sm">
               <summary className="cursor-pointer font-medium">⚙️ Premissas do cálculo</summary>
@@ -144,7 +184,7 @@ export function PricingWizard({ hourCost, capacityHours, usedHours, defaultWage,
               <li>Por horas ({hh} h × {brl(an.chargedHour)}): <strong>{brl(rec.byHours)}</strong></li>
               <li>Piso (0,5 salário mínimo): <strong>{brl(rec.floor)}</strong></li>
               <li>Tabela por faturamento: <strong>{brl(rec.byTable)}</strong></li>
-              <li>Para atingir {pct(TARGET_MARGIN)} de margem: <strong>{brl(rec.priceForTargetMargin)}</strong></li>
+              <li>Para atingir {pct(targetMargin)} de margem: <strong>{brl(rec.priceForTargetMargin)}</strong></li>
             </ul>
           </div>
         )}
@@ -154,9 +194,9 @@ export function PricingWizard({ hourCost, capacityHours, usedHours, defaultWage,
             <h2 className="text-base font-semibold text-brand-900">⚖️ Decisão</h2>
             <label className="block max-w-xs text-sm"><span className="font-medium text-slate-700">Valor da mensalidade (R$)</span><input type="number" min={0} className="input mt-1" value={price} onChange={(e) => setChosen(Number(e.target.value))} /></label>
             <div className="grid gap-3 md:grid-cols-3">
-              <div className={`rounded-xl border p-4 text-sm ${margin >= TARGET_MARGIN ? "border-emerald-200 bg-emerald-50" : margin > 0 ? "border-amber-200 bg-amber-50" : "border-red-200 bg-red-50"}`}>
-                <p className="font-semibold">{margin >= TARGET_MARGIN ? "✅ Margem saudável" : margin > 0 ? "⚠️ Margem abaixo da meta" : "🔴 Prejuízo"}</p>
-                <p className="mt-1">Margem líquida de {pct(margin)} (meta {pct(TARGET_MARGIN)}). Lucro de {brl(price - price * (tax / 100) - an.realCost)} por mês.</p>
+              <div className={`rounded-xl border p-4 text-sm ${margin >= targetMargin ? "border-emerald-200 bg-emerald-50" : margin > 0 ? "border-amber-200 bg-amber-50" : "border-red-200 bg-red-50"}`}>
+                <p className="font-semibold">{margin >= targetMargin ? "✅ Margem saudável" : margin > 0 ? "⚠️ Margem abaixo da meta" : "🔴 Prejuízo"}</p>
+                <p className="mt-1">Margem líquida de {pct(margin)} (meta {pct(targetMargin)}). Lucro de {brl(price - price * (tax / 100) - an.realCost)} por mês.</p>
               </div>
               <div className={`rounded-xl border p-4 text-sm ${fits === null ? "border-hair" : fits ? "border-emerald-200 bg-emerald-50" : "border-red-200 bg-red-50"}`}>
                 <p className="font-semibold">{fits === null ? "Capacidade não informada" : fits ? "✅ Cabe na agenda" : "🔴 Não cabe na agenda"}</p>
@@ -169,7 +209,7 @@ export function PricingWizard({ hourCost, capacityHours, usedHours, defaultWage,
             ) : clientId ? (
               <div className="rounded-xl border border-hair p-4 text-sm">
                 <p>💾 Guarde este mapeamento e a mensalidade de {brl(price)} no cliente. Depois você acompanha a movimentação mensal e é avisada se for hora de reajustar.</p>
-                <button type="button" className="btn-primary mt-2" onClick={async () => { const r = await recordPricingAction(clientId, { diagnosis: { ...d }, fee: price, hours: an.hours }); setSaveMsg(r.ok ? "Salvo no cliente." : r.error ?? "Não foi possível salvar."); }}>Salvar no cliente</button>
+                <button type="button" className="btn-primary mt-2" onClick={async () => { const r = await recordPricingAction(clientId, { diagnosis: { ...d, pricingExtra: d.extra }, fee: price, hours: an.hours }); setSaveMsg(r.ok ? "Salvo no cliente." : r.error ?? "Não foi possível salvar."); }}>Salvar no cliente</button>
                 {saveMsg && <p className="mt-2 font-medium text-emerald-700">{saveMsg}</p>}
               </div>
             ) : (

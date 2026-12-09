@@ -15,6 +15,81 @@ export const TARGET_MARGIN = 0.35;
 export type Regime = "MEI" | "SIMPLES" | "PRESUMIDO" | "REAL";
 export type Books = "ORGANIZADA" | "PARCIAL" | "DESORGANIZADA";
 
+/** Tempo (em minutos, ou segundos onde indicado) de cada serviço. Tudo pode ser ajustado em Precificação → Custos e tempos. */
+export interface TimeTable {
+  /** Conciliação: minutos por conta bancária por mês. */
+  bankAccountMin: number;
+  /** Conciliação: segundos por linha de extrato. */
+  statementLineSec: number;
+  /** Minutos por pagamento / lançamento. */
+  entryMin: number;
+  /** Minutos por funcionário na folha. */
+  employeeMin: number;
+  manualReceivableMin: number;
+  invoiceMin: number;
+  boletoMin: number;
+  /** Minutos por pagamento agendado no banco. */
+  schedulingMin: number;
+  /** Minutos por cartão de crédito (fatura) por mês. */
+  cardMin: number;
+  autoBillingMin: number;
+  /** Minutos por plataforma ou maquininha. */
+  platformMin: number;
+  accountingDocsMin: number;
+  reportsBasicMin: number;
+  reportsFullMin: number;
+  meetingOnlineMin: number;
+  meetingInPersonMin: number;
+  consultingAnalysesMin: number;
+  consultingFullMin: number;
+  whatsappMin: number;
+}
+/** Estimativas iniciais da Rosan. Ajuste conforme o seu tempo real. */
+export const DEFAULT_TIMES: TimeTable = {
+  bankAccountMin: 90, statementLineSec: 11, entryMin: 3, employeeMin: 10,
+  manualReceivableMin: 5, invoiceMin: 6, boletoMin: 4, schedulingMin: 3, cardMin: 30, autoBillingMin: 30, platformMin: 60, accountingDocsMin: 30,
+  reportsBasicMin: 120, reportsFullMin: 240, meetingOnlineMin: 60, meetingInPersonMin: 120, consultingAnalysesMin: 120, consultingFullMin: 300, whatsappMin: 20,
+};
+export const TIME_FIELDS: { key: keyof TimeTable; label: string; unit: string }[] = [
+  { key: "bankAccountMin", label: "Conciliação por conta bancária", unit: "min/mês" },
+  { key: "statementLineSec", label: "Conciliação por linha de extrato", unit: "seg" },
+  { key: "entryMin", label: "Pagamento / lançamento", unit: "min" },
+  { key: "manualReceivableMin", label: "Cliente que paga manualmente (conferir e cobrar)", unit: "min" },
+  { key: "invoiceMin", label: "Nota fiscal emitida", unit: "min" },
+  { key: "boletoMin", label: "Boleto emitido", unit: "min" },
+  { key: "schedulingMin", label: "Pagamento agendado no banco", unit: "min" },
+  { key: "cardMin", label: "Cartão de crédito (fatura)", unit: "min/mês" },
+  { key: "autoBillingMin", label: "Cobrança automática (Asaas, Iugu etc.)", unit: "min/mês" },
+  { key: "platformMin", label: "Plataforma de vendas ou maquininha", unit: "min/mês" },
+  { key: "accountingDocsMin", label: "Documentos para a contabilidade", unit: "min/mês" },
+  { key: "employeeMin", label: "Funcionário na folha", unit: "min" },
+  { key: "reportsBasicMin", label: "Relatórios básicos (DRE e fluxo de caixa)", unit: "min/mês" },
+  { key: "reportsFullMin", label: "Relatórios completos (com indicadores)", unit: "min/mês" },
+  { key: "meetingOnlineMin", label: "Reunião mensal online", unit: "min" },
+  { key: "meetingInPersonMin", label: "Reunião mensal presencial (com deslocamento)", unit: "min" },
+  { key: "consultingAnalysesMin", label: "Consultoria: análises estratégicas", unit: "min/mês" },
+  { key: "consultingFullMin", label: "Consultoria: planejamento completo", unit: "min/mês" },
+  { key: "whatsappMin", label: "Lembretes de vencimento no WhatsApp", unit: "min/mês" },
+];
+
+/** O que o cliente vai receber de serviço, além do volume básico. */
+export interface Extra {
+  manualReceivables?: number;
+  invoices?: number;
+  boletos?: number;
+  schedulesPayments?: boolean;
+  cards?: number;
+  autoBilling?: boolean;
+  /** 0 = nenhuma, 1 = uma plataforma ou maquininha, 2 = duas ou mais. */
+  platforms?: 0 | 1 | 2;
+  sendsToAccounting?: boolean;
+  reports?: "NONE" | "BASIC" | "FULL";
+  meeting?: "NONE" | "ONLINE" | "PRESENCIAL";
+  consulting?: "NONE" | "ANALISES" | "COMPLETO";
+  whatsapp?: boolean;
+  erp?: string;
+}
+
 export interface Diagnosis {
   regime: Regime;
   revenue: number;
@@ -28,6 +103,7 @@ export interface Diagnosis {
   books: Books;
   catchUpMonths: number;
   wantsReports: boolean;
+  extra?: Extra;
 }
 export interface PricingAssumptions {
   minimumWage: number;
@@ -35,9 +111,22 @@ export interface PricingAssumptions {
   hourCost: number | null;
   overheadPct: number;
   taxPct: number;
+  /** Tempos por serviço; o que faltar usa o padrão. */
+  times?: Partial<TimeTable>;
+  /** Meta de margem de contribuição (0 a 1). */
+  targetMargin?: number;
+}
+
+export interface BreakdownRow {
+  service: string;
+  detail: string;
+  minutes: number;
 }
 
 export interface Analysis {
+  /** Horas por serviço, antes do fator de complexidade. */
+  breakdown: BreakdownRow[];
+  factor: number;
   minutes: number;
   hours: number;
   complexity: number;
@@ -68,18 +157,41 @@ export function chargedHourRate(minimumWage: number) {
 }
 
 export function analyze(d: Diagnosis, a: PricingAssumptions): Analysis {
-  const reconciliation = n(d.bankAccounts) * 90 + (n(d.statementLines) * 11) / 60;
-  const entries = n(d.entries) * 3;
-  const payroll = n(d.employees) * 10;
-  const reports = d.wantsReports ? 120 : 0;
+  const t: TimeTable = { ...DEFAULT_TIMES, ...(a.times ?? {}) };
+  const x = d.extra ?? {};
+  const breakdown: BreakdownRow[] = [];
+  const add = (service: string, detail: string, minutes: number) => {
+    if (minutes > 0) breakdown.push({ service, detail, minutes: Math.round(minutes * 10) / 10 });
+  };
+  add("Conciliação bancária", `${n(d.bankAccounts)} conta(s) × ${t.bankAccountMin} min + ${n(d.statementLines)} linhas de extrato × ${t.statementLineSec} seg`, n(d.bankAccounts) * t.bankAccountMin + (n(d.statementLines) * t.statementLineSec) / 60);
+  add("Pagamentos e lançamentos", `${n(d.entries)} × ${t.entryMin} min`, n(d.entries) * t.entryMin);
+  add("Clientes que pagam manualmente", `${n(x.manualReceivables ?? 0)} × ${t.manualReceivableMin} min`, n(x.manualReceivables ?? 0) * t.manualReceivableMin);
+  add("Notas fiscais", `${n(x.invoices ?? 0)} × ${t.invoiceMin} min`, n(x.invoices ?? 0) * t.invoiceMin);
+  add("Boletos", `${n(x.boletos ?? 0)} × ${t.boletoMin} min`, n(x.boletos ?? 0) * t.boletoMin);
+  if (x.schedulesPayments) add("Agendamento no banco", `${n(d.entries)} pagamento(s) × ${t.schedulingMin} min`, n(d.entries) * t.schedulingMin);
+  add("Cartões de crédito", `${n(x.cards ?? 0)} × ${t.cardMin} min`, n(x.cards ?? 0) * t.cardMin);
+  if (x.autoBilling) add("Cobrança automática", "conciliar os boletos gerados", t.autoBillingMin);
+  if (x.platforms) add("Plataformas e maquininhas", `${x.platforms} × ${t.platformMin} min`, x.platforms * t.platformMin);
+  if (x.sendsToAccounting) add("Documentos para a contabilidade", "organizar e enviar", t.accountingDocsMin);
+  add("Folha de pagamento", `${n(d.employees)} × ${t.employeeMin} min`, n(d.employees) * t.employeeMin);
+  const reports = x.reports ?? (d.wantsReports ? "BASIC" : "NONE");
+  if (reports === "BASIC") add("Relatórios", "DRE e fluxo de caixa", t.reportsBasicMin);
+  if (reports === "FULL") add("Relatórios", "DRE, fluxo, indicadores e análises", t.reportsFullMin);
+  if (x.meeting === "ONLINE") add("Reunião mensal", "online", t.meetingOnlineMin);
+  if (x.meeting === "PRESENCIAL") add("Reunião mensal", "presencial", t.meetingInPersonMin);
+  if (x.consulting === "ANALISES") add("Consultoria", "análises estratégicas mensais", t.consultingAnalysesMin);
+  if (x.consulting === "COMPLETO") add("Consultoria", "planejamento completo", t.consultingFullMin);
+  if (x.whatsapp) add("Lembretes no WhatsApp", "vencimentos", t.whatsappMin);
+
   let factor = 1;
   if (d.inventory) factor += 0.1;
   if (d.multiCnpj) factor += 0.15;
-  if (d.cardsAndMarketplaces) factor += 0.1;
+  if (d.cardsAndMarketplaces || n(x.cards ?? 0) > 0 || (x.platforms ?? 0) > 0) factor += 0.1;
   if (d.books === "PARCIAL") factor += 0.1;
   if (d.books === "DESORGANIZADA") factor += 0.25;
   if (d.revenue > 200_000) factor += 0.1;
-  const minutes = Math.round((reconciliation + entries + payroll + reports) * factor);
+  const base = breakdown.reduce((sum, r) => sum + r.minutes, 0);
+  const minutes = Math.round(base * factor);
   const complexity = Math.min(100, Math.round((factor - 1) * 200 + Math.min(40, minutes / 30)));
   const risk = Math.min(
     100,
@@ -91,6 +203,8 @@ export function analyze(d: Diagnosis, a: PricingAssumptions): Analysis {
   const costHour = a.hourCost ?? round2(chargedHour * 0.5);
   const hours = minutes / 60;
   return {
+    breakdown,
+    factor: round2(factor),
     minutes,
     hours: round2(hours),
     complexity,
@@ -125,7 +239,7 @@ export function recommend(d: Diagnosis, an: Analysis, a: PricingAssumptions): Re
     recommended,
     premium: up10(recommended * 1.2),
     margin,
-    priceForTargetMargin: up10(an.realCost / (1 - tax - TARGET_MARGIN)),
+    priceForTargetMargin: up10(an.realCost / (1 - tax - (a.targetMargin ?? TARGET_MARGIN))),
   };
 }
 

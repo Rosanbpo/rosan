@@ -1,4 +1,5 @@
 import { randomBytes } from "crypto";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { checkVolume, DEFAULT_MINIMUM_WAGE, type Diagnosis } from "@/domain/consultive-pricing";
 import { isCompetenceMonth } from "@/domain/closing";
@@ -8,6 +9,7 @@ import { prisma } from "../db";
 import { isValidCnpj } from "../validation";
 import { assertClientAccess, clientScope } from "./access";
 import { recordAudit } from "./audit";
+import { getPricingConfig, toAssumptions } from "./pricing-settings";
 
 const int = z.coerce.number().int().min(0).max(10_000_000).default(0);
 const text = (max: number) => z.string().trim().max(max).optional().transform((v) => v || null);
@@ -30,6 +32,13 @@ export const diagnosisSchema = z.object({
   platforms: text(1000),
   cards: text(1000),
   notes: text(2000),
+  pricingExtra: z.object({
+    manualReceivables: int.optional(), invoices: int.optional(), boletos: int.optional(), cards: int.optional(),
+    schedulesPayments: bool.optional(), autoBilling: bool.optional(), sendsToAccounting: bool.optional(), whatsapp: bool.optional(),
+    platforms: z.coerce.number().int().min(0).max(2).optional(),
+    reports: z.enum(["NONE", "BASIC", "FULL"]).optional(), meeting: z.enum(["NONE", "ONLINE", "PRESENCIAL"]).optional(), consulting: z.enum(["NONE", "ANALISES", "COMPLETO"]).optional(),
+    erp: z.string().trim().max(60).optional(),
+  }).optional(),
 });
 export type DiagnosisInput = z.infer<typeof diagnosisSchema>;
 
@@ -39,8 +48,8 @@ function parse(raw: unknown): DiagnosisInput {
   return r.data;
 }
 
-export function toDiagnosis(row: { regime: string; revenue: unknown; bankAccounts: number; statementLines: number; entries: number; employees: number; inventory: boolean; multiCnpj: boolean; cardsAndMarketplaces: boolean; wantsReports: boolean; books: string; catchUpMonths: number }): Diagnosis {
-  return { regime: row.regime as Diagnosis["regime"], revenue: Number(row.revenue), bankAccounts: row.bankAccounts, statementLines: row.statementLines, entries: row.entries, employees: row.employees, inventory: row.inventory, multiCnpj: row.multiCnpj, cardsAndMarketplaces: row.cardsAndMarketplaces, wantsReports: row.wantsReports, books: row.books as Diagnosis["books"], catchUpMonths: row.catchUpMonths };
+export function toDiagnosis(row: { regime: string; revenue: unknown; bankAccounts: number; statementLines: number; entries: number; employees: number; inventory: boolean; multiCnpj: boolean; cardsAndMarketplaces: boolean; wantsReports: boolean; books: string; catchUpMonths: number; pricingExtra?: unknown }): Diagnosis {
+  return { regime: row.regime as Diagnosis["regime"], revenue: Number(row.revenue), bankAccounts: row.bankAccounts, statementLines: row.statementLines, entries: row.entries, employees: row.employees, inventory: row.inventory, multiCnpj: row.multiCnpj, cardsAndMarketplaces: row.cardsAndMarketplaces, wantsReports: row.wantsReports, books: row.books as Diagnosis["books"], catchUpMonths: row.catchUpMonths, extra: (row.pricingExtra && typeof row.pricingExtra === "object" ? row.pricingExtra : undefined) as Diagnosis["extra"] };
 }
 
 export async function getDiagnosis(actor: Actor, clientId: string) {
@@ -114,10 +123,10 @@ export async function submitDiagnosisByToken(token: string, raw: unknown) {
 /** Guarda a mensalidade e as horas usadas na precificação como base de comparação. */
 export async function recordPricing(actor: Actor, clientId: string, raw: unknown, pricing: { fee: number; hours: number }) {
   await assertClientAccess(actor, clientId);
-  const data = parse(raw);
+  const { pricingExtra, ...data } = parse(raw);
   if (!(pricing.fee > 0)) throw new ValidationError("Informe a mensalidade.");
   await prisma.$transaction(async (tx) => {
-    const extra = { pricedFee: pricing.fee, pricedHours: pricing.hours, pricedAt: new Date() };
+    const extra = { pricedFee: pricing.fee, pricedHours: pricing.hours, pricedAt: new Date(), pricingExtra: pricingExtra ?? Prisma.DbNull };
     await tx.clientDiagnosis.upsert({
       where: { clientId },
       create: { clientId, organizationId: actor.organizationId, source: "MANUAL", ...data, ...extra },
@@ -142,14 +151,13 @@ export async function saveVolume(actor: Actor, clientId: string, month: string, 
 /** Últimos meses de movimentação, já comparados com a base da precificação. */
 export async function volumeOverview(actor: Actor, clientId: string, months = 6) {
   await assertClientAccess(actor, clientId);
-  const [diag, rows, org] = await Promise.all([
+  const [diag, rows] = await Promise.all([
     prisma.clientDiagnosis.findUnique({ where: { clientId } }),
     prisma.clientVolume.findMany({ where: { clientId }, orderBy: { competence: "desc" }, take: months }),
-    prisma.organization.findUniqueOrThrow({ where: { id: actor.organizationId }, select: { hourCost: true } }),
   ]);
   if (!diag) return { diagnosis: null, rows: [] as never[] };
   const base = toDiagnosis(diag);
-  const a = { minimumWage: DEFAULT_MINIMUM_WAGE, hourCost: org.hourCost === null ? null : Number(org.hourCost), overheadPct: 15, taxPct: 6 };
+  const a = toAssumptions(await getPricingConfig(actor));
   const pricedFee = diag.pricedFee === null ? null : Number(diag.pricedFee);
   return {
     diagnosis: diag,

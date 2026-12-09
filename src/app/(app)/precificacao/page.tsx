@@ -7,14 +7,15 @@ import { requirePermission } from "@/server/context";
 import { prisma } from "@/server/db";
 import { clientScope } from "@/server/services/access";
 import { toDiagnosis } from "@/server/services/diagnosis";
-import { DEFAULT_MINIMUM_WAGE } from "@/domain/consultive-pricing";
+import { getPricingConfig } from "@/server/services/pricing-settings";
 
 export const metadata = { title: "Precificação" };
 
 export default async function PricingPage({ searchParams }: { searchParams: Promise<{ empresa?: string; lead?: string }> }) {
   const { empresa, lead } = await searchParams;
   const actor = await requirePermission("pricing.manage");
-  const org = await prisma.organization.findUniqueOrThrow({ where: { id: actor.organizationId }, select: { hourCost: true, capacityHours: true } });
+  const org = await prisma.organization.findUniqueOrThrow({ where: { id: actor.organizationId }, select: { capacityHours: true } });
+  const config = await getPricingConfig(actor);
   const monthStart = new Date(`${new Date().toISOString().slice(0, 7)}-01T00:00:00-03:00`);
   const used = await prisma.timeEntry.aggregate({ where: { organizationId: actor.organizationId, workedOn: { gte: monthStart } }, _sum: { minutes: true } });
   const usedHours = Math.round(((used._sum.minutes ?? 0) / 60) * 10) / 10;
@@ -27,10 +28,9 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       <PageHeader title="Precificação consultiva" description="Do mapeamento ao contrato: descubra quanto cobrar de um novo cliente sem perder margem." />
       <PricingTabs active="consultiva" />
       <PricingWizard
-        hourCost={org.hourCost === null ? null : Number(org.hourCost)}
+        config={config}
         capacityHours={org.capacityHours}
         usedHours={usedHours}
-        defaultWage={DEFAULT_MINIMUM_WAGE}
         clients={[...clients, ...leads]}
         initialClientId={lead ? `lead:${lead}` : undefined}
         initialCompany={empresa}
