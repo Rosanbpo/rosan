@@ -24,7 +24,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   const clients = rows.map((c) => ({ id: c.id, name: c.tradeName, diagnosis: c.diagnosis ? toDiagnosis(c.diagnosis) : null }));
   return (
     <>
-      <PageHeader title="Precificação consultiva" description="Do diagnóstico ao contrato: descubra quanto cobrar de um novo cliente sem perder margem." />
+      <PageHeader title="Precificação consultiva" description="Do mapeamento ao contrato: descubra quanto cobrar de um novo cliente sem perder margem." />
       <PricingTabs active="consultiva" />
       <PricingWizard
         hourCost={org.hourCost === null ? null : Number(org.hourCost)}

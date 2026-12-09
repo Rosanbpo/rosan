@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { recordPricingAction } from "@/app/actions/diagnosis";
 import { analyze, recommend, TARGET_MARGIN, type Books, type Diagnosis, type Regime } from "@/domain/consultive-pricing";
 
-const STEPS = ["Diagnóstico", "Análise", "Recomendação", "Decisão", "Proposta", "Contrato"] as const;
+const STEPS = ["Mapeamento", "Análise", "Recomendação", "Decisão", "Proposta", "Contrato"] as const;
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
@@ -75,13 +75,13 @@ export function PricingWizard({ hourCost, capacityHours, usedHours, defaultWage,
       <section className="card p-5">
         {step === 0 && (
           <div className="space-y-4">
-            <h2 className="text-base font-semibold text-brand-900">🔎 Diagnóstico do cliente</h2>
+            <h2 className="text-base font-semibold text-brand-900">🔎 Mapeamento do cliente</h2>
             <label className="block text-sm"><span className="font-medium text-slate-700">Cliente já cadastrado (opcional)</span>
               <select className="input mt-1" value={clientId} onChange={(e) => { const c = clients.find((x) => x.id === e.target.value); setClientId(e.target.value); setSaveMsg(null); if (c) { setCompany(c.name.replace(/ \(lead\)$/, "")); if (c.diagnosis) setD(c.diagnosis); } }}>
                 <option value="">Novo prospect (sem cadastro)</option>
-                {clients.map((c) => <option key={c.id} value={c.id}>{c.name}{c.diagnosis && !c.id.startsWith("lead:") ? " — com diagnóstico" : ""}</option>)}
+                {clients.map((c) => <option key={c.id} value={c.id}>{c.name}{c.diagnosis && !c.id.startsWith("lead:") ? " — com mapeamento" : ""}</option>)}
               </select>
-              <span className="text-xs text-slate-500">Ao escolher, carregamos o diagnóstico salvo (lançado por você ou respondido pelo cliente pelo link na aba Dados).</span>
+              <span className="text-xs text-slate-500">Ao escolher, carregamos o mapeamento salvo (lançado por você ou respondido pelo cliente pelo link na aba Dados).</span>
             </label>
             <label className="block text-sm"><span className="font-medium text-slate-700">Empresa (prospect)</span><input className="input mt-1" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Nome da empresa" /></label>
             <div className="grid gap-4 md:grid-cols-3">
@@ -165,15 +165,15 @@ export function PricingWizard({ hourCost, capacityHours, usedHours, defaultWage,
               <div className="rounded-xl border border-hair p-4 text-sm"><p className="font-semibold">Risco {an.riskLabel.toLowerCase()}</p><p className="mt-1">{an.risk >= 65 ? "Considere cobrar o premium e limitar o escopo." : an.risk >= 35 ? "Combine bem o escopo e os prazos de entrega dos documentos." : "Cliente de baixo risco."}</p></div>
             </div>
             {clientId && clientId.startsWith("lead:") ? (
-              <p className="text-xs text-slate-500">Este é um lead. Quando ele virar cliente, o diagnóstico e a mensalidade podem ser guardados no cadastro dele.</p>
+              <p className="text-xs text-slate-500">Este é um lead. Quando ele virar cliente, o mapeamento e a mensalidade podem ser guardados no cadastro dele.</p>
             ) : clientId ? (
               <div className="rounded-xl border border-hair p-4 text-sm">
-                <p>💾 Guarde este diagnóstico e a mensalidade de {brl(price)} no cliente. Depois você acompanha a movimentação mensal e é avisada se for hora de reajustar.</p>
+                <p>💾 Guarde este mapeamento e a mensalidade de {brl(price)} no cliente. Depois você acompanha a movimentação mensal e é avisada se for hora de reajustar.</p>
                 <button type="button" className="btn-primary mt-2" onClick={async () => { const r = await recordPricingAction(clientId, { diagnosis: { ...d }, fee: price, hours: an.hours }); setSaveMsg(r.ok ? "Salvo no cliente." : r.error ?? "Não foi possível salvar."); }}>Salvar no cliente</button>
                 {saveMsg && <p className="mt-2 font-medium text-emerald-700">{saveMsg}</p>}
               </div>
             ) : (
-              <p className="text-xs text-slate-500">Para guardar o diagnóstico e acompanhar a movimentação, escolha um cliente cadastrado na etapa 1.</p>
+              <p className="text-xs text-slate-500">Para guardar o mapeamento e acompanhar a movimentação, escolha um cliente cadastrado na etapa 1.</p>
             )}
           </div>
         )}

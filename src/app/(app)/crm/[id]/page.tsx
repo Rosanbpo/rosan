@@ -195,7 +195,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               </ul>
             </Card>
           )}
-          <Card title="Mapeamento do lead" description="O diagnóstico completo que usamos para precificar e montar a proposta. Gere o link, copie e envie pelo WhatsApp: as respostas chegam aqui.">
+          <Card title="Mapeamento do lead" description="O questionário completo que usamos para precificar e montar a proposta. Gere o link, copie e envie pelo WhatsApp: as respostas chegam aqui.">
             <div className="space-y-3">
               {lead.mappingSubmittedAt && <p className="text-xs text-emerald-700">📨 Mapeamento respondido pelo lead em {fmtDateTime(lead.mappingSubmittedAt)}</p>}
               <div className="flex flex-wrap items-center gap-2">

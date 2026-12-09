@@ -40,13 +40,13 @@ export default async function ComercialPage() {
 
   return (
     <>
-      <PageHeader title="Painel comercial" description="Tudo da parte comercial num lugar só: leads, diagnósticos, propostas e contratos." />
+      <PageHeader title="Painel comercial" description="Tudo da parte comercial num lugar só: leads, mapeamentos, propostas e contratos." />
 
       {/* Jornada: do lead ao contrato */}
       <div className="mb-5 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
         {[
           { e: "🎯", l: "Leads em andamento", v: leads.open, h: `${leads.month} novos no mês` },
-          { e: "📝", l: "Diagnósticos respondidos", v: dx.answered, h: `${dx.waiting.length} aguardando` },
+          { e: "📝", l: "Mapeamentos respondidos", v: dx.answered, h: `${dx.waiting.length} aguardando` },
           { e: "📄", l: "Propostas aceitas", v: pr.accepted, h: `${pr.waiting} aguardando aceite` },
           { e: "✍️", l: "Contratos assinados", v: ct.signed, h: `${ct.awaiting} aguardando assinatura` },
         ].map((j, i) => (
@@ -80,7 +80,7 @@ export default async function ComercialPage() {
           <p className="mt-3 text-xs text-slate-500">Valor previsto em andamento: <b className="text-brand-900">{fmtMoney(leads.openFee)}</b>/mês</p>
         </Block>
 
-        <Block emoji="📝" title="Diagnósticos" href="/clientes" linkLabel="Ver clientes" tint="border-violet-200 bg-violet-50/40">
+        <Block emoji="📝" title="Mapeamentos" href="/clientes" linkLabel="Ver clientes" tint="border-violet-200 bg-violet-50/40">
           <div className="mb-3 grid grid-cols-3 gap-2">
             <Num value={dx.sent} label="enviados" />
             <Num value={dx.answered} label="respondidos" tone="text-emerald-700" />
@@ -88,7 +88,7 @@ export default async function ComercialPage() {
           </div>
           {dx.unseen > 0 && <p className="mb-2 rounded-lg bg-emerald-100 px-3 py-1.5 text-xs font-medium text-emerald-800">🎉 {dx.unseen} resposta{dx.unseen > 1 ? "s" : ""} nova{dx.unseen > 1 ? "s" : ""} para você ver</p>}
           {dx.waiting.length === 0 ? (
-            <p className="text-sm text-slate-500">Nenhum diagnóstico esperando resposta.</p>
+            <p className="text-sm text-slate-500">Nenhum mapeamento esperando resposta.</p>
           ) : (
             <ul className="divide-y divide-white rounded-xl bg-white text-sm">
               {dx.waiting.slice(0, 6).map((w) => (

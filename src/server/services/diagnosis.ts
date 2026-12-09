@@ -35,7 +35,7 @@ export type DiagnosisInput = z.infer<typeof diagnosisSchema>;
 
 function parse(raw: unknown): DiagnosisInput {
   const r = diagnosisSchema.safeParse(raw);
-  if (!r.success) throw new ValidationError("Confira os dados do diagnóstico.");
+  if (!r.success) throw new ValidationError("Confira os dados do mapeamento.");
   return r.data;
 }
 

@@ -56,7 +56,7 @@ export async function saveVolumeAction(clientId: string, fd: FormData): Promise<
   redirect(target);
 }
 
-/** Salva no cliente o diagnóstico e a mensalidade definidos na precificação. */
+/** Salva no cliente o mapeamento e a mensalidade definidos na precificação. */
 export async function recordPricingAction(clientId: string, payload: { diagnosis: Record<string, unknown>; fee: number; hours: number }): Promise<{ ok: boolean; error?: string }> {
   try {
     await dx.recordPricing(await actorOrThrow(), clientId, payload.diagnosis, { fee: payload.fee, hours: payload.hours });
@@ -83,7 +83,7 @@ export async function submitPublicDiagnosisAction(token: string, fd: FormData): 
   redirect(target);
 }
 
-/** Link do diagnóstico para um lead (o lead responde sem login). */
+/** Link do mapeamento para um lead (o lead responde sem login). */
 export async function createLeadDiagnosisLinkAction(leadId: string): Promise<void> {
   await ld.createLeadDiagnosisLink(await actorOrThrow(), leadId);
   revalidatePath(`/crm/${leadId}`);
