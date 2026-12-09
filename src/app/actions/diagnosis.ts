@@ -6,6 +6,7 @@ import { ValidationError, NotFoundError } from "@/domain/permissions";
 import { getActor } from "@/server/context";
 import { formObject } from "@/server/action-utils";
 import * as dx from "@/server/services/diagnosis";
+import * as ld from "@/server/services/lead-diagnosis";
 
 async function actorOrThrow() {
   const a = await getActor();
@@ -55,7 +56,7 @@ export async function saveVolumeAction(clientId: string, fd: FormData): Promise<
   redirect(target);
 }
 
-/** Salva no cliente o diagnóstico e a mensalidade definidos na precificação. */
+/** Salva no cliente o mapeamento e a mensalidade definidos na precificação. */
 export async function recordPricingAction(clientId: string, payload: { diagnosis: Record<string, unknown>; fee: number; hours: number }): Promise<{ ok: boolean; error?: string }> {
   try {
     await dx.recordPricing(await actorOrThrow(), clientId, payload.diagnosis, { fee: payload.fee, hours: payload.hours });
@@ -73,6 +74,32 @@ export async function submitPublicDiagnosisAction(token: string, fd: FormData): 
   let target = `/diagnostico/${token}?ok=1`;
   try {
     await dx.submitDiagnosisByToken(token, formObject(fd, { arrays: ["services"] }));
+  } catch (e) {
+    unstable_rethrow(e);
+    const m = msg(e);
+    if (!m) throw e;
+    target = `/diagnostico/${token}?erro=${encodeURIComponent(m)}`;
+  }
+  redirect(target);
+}
+
+/** Link do mapeamento para um lead (o lead responde sem login). */
+export async function createLeadDiagnosisLinkAction(leadId: string): Promise<void> {
+  await ld.createLeadDiagnosisLink(await actorOrThrow(), leadId);
+  revalidatePath(`/crm/${leadId}`);
+  redirect(`/crm/${leadId}?dx=link`);
+}
+
+export async function revokeLeadDiagnosisLinkAction(leadId: string): Promise<void> {
+  await ld.revokeLeadDiagnosisLink(await actorOrThrow(), leadId);
+  revalidatePath(`/crm/${leadId}`);
+  redirect(`/crm/${leadId}`);
+}
+
+export async function submitPublicLeadDiagnosisAction(token: string, fd: FormData): Promise<void> {
+  let target = `/diagnostico/${token}?ok=1`;
+  try {
+    await ld.submitLeadDiagnosisByToken(token, formObject(fd, { arrays: ["services"] }));
   } catch (e) {
     unstable_rethrow(e);
     const m = msg(e);

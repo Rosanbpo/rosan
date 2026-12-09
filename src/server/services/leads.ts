@@ -3,6 +3,7 @@ import { dbDateToLocalDate, localDateToDbDate } from "@/domain/dates";
 import { conversionRate, weightedForecast } from "@/domain/crm";
 import { LEAD_STAGES, type LeadStage } from "@/domain/enums";
 import { assertCan, NotFoundError, ValidationError, type Actor } from "@/domain/permissions";
+import { toColumns, type Answers } from "@/domain/diagnosis-form";
 import { prisma } from "../db";
 import { leadActivitySchema, leadSchema, leadStageSchema, parseInput } from "../validation";
 import { recordAudit } from "./audit";
@@ -193,6 +194,13 @@ export async function convertLeadToClient(actor: Actor, id: string) {
         managerId: null,
       },
     });
+    // O mapeamento respondido pelo lead vira o mapeamento do cliente (base da precificação e do acompanhamento).
+    const answers = lead.mappingAnswers && typeof lead.mappingAnswers === "object" ? (lead.mappingAnswers as Answers) : null;
+    if (answers) {
+      await tx.clientDiagnosis.create({
+        data: { clientId: client.id, organizationId: actor.organizationId, ...toColumns(answers), answers: answers as unknown as object, source: "CLIENTE", submittedAt: lead.mappingSubmittedAt ?? new Date(), viewedAt: new Date() },
+      });
+    }
     await tx.lead.update({
       where: { id },
       data: { convertedClientId: client.id, stage: "GANHO", closedAt: lead.closedAt ?? new Date(), lostReason: null },

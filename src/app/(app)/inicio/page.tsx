@@ -49,8 +49,8 @@ export default async function InicioPage() {
   const portal = await portalOverview(actor);
   const concluded = d.clientsToday.filter((c) => c.flow === "CONCLUIDO").length;
   const dxItems = [
-    ...(dx.unseen.length ? [{ tone: "warning" as const, emoji: "", title: dx.unseen.length === 1 ? "1 cliente respondeu o diagnóstico" : `${dx.unseen.length} clientes responderam o diagnóstico`, text: dx.unseen.map((u) => u.name).slice(0, 3).join(", "), href: `/clientes/${dx.unseen[0]!.clientId}?aba=dados`, cta: "Ver respostas" }] : []),
-    ...(dx.waiting.length ? [{ tone: "info" as const, emoji: "", title: `${dx.waiting.length} diagnóstico${dx.waiting.length > 1 ? "s" : ""} aguardando resposta`, text: dx.waiting.map((w) => w.name).slice(0, 3).join(", "), href: "/clientes", cta: "Ver clientes" }] : []),
+    ...(dx.unseen.length ? [{ tone: "warning" as const, emoji: "", title: dx.unseen.length === 1 ? "1 cliente respondeu o mapeamento" : `${dx.unseen.length} clientes responderam o mapeamento`, text: dx.unseen.map((u) => u.name).slice(0, 3).join(", "), href: `/clientes/${dx.unseen[0]!.clientId}?aba=dados`, cta: "Ver respostas" }] : []),
+    ...(dx.waiting.length ? [{ tone: "info" as const, emoji: "", title: `${dx.waiting.length} mapeamento${dx.waiting.length > 1 ? "s" : ""} aguardando resposta`, text: dx.waiting.map((w) => w.name).slice(0, 3).join(", "), href: "/clientes", cta: "Ver clientes" }] : []),
   ];
   const attention = [...d.insights, ...dxItems].sort((a, b) => TONE_ORDER[a.tone] - TONE_ORDER[b.tone]);
   const first = actor.name.split(" ")[0];

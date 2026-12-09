@@ -1774,7 +1774,7 @@ export default async function ClientPage({
           )}
 
           {aba === "dados" && !pfOnly && vol && (
-            <Fold title="Diagnóstico e volume" open={!!(sp.dx || sp.dxerro)}>
+            <Fold title="Mapeamento e volume" open={!!(sp.dx || sp.dxerro)}>
               <DiagnosisPanel
                 clientId={id}
                 diagnosis={vol.diagnosis}

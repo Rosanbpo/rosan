@@ -53,7 +53,7 @@ export function DiagnosisWizard({ pages, titles }: { pages: React.ReactNode[]; t
           <button type="button" onClick={back} className="btn-secondary px-5 py-2.5 text-base">← Voltar</button>
         )}
         {last ? (
-          <button type="submit" className="btn-primary px-6 py-2.5 text-base">Enviar diagnóstico</button>
+          <button type="submit" className="btn-primary px-6 py-2.5 text-base">Enviar mapeamento</button>
         ) : (
           <button type="button" onClick={next} className="btn-primary px-6 py-2.5 text-base">Próximo →</button>
         )}

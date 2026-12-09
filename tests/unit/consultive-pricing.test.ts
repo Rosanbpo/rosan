@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyze, chargedHourRate, recommend, type Diagnosis } from "@/domain/consultive-pricing";
+import { analyze, chargedHourRate, DEFAULT_TIMES, recommend, type Diagnosis } from "@/domain/consultive-pricing";
 
 const a = { minimumWage: 1621, hourCost: 40, overheadPct: 15, taxPct: 6 };
 const d: Diagnosis = { regime: "SIMPLES", revenue: 80_000, bankAccounts: 2, statementLines: 600, entries: 200, employees: 3, inventory: false, multiCnpj: false, cardsAndMarketplaces: false, books: "ORGANIZADA", catchUpMonths: 0, wantsReports: true };
@@ -36,5 +36,27 @@ describe("acompanhamento de movimentação", () => {
     expect(r.level).toBe("reajustar");
     expect(r.growth).toBeCloseTo(0.5, 1);
     expect(r.suggestedFee).not.toBeNull();
+  });
+});
+
+describe("análise por serviço (custos e tempos editáveis)", () => {
+  const base = { regime: "SIMPLES" as const, revenue: 50000, bankAccounts: 1, statementLines: 300, entries: 100, employees: 0, inventory: false, multiCnpj: false, cardsAndMarketplaces: false, books: "ORGANIZADA" as const, catchUpMonths: 0, wantsReports: false };
+  const pa = { minimumWage: 1621, hourCost: null, overheadPct: 15, taxPct: 6 };
+  it("soma as horas do detalhamento aplicando o fator", () => {
+    const an = analyze(base, pa);
+    const sum = an.breakdown.reduce((s, r) => s + r.minutes, 0);
+    expect(an.minutes).toBe(Math.round(sum * an.factor));
+  });
+  it("serviços extras aumentam as horas", () => {
+    const more = analyze({ ...base, extra: { invoices: 40, boletos: 30, meeting: "ONLINE" } }, pa);
+    expect(more.minutes).toBeGreaterThan(analyze(base, pa).minutes);
+    expect(more.breakdown.length).toBeGreaterThan(analyze(base, pa).breakdown.length);
+  });
+  it("respeita os tempos configurados", () => {
+    const slow = analyze(base, { ...pa, times: { ...DEFAULT_TIMES, bankAccountMin: 180 } });
+    expect(slow.minutes).toBeGreaterThan(analyze(base, pa).minutes);
+  });
+  it("soma o custo do sistema só quando escolhido", () => {
+    expect(analyze(base, { ...pa, systemCost: 100 }).realCost).toBeCloseTo(analyze(base, pa).realCost + 100, 2);
   });
 });

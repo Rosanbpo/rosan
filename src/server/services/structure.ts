@@ -21,7 +21,7 @@ export const EXTRA_ITEMS: Array<{ key: string; title: string; href: string | nul
   { key: "extra:contrato", title: "Modelo de contrato revisado pelo advogado", href: "/contratos", area: "comercial" },
   { key: "extra:distrato", title: "Modelo de distrato revisado", href: "/contratos", area: "comercial" },
   { key: "extra:regras", title: "Regras comerciais: valor mínimo, fidelidade, reajuste, multa e cobrança", href: null, area: "comercial" },
-  { key: "extra:diagnostico", title: "Diagnóstico do cliente (perguntas e texto)", href: "/clientes", area: "comercial" },
+  { key: "extra:diagnostico", title: "Mapeamento do cliente (perguntas e texto)", href: "/clientes", area: "comercial" },
   { key: "extra:trilha", title: "Trilha de conhecimento da equipe nova", href: "/biblioteca?secao=trilha", area: "equipe" },
   { key: "extra:acessos", title: "Quem vê o quê na biblioteca (por pessoa)", href: "/biblioteca?secao=acessos", area: "equipe" },
 ];
@@ -62,7 +62,7 @@ export async function structureOverview(actor: Actor): Promise<StructureArea[]> 
     },
     { id: "pops", emoji: "📖", title: "Processos (POPs)", hint: "Passo a passo de como a Rosan trabalha.", items: pops.map((p) => item(`pop:${p.id}`, p.title, `/pops/${p.id}`)) },
     {
-      id: "comercial", emoji: "💼", title: "Comercial e apresentação", hint: "Slides, precificação, proposta, contrato e diagnóstico.",
+      id: "comercial", emoji: "💼", title: "Comercial e apresentação", hint: "Slides, precificação, proposta, contrato e mapeamento.",
       items: EXTRA_ITEMS.filter((x) => x.area === "comercial").map((x) => item(x.key, x.title, x.href)),
     },
     {

@@ -1,0 +1,1 @@
+ALTER TABLE "PricingSettings" ADD COLUMN "systemCost" DECIMAL(10,2) NOT NULL DEFAULT 0;

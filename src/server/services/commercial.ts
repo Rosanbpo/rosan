@@ -4,7 +4,7 @@ import { clientScope } from "./access";
 
 const num = (v: unknown) => (v === null || v === undefined ? 0 : Number(v));
 
-/** Resumo de toda a parte comercial: leads, diagnósticos, propostas e contratos. */
+/** Resumo de toda a parte comercial: leads, mapeamentos, propostas e contratos. */
 export async function commercialSummary(actor: Actor) {
   assertCan(actor, "crm.manage");
   const org = actor.organizationId;
@@ -44,7 +44,7 @@ export async function commercialSummary(actor: Actor) {
   const todayStr = now.toISOString().slice(0, 10);
   const followUpsOverdue = open.filter((l) => l.nextActionAt && l.nextActionAt.toISOString().slice(0, 10) < todayStr).length;
 
-  // Diagnósticos (por cliente)
+  // Mapeamentos (por cliente)
   const sentDx = diagnoses.filter((d) => d.token);
   const answeredDx = diagnoses.filter((d) => d.source === "CLIENTE" && d.submittedAt);
   const waitingDx = diagnoses.filter((d) => d.token && !d.submittedAt);

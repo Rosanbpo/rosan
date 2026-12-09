@@ -40,9 +40,9 @@ export async function DiagnosisPanel({ clientId, diagnosis, rows, manage, flash 
   return (
     <div className="mt-6 space-y-5">
       {flash.erro && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{flash.erro}</p>}
-      {flash.dx && !flash.erro && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{flash.dx === "link" ? "Link gerado. Copie e envie ao cliente." : flash.dx === "volume" ? "Movimentação salva." : "Diagnóstico salvo."}</p>}
+      {flash.dx && !flash.erro && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{flash.dx === "link" ? "Link gerado. Copie e envie ao cliente." : flash.dx === "volume" ? "Movimentação salva." : "Mapeamento salvo."}</p>}
 
-      <Card title="🧭 Diagnóstico do cliente" description="Base da precificação. Preenchido por nós ou pelo próprio cliente, pelo link.">
+      <Card title="🧭 Mapeamento do cliente" description="Base da precificação. Preenchido por nós ou pelo próprio cliente, pelo link.">
         {diagnosis ? (
           <div className="mb-4 grid gap-4 md:grid-cols-3">
             {chips("Bancos", "🏦", diagnosis.banks)}
@@ -50,7 +50,7 @@ export async function DiagnosisPanel({ clientId, diagnosis, rows, manage, flash 
             {chips("Cartões e maquininhas", "💳", diagnosis.cards)}
           </div>
         ) : (
-          <p className="mb-4 text-sm text-slate-600">Ainda não há diagnóstico. Envie o link para o cliente preencher ou lance manualmente abaixo.</p>
+          <p className="mb-4 text-sm text-slate-600">Ainda não há mapeamento. Envie o link para o cliente preencher ou lance manualmente abaixo.</p>
         )}
         {diagnosis && (
           <p className="mb-4 text-xs text-slate-500">
@@ -64,12 +64,12 @@ export async function DiagnosisPanel({ clientId, diagnosis, rows, manage, flash 
               <form action={createDiagnosisLinkAction.bind(null, clientId)}><button type="submit" className="btn-secondary btn-sm">🔗 {link ? "Gerar novo link" : "Gerar link para o cliente"}</button></form>
               {link && <form action={revokeDiagnosisLinkAction.bind(null, clientId)}><button type="submit" className="btn-secondary btn-sm">Desativar link</button></form>}
             </div>
-            {link && <input readOnly value={link} className="input text-xs" aria-label="Link do diagnóstico" />}
+            {link && <input readOnly value={link} className="input text-xs" aria-label="Link do mapeamento" />}
             <details className="rounded-xl border border-hair p-4" open={!diagnosis}>
               <summary className="cursor-pointer text-sm font-medium text-brand-900">✍️ Lançar ou editar manualmente (as perguntas não são obrigatórias aqui)</summary>
               <form action={saveDiagnosisAction.bind(null, clientId)} className="mt-4 space-y-4">
                 <DiagnosisQuestionnaire answers={prefill} required={false} />
-                <button type="submit" className="btn-primary">Salvar diagnóstico</button>
+                <button type="submit" className="btn-primary">Salvar mapeamento</button>
               </form>
             </details>
           </div>
@@ -77,7 +77,7 @@ export async function DiagnosisPanel({ clientId, diagnosis, rows, manage, flash 
       </Card>
 
       {diagnosis?.answers && !(diagnosis.answers as Answers).__draft ? (
-        <Card title="📋 Respostas do diagnóstico" description="Tudo o que foi informado, por etapa.">
+        <Card title="📋 Respostas do mapeamento" description="Tudo o que foi informado, por etapa.">
           <details>
             <summary className="cursor-pointer text-sm font-medium text-brand-900">Ver as {ALL_QUESTIONS.length} respostas</summary>
             <div className="mt-4 space-y-5">
