@@ -28,6 +28,10 @@ const SERVICES = [
   "Emissão de boletos",
   "Emissão de notas fiscais",
   "Agendamento de pagamentos",
+  "Cobrança automática dos clientes",
+  "Envio dos documentos para a contabilidade",
+  "Lembretes de vencimento por WhatsApp",
+  "Consultoria financeira",
   "Relatórios (inadimplentes, contas a pagar, DRE e fluxo de caixa)",
   "Reunião mensal de análise dos resultados",
 ];
@@ -66,6 +70,7 @@ export const DIAGNOSIS_SECTIONS: Section[] = [
       { key: "payablesCount", label: "Quantas contas a pagar por mês?", type: "number", hint: "Fornecedores, aluguel, impostos, folha, internet... Some todas." },
       { key: "invoicesCount", label: "Quantas notas fiscais são emitidas por mês?", type: "number", hint: "Se não emite, digite 0." },
       { key: "boletosCount", label: "Quantos boletos são emitidos por mês?", type: "number", hint: "Se não emite, digite 0." },
+      { key: "manualReceivables", label: "Quantos clientes pagam manualmente por mês?", type: "number", hint: "Pix, transferência ou dinheiro que alguém precisa conferir um a um. Se não tem, digite 0." },
       { key: "contractsActive", label: "Quantos contratos ativos com receita fixa (recorrente)?", type: "number", hint: "Se não tem, digite 0." },
       { key: "newContractsMonth", label: "Quantos contratos novos, em média, por mês?", type: "number", hint: "Se não tem, digite 0." },
       { key: "statementLines", label: "Quantas movimentações aparecem nos extratos por mês, somando todas as contas?", type: "number", hint: "Olhe o extrato de um mês e some as linhas de todas as contas." },
@@ -99,6 +104,8 @@ export const DIAGNOSIS_SECTIONS: Section[] = [
     id: "busca", emoji: "🎯", title: "O que você procura", intro: "Para montar a proposta certa.",
     questions: [
       { key: "services", label: "Quais serviços você deseja?", type: "checks", options: SERVICES, hint: "Marque pelo menos um." },
+      { key: "meetingMode", label: "Como prefere a reunião mensal de resultados?", type: "radio", options: ["Online", "Presencial", "Não quero reunião"] },
+      { key: "consultingLevel", label: "Quer consultoria financeira além da rotina?", type: "radio", options: ["Não", "Análises estratégicas", "Planejamento completo"] },
       { key: "outsourceBoletos", label: "Deseja terceirizar a emissão de boletos?", type: "radio", options: ["Sim", "Não", "Não emito boletos"] },
       { key: "outsourceInvoices", label: "Deseja terceirizar a emissão de notas fiscais?", type: "radio", options: ["Sim", "Não", "Outro prestador já faz", "Não emito notas fiscais"] },
       { key: "painPoints", label: "O que você busca com a terceirização financeira? Qual a sua maior dor?", type: "textarea", hint: "O que quer ver e controlar no dia a dia." },
@@ -175,7 +182,29 @@ export function toColumns(a: Answers) {
   const cardCount = num(a, "cardsCount");
   const machines = num(a, "machinesCount");
   const notes = [str(a, "painPoints") && `Busca: ${str(a, "painPoints")}`, str(a, "specificNeeds") && !isNo(str(a, "specificNeeds")) ? `Necessidades: ${str(a, "specificNeeds")}` : ""].filter(Boolean).join("\n");
+  const hasReports = services.some((s) => s.startsWith("Relatórios"));
+  const hasMeeting = services.some((s) => s.startsWith("Reunião"));
+  const meetingMode = str(a, "meetingMode");
+  const consulting = str(a, "consultingLevel");
+  const erp = str(a, "erpName");
+  const onlinePlatforms = str(a, "onlinePlatforms") && !isNo(str(a, "onlinePlatforms")) ? 1 : 0;
+  const pricingExtra = {
+    manualReceivables: num(a, "manualReceivables"),
+    invoices: num(a, "invoicesCount"),
+    boletos: num(a, "boletosCount"),
+    cards: cardCount,
+    platforms: Math.min(2, machines + onlinePlatforms) as 0 | 1 | 2,
+    schedulesPayments: services.includes("Agendamento de pagamentos"),
+    autoBilling: services.includes("Cobrança automática dos clientes"),
+    sendsToAccounting: services.includes("Envio dos documentos para a contabilidade"),
+    whatsapp: services.includes("Lembretes de vencimento por WhatsApp"),
+    reports: hasReports ? (hasMeeting ? "FULL" : "BASIC") : "NONE",
+    meeting: hasMeeting ? (meetingMode === "Presencial" ? "PRESENCIAL" : "ONLINE") : "NONE",
+    consulting: consulting === "Planejamento completo" ? "COMPLETO" : consulting === "Análises estratégicas" ? "ANALISES" : "NONE",
+    erp: erp && !isNo(erp) ? erp : "",
+  };
   return {
+    pricingExtra,
     regime: regimeMap[str(a, "regime")] ?? "SIMPLES",
     revenue: moneyValue(str(a, "revenue")) ?? 0,
     bankAccounts: num(a, "bankAccounts"),
