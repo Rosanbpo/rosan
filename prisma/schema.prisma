@@ -677,11 +677,12 @@ model Lead {
   notes             String?
   /// Respostas do Diagnóstico gratuito: [{ pergunta, resposta }]. Vem da rota /api/leads/diagnostico.
   diagnosticAnswers Json?
-  /// Link público para o lead responder o diagnóstico (30 dias) e rascunho do que ele já digitou.
-  diagnosticToken       String?   @unique
-  diagnosticTokenAt     DateTime?
-  diagnosticSubmittedAt DateTime?
-  diagnosticDraft       Json?
+  /// Mapeamento (questionário usado para precificar e montar a proposta): link público (30 dias), respostas e rascunho.
+  mappingToken       String?   @unique
+  mappingTokenAt     DateTime?
+  mappingSubmittedAt DateTime?
+  mappingAnswers     Json?
+  mappingDraft       Json?
   convertedClientId String?
   closedAt          DateTime?
   createdAt         DateTime  @default(now())

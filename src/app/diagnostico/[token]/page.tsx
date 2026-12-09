@@ -14,7 +14,7 @@ export default async function PublicDiagnosisPage({ params, searchParams }: { pa
   const leadRow = clientRow ? null : await leadByDiagnosisToken(token);
   const row = clientRow ?? leadRow;
   const name = clientRow ? clientRow.client.tradeName : leadRow?.companyName ?? "";
-  const answers = ((clientRow ? clientRow.answers : leadRow?.diagnosticDraft) ?? {}) as Answers;
+  const answers = ((clientRow ? clientRow.answers : leadRow?.mappingDraft) ?? {}) as Answers;
   const submit = clientRow ? submitPublicDiagnosisAction.bind(null, token) : submitPublicLeadDiagnosisAction.bind(null, token);
   return (
     <div className="min-h-screen bg-gradient-to-b from-brand-50 to-white">

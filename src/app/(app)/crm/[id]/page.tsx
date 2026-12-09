@@ -7,6 +7,7 @@ import { can } from "@/domain/permissions";
 import { Card, PageHeader } from "@/components/ui/layout";
 import { ActionForm, Field, SubmitButton } from "@/components/ui/action-form";
 import { ConfirmAction } from "@/components/confirm-action";
+import { DIAGNOSIS_SECTIONS, displayAnswer, type Answers } from "@/domain/diagnosis-form";
 import { CopyButton } from "@/components/copy-button";
 import { createLeadDiagnosisLinkAction, revokeLeadDiagnosisLinkAction } from "@/app/actions/diagnosis";
 import { addLeadActivityAction, changeLeadStageAction, convertLeadAction } from "@/app/actions/crm";
@@ -34,7 +35,8 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const proposals = await proposalsOfLead(actor, id);
   const stage = lead.stage as LeadStage;
   const h = await headers();
-  const diagLink = lead.diagnosticToken ? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? ""}/diagnostico/${lead.diagnosticToken}` : null;
+  const diagLink = lead.mappingToken ? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? ""}/diagnostico/${lead.mappingToken}` : null;
+  const mapping = lead.mappingAnswers && typeof lead.mappingAnswers === "object" ? (lead.mappingAnswers as Answers) : null;
   const canConvert = can(actor, "clients.manage") && !lead.convertedClientId;
 
   return (
@@ -193,12 +195,12 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               </ul>
             </Card>
           )}
-          <Card title="Diagnóstico para o lead responder" description="Gere um link, copie e envie pelo WhatsApp. As respostas chegam aqui no lead.">
+          <Card title="Mapeamento do lead" description="O diagnóstico completo que usamos para precificar e montar a proposta. Gere o link, copie e envie pelo WhatsApp: as respostas chegam aqui.">
             <div className="space-y-3">
-              {lead.diagnosticSubmittedAt && <p className="text-xs text-emerald-700">📨 Respondido pelo lead em {fmtDateTime(lead.diagnosticSubmittedAt)}</p>}
+              {lead.mappingSubmittedAt && <p className="text-xs text-emerald-700">📨 Mapeamento respondido pelo lead em {fmtDateTime(lead.mappingSubmittedAt)}</p>}
               <div className="flex flex-wrap items-center gap-2">
                 <form action={createLeadDiagnosisLinkAction.bind(null, id)}>
-                  <button type="submit" className="btn-secondary btn-sm">🔗 {diagLink ? "Gerar novo link" : "Gerar link do diagnóstico"}</button>
+                  <button type="submit" className="btn-secondary btn-sm">🔗 {diagLink ? "Gerar novo link" : "Gerar link do mapeamento"}</button>
                 </form>
                 {diagLink && <CopyButton text={diagLink} label="Copiar link" />}
                 {diagLink && (
@@ -207,8 +209,28 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                   </form>
                 )}
               </div>
-              {diagLink && <input readOnly value={diagLink} className="input text-xs" aria-label="Link do diagnóstico" />}
+              {diagLink && <input readOnly value={diagLink} className="input text-xs" aria-label="Link do mapeamento" />}
               {diagLink && <p className="text-xs text-slate-500">O link vale por 30 dias.</p>}
+              {mapping && (
+                <>
+                  <Link href={`/precificacao?lead=${id}`} className="btn-primary btn-sm inline-flex">💰 Precificar com estas respostas</Link>
+                  <div className="space-y-4 border-t border-hair pt-4">
+                    {DIAGNOSIS_SECTIONS.map((sec) => {
+                      const rows = sec.questions.map((q) => ({ q, v: displayAnswer(mapping, q) })).filter((r) => r.v);
+                      return rows.length ? (
+                        <div key={sec.id}>
+                          <p className="text-xs font-semibold text-brand-900">{sec.emoji} {sec.title}</p>
+                          <dl className="mt-1 space-y-1 text-sm">
+                            {rows.map(({ q, v }) => (
+                              <div key={q.key}><dt className="text-xs text-slate-500">{q.label}</dt><dd className="font-medium text-slate-800">{v}</dd></div>
+                            ))}
+                          </dl>
+                        </div>
+                      ) : null;
+                    })}
+                  </div>
+                </>
+              )}
             </div>
           </Card>
           {Array.isArray(lead.diagnosticAnswers) && lead.diagnosticAnswers.length > 0 && (
