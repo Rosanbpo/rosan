@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { FileText, Pencil } from "lucide-react";
 import { LEAD_ACTIVITY_KINDS, LEAD_ACTIVITY_LABEL, LEAD_STAGES, LEAD_STAGE_LABEL, type LeadStage } from "@/domain/enums";
 import { dbDateToLocalDate } from "@/domain/dates";
@@ -6,6 +7,8 @@ import { can } from "@/domain/permissions";
 import { Card, PageHeader } from "@/components/ui/layout";
 import { ActionForm, Field, SubmitButton } from "@/components/ui/action-form";
 import { ConfirmAction } from "@/components/confirm-action";
+import { CopyButton } from "@/components/copy-button";
+import { createLeadDiagnosisLinkAction, revokeLeadDiagnosisLinkAction } from "@/app/actions/diagnosis";
 import { addLeadActivityAction, changeLeadStageAction, convertLeadAction } from "@/app/actions/crm";
 import { fmtDateTime, fmtLocalDate, fmtMoney } from "@/lib/format";
 import { requirePermission } from "@/server/context";
@@ -30,6 +33,8 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const [journey, people] = await Promise.all([journeyForLead(actor, id, todayStr), assignableUsers(actor)]);
   const proposals = await proposalsOfLead(actor, id);
   const stage = lead.stage as LeadStage;
+  const h = await headers();
+  const diagLink = lead.diagnosticToken ? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? ""}/diagnostico/${lead.diagnosticToken}` : null;
   const canConvert = can(actor, "clients.manage") && !lead.convertedClientId;
 
   return (
@@ -188,6 +193,24 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               </ul>
             </Card>
           )}
+          <Card title="Diagnóstico para o lead responder" description="Gere um link, copie e envie pelo WhatsApp. As respostas chegam aqui no lead.">
+            <div className="space-y-3">
+              {lead.diagnosticSubmittedAt && <p className="text-xs text-emerald-700">📨 Respondido pelo lead em {fmtDateTime(lead.diagnosticSubmittedAt)}</p>}
+              <div className="flex flex-wrap items-center gap-2">
+                <form action={createLeadDiagnosisLinkAction.bind(null, id)}>
+                  <button type="submit" className="btn-secondary btn-sm">🔗 {diagLink ? "Gerar novo link" : "Gerar link do diagnóstico"}</button>
+                </form>
+                {diagLink && <CopyButton text={diagLink} label="Copiar link" />}
+                {diagLink && (
+                  <form action={revokeLeadDiagnosisLinkAction.bind(null, id)}>
+                    <button type="submit" className="btn-secondary btn-sm">Desativar link</button>
+                  </form>
+                )}
+              </div>
+              {diagLink && <input readOnly value={diagLink} className="input text-xs" aria-label="Link do diagnóstico" />}
+              {diagLink && <p className="text-xs text-slate-500">O link vale por 30 dias.</p>}
+            </div>
+          </Card>
           {Array.isArray(lead.diagnosticAnswers) && lead.diagnosticAnswers.length > 0 && (
             <Card title="Respostas do diagnóstico gratuito">
               <dl className="space-y-3 text-sm">
