@@ -80,7 +80,7 @@ export function ProposalDocument({ proposal: p, issuer }: { proposal: ProposalDo
         <div className="grid grid-cols-[1fr_64mm] gap-[6mm]">
           <div>
             <p className="doc-eyebrow">Nossa proposta</p>
-            <p className="doc-serif mt-[1.5mm] border-l-[1mm] border-[#b08d57] pl-[4mm] text-[10.5pt] leading-snug text-[#0b1632]">{intro}</p>
+            <p className="font-lora mt-[1.5mm] border-l-[1mm] border-[#b08d57] pl-[4mm] text-[10.5pt] leading-snug text-[#0b1632]">{intro}</p>
           </div>
           <div className="rounded-[1.5mm] bg-[#0b1632] px-[5mm] py-[4.5mm] text-[#f3e7cc]">
             <p className="text-[7pt] tracking-[0.28em] text-[#b08d57] uppercase">Investimento mensal</p>
