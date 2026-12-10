@@ -17,7 +17,7 @@ const lora = localFont({
     { path: "../../node_modules/@fontsource-variable/lora/files/lora-latin-wght-normal.woff2", style: "normal", weight: "400 700" },
     { path: "../../node_modules/@fontsource-variable/lora/files/lora-latin-wght-italic.woff2", style: "italic", weight: "400 700" },
   ],
-  variable: "--font-lora",
+  variable: "--font-lora-src",
   display: "swap",
 });
 const montserrat = localFont({
