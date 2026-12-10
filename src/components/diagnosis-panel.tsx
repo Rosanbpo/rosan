@@ -53,7 +53,8 @@ export async function DiagnosisPanel({ clientId, diagnosis, rows, manage, flash 
           <p className="mb-4 text-sm text-slate-600">Ainda não há mapeamento. Envie o link para o cliente preencher ou lance manualmente abaixo.</p>
         )}
         {diagnosis && (
-          <p className="mb-4 text-xs text-slate-500">
+          <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+            {!!diagnosis.answers && !(diagnosis.answers as Answers).__draft ? <a href={`/clientes/${clientId}/mapeamento.pdf`} className="btn-secondary btn-sm">📄 Baixar respostas em PDF</a> : null}
             {diagnosis.source === "CLIENTE" && diagnosis.submittedAt ? `📨 Respondido pelo cliente em ${diagnosis.submittedAt.toLocaleDateString("pt-BR")}` : "✍️ Lançado manualmente"}
             {priced ? ` · Precificado em ${fmtMoney(priced)}/mês${diagnosis.pricedHours ? ` (${Number(diagnosis.pricedHours).toLocaleString("pt-BR")} h)` : ""}` : ""}
           </p>

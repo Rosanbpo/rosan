@@ -10,6 +10,8 @@ export interface Question {
   type: QType;
   hint?: string;
   options?: string[];
+  /** Pergunta que pode ficar em branco (ex.: CNPJ de quem ainda não abriu a empresa). */
+  optional?: boolean;
   /** Radio com opção "Outro": exige o texto em `${key}Other`. */
   other?: boolean;
 }
@@ -28,14 +30,12 @@ const SERVICES = [
   "Emissão de boletos",
   "Emissão de notas fiscais",
   "Agendamento de pagamentos",
-  "Cobrança automática dos clientes",
-  "Envio dos documentos para a contabilidade",
-  "Consultoria financeira",
   "Relatórios (inadimplentes, contas a pagar, DRE e fluxo de caixa)",
   "Reunião mensal de análise dos resultados",
 ];
 
-export const REGIMES = ["MEI", "Simples Nacional", "Lucro Presumido", "Lucro Real", "Não sei"] as const;
+export const REGIMES = ["MEI", "Simples Nacional", "Lucro Presumido", "Lucro Real", "Ainda não tenho CNPJ", "Não sei"] as const;
+export const HAS_CNPJ = ["Sim, já tenho CNPJ", "Ainda não tenho CNPJ"] as const;
 export const BOOKS = ["Organizado", "Parcialmente organizado", "Desorganizado"] as const;
 
 export const DIAGNOSIS_SECTIONS: Section[] = [
@@ -46,7 +46,8 @@ export const DIAGNOSIS_SECTIONS: Section[] = [
       { key: "contactPhone", label: "Qual é o seu WhatsApp, com DDD?", type: "tel" },
       { key: "contactEmail", label: "Qual é o seu e-mail?", type: "email" },
       { key: "companyName", label: "Qual é o nome da empresa?", type: "text" },
-      { key: "cnpj", label: "Qual é o CNPJ?", type: "text", hint: "Só números ou com pontos e traço." },
+      { key: "hasCnpj", label: "A empresa já tem CNPJ?", type: "radio", options: [...HAS_CNPJ], hint: "Se ainda vai abrir a empresa, sem problema: marque que ainda não tem." },
+      { key: "cnpj", label: "Qual é o CNPJ?", type: "text", optional: true, hint: "Preencha se já tiver. Só números ou com pontos e traço." },
       { key: "segment", label: "Qual é a área de atuação?", type: "text", hint: "Ex.: loja de roupa, restaurante, advocacia." },
     ],
   },
@@ -69,7 +70,6 @@ export const DIAGNOSIS_SECTIONS: Section[] = [
       { key: "payablesCount", label: "Quantas contas a pagar por mês?", type: "number", hint: "Fornecedores, aluguel, impostos, folha, internet... Some todas." },
       { key: "invoicesCount", label: "Quantas notas fiscais são emitidas por mês?", type: "number", hint: "Se não emite, digite 0." },
       { key: "boletosCount", label: "Quantos boletos são emitidos por mês?", type: "number", hint: "Se não emite, digite 0." },
-      { key: "manualReceivables", label: "Quantos clientes pagam manualmente por mês?", type: "number", hint: "Pix, transferência ou dinheiro que alguém precisa conferir um a um. Se não tem, digite 0." },
       { key: "contractsActive", label: "Quantos contratos ativos com receita fixa (recorrente)?", type: "number", hint: "Se não tem, digite 0." },
       { key: "newContractsMonth", label: "Quantos contratos novos, em média, por mês?", type: "number", hint: "Se não tem, digite 0." },
       { key: "statementLines", label: "Quantas movimentações aparecem nos extratos por mês, somando todas as contas?", type: "number", hint: "Olhe o extrato de um mês e some as linhas de todas as contas." },
@@ -103,7 +103,6 @@ export const DIAGNOSIS_SECTIONS: Section[] = [
     id: "busca", emoji: "🎯", title: "O que você procura", intro: "Para montar a proposta certa.",
     questions: [
       { key: "services", label: "Quais serviços você deseja?", type: "checks", options: SERVICES, hint: "Marque pelo menos um." },
-      { key: "consultingLevel", label: "Quer consultoria financeira além da rotina?", type: "radio", options: ["Não", "Análises estratégicas", "Planejamento completo"] },
       { key: "outsourceBoletos", label: "Deseja terceirizar a emissão de boletos?", type: "radio", options: ["Sim", "Não", "Não emito boletos"] },
       { key: "outsourceInvoices", label: "Deseja terceirizar a emissão de notas fiscais?", type: "radio", options: ["Sim", "Não", "Outro prestador já faz", "Não emito notas fiscais"] },
       { key: "painPoints", label: "O que você busca com a terceirização financeira? Qual a sua maior dor?", type: "textarea", hint: "O que quer ver e controlar no dia a dia." },
@@ -143,6 +142,7 @@ export function missingQuestions(a: Answers): Question[] {
   const bad: Question[] = [];
   for (const q of ALL_QUESTIONS) {
     const v = a[q.key];
+    if (q.optional && !(q.key === "cnpj" && hasCnpj(a))) continue;
     let ok: boolean;
     switch (q.type) {
       case "checks": ok = Array.isArray(v) && v.length > 0; break;
@@ -164,6 +164,11 @@ export function moneyValue(s: string): number | null {
   return Number.isFinite(n) && n >= 0 && n < 1_000_000_000 && /\d/.test(s) ? n : null;
 }
 
+/** A pessoa disse que a empresa já tem CNPJ (então ele é obrigatório e precisa ser válido). */
+export function hasCnpj(a: Answers): boolean {
+  return a.hasCnpj === HAS_CNPJ[0];
+}
+
 const num = (a: Answers, k: string) => {
   const v = a[k];
   return typeof v === "string" && /^\d+$/.test(v) ? Number(v) : 0;
@@ -173,7 +178,7 @@ const str = (a: Answers, k: string) => (typeof a[k] === "string" ? (a[k] as stri
 
 /** Converte as respostas nos campos que alimentam a precificação. */
 export function toColumns(a: Answers) {
-  const regimeMap: Record<string, "MEI" | "SIMPLES" | "PRESUMIDO" | "REAL"> = { MEI: "MEI", "Simples Nacional": "SIMPLES", "Lucro Presumido": "PRESUMIDO", "Lucro Real": "REAL", "Não sei": "SIMPLES" };
+  const regimeMap: Record<string, "MEI" | "SIMPLES" | "PRESUMIDO" | "REAL"> = { MEI: "MEI", "Simples Nacional": "SIMPLES", "Lucro Presumido": "PRESUMIDO", "Lucro Real": "REAL", "Ainda não tenho CNPJ": "SIMPLES", "Não sei": "SIMPLES" };
   const booksMap: Record<string, "ORGANIZADA" | "PARCIAL" | "DESORGANIZADA"> = { Organizado: "ORGANIZADA", "Parcialmente organizado": "PARCIAL", Desorganizado: "DESORGANIZADA" };
   const services = Array.isArray(a.services) ? a.services : [];
   const list = (...parts: string[]) => parts.map((p) => p.trim()).filter((p) => p && !isNo(p)).join(", ");
@@ -182,21 +187,19 @@ export function toColumns(a: Answers) {
   const notes = [str(a, "painPoints") && `Busca: ${str(a, "painPoints")}`, str(a, "specificNeeds") && !isNo(str(a, "specificNeeds")) ? `Necessidades: ${str(a, "specificNeeds")}` : ""].filter(Boolean).join("\n");
   const hasReports = services.some((s) => s.startsWith("Relatórios"));
   const hasMeeting = services.some((s) => s.startsWith("Reunião"));
-  const consulting = str(a, "consultingLevel");
   const erp = str(a, "erpName");
   const onlinePlatforms = str(a, "onlinePlatforms") && !isNo(str(a, "onlinePlatforms")) ? 1 : 0;
   const pricingExtra = {
-    manualReceivables: num(a, "manualReceivables"),
     invoices: num(a, "invoicesCount"),
     boletos: num(a, "boletosCount"),
     cards: cardCount,
     platforms: Math.min(2, machines + onlinePlatforms) as 0 | 1 | 2,
     schedulesPayments: services.includes("Agendamento de pagamentos"),
-    autoBilling: services.includes("Cobrança automática dos clientes"),
-    sendsToAccounting: services.includes("Envio dos documentos para a contabilidade"),
+    autoBilling: false,
+    sendsToAccounting: false,
     reports: hasReports ? (hasMeeting ? "FULL" : "BASIC") : "NONE",
     meeting: hasMeeting ? "ONLINE" : "NONE",
-    consulting: consulting === "Planejamento completo" ? "COMPLETO" : consulting === "Análises estratégicas" ? "ANALISES" : "NONE",
+    consulting: "NONE" as const,
     erp: erp && !isNo(erp) ? erp : "",
   };
   return {

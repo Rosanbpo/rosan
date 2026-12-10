@@ -59,7 +59,7 @@ export function DiagnosisQuestionnaire({ answers, required, paged = false }: { a
           <div className="grid gap-x-5 gap-y-4 md:grid-cols-2">
             {s.questions.map((q) => {
               const group = q.type === "radio" || q.type === "yesno" || q.type === "checks";
-              const ctl = <Control q={q} v={answers[q.key]} other={typeof answers[`${q.key}Other`] === "string" ? (answers[`${q.key}Other`] as string) : undefined} required={required && q.type !== "checks"} />;
+              const ctl = <Control q={q} v={answers[q.key]} other={typeof answers[`${q.key}Other`] === "string" ? (answers[`${q.key}Other`] as string) : undefined} required={required && q.type !== "checks" && !q.optional} />;
               const wide = q.type === "textarea" || q.type === "checks" || q.type === "radio" || q.type === "yesno" ? "md:col-span-2" : "";
               return (
                 <div key={q.key} className={wide}>
@@ -71,7 +71,7 @@ export function DiagnosisQuestionnaire({ answers, required, paged = false }: { a
                     </fieldset>
                   ) : (
                     <label className="block">
-                      <span className={lbl}>{q.label}{required && <span className="text-red-600" aria-hidden> *</span>}</span>
+                      <span className={lbl}>{q.label}{required && !q.optional && <span className="text-red-600" aria-hidden> *</span>}</span>
                       {ctl}
                       {q.hint && <span className={hintCls}>{q.hint}</span>}
                     </label>
