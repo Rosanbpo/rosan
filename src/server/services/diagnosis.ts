@@ -4,7 +4,7 @@ import { z } from "zod";
 import { checkVolume, DEFAULT_MINIMUM_WAGE, type Diagnosis } from "@/domain/consultive-pricing";
 import { isCompetenceMonth } from "@/domain/closing";
 import { NotFoundError, ValidationError, type Actor } from "@/domain/permissions";
-import { missingQuestions, readAnswers, toColumns, type Answers } from "@/domain/diagnosis-form";
+import { hasCnpj, missingQuestions, readAnswers, toColumns, type Answers } from "@/domain/diagnosis-form";
 import { prisma } from "../db";
 import { isValidCnpj } from "../validation";
 import { assertClientAccess, clientScope } from "./access";
@@ -112,7 +112,7 @@ export async function submitDiagnosisByToken(token: string, raw: unknown) {
   const missing = missingQuestions(answers);
   if (missing.length) await fail(`Faltam respostas: ${missing.slice(0, 4).map((q) => q.label.replace(/\?$/, "")).join("; ")}${missing.length > 4 ? ` e mais ${missing.length - 4}` : ""}.`);
   const cnpj = typeof answers.cnpj === "string" ? answers.cnpj : "";
-  if (!isValidCnpj(cnpj)) await fail("O CNPJ informado parece inválido. Confira os números.");
+  if (hasCnpj(answers) && !isValidCnpj(cnpj)) await fail("O CNPJ informado parece inválido. Confira os números.");
   const data = { ...toColumns(answers), answers: answers as unknown as object };
   await prisma.$transaction(async (tx) => {
     await tx.clientDiagnosis.update({ where: { clientId: row.clientId }, data: { ...data, source: "CLIENTE", submittedAt: new Date() } });

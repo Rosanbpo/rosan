@@ -1,6 +1,6 @@
 import { randomBytes } from "crypto";
 import { Prisma } from "@prisma/client";
-import { missingQuestions, readAnswers, type Answers } from "@/domain/diagnosis-form";
+import { hasCnpj, missingQuestions, readAnswers, type Answers } from "@/domain/diagnosis-form";
 import { assertCan, NotFoundError, ValidationError, type Actor } from "@/domain/permissions";
 import { prisma } from "../db";
 import { isValidCnpj } from "../validation";
@@ -48,7 +48,7 @@ export async function submitLeadDiagnosisByToken(token: string, raw: unknown) {
   const missing = missingQuestions(answers);
   if (missing.length) await fail(`Faltam respostas: ${missing.slice(0, 4).map((q) => q.label.replace(/\?$/, "")).join("; ")}${missing.length > 4 ? ` e mais ${missing.length - 4}` : ""}.`);
   const cnpj = typeof answers.cnpj === "string" ? answers.cnpj : "";
-  if (!isValidCnpj(cnpj)) await fail("O CNPJ informado parece inválido. Confira os números.");
+  if (hasCnpj(answers) && !isValidCnpj(cnpj)) await fail("O CNPJ informado parece inválido. Confira os números.");
 
   const str = (k: string) => (typeof answers[k] === "string" ? (answers[k] as string).trim() : "");
   const today = new Date().toLocaleDateString("pt-BR", { timeZone: process.env.APP_TIMEZONE || "America/Sao_Paulo" });
