@@ -4,6 +4,8 @@
   --font-sans: var(--font-montserrat), "Montserrat", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Títulos: Juana (fonte oficial). Playfair Display (serifada parecida com a Juana, que não será licenciada). */
   --font-display: var(--font-playfair), "Playfair Display", Georgia, serif;
+  /* Lora: serifada de leitura, para frases de destaque e citações (classe font-lora). */
+  --font-lora: var(--font-lora-src), "Lora", Georgia, serif;
   /* Identidade oficial da Rosan: azul-marinho #0B1632, dourado #D2B37D, branco, marrom #6E4E40 e off-white #F6F4EF (tons derivados para fundos e estados) */
   --color-brand-50: #f6f4ef;
   --color-brand-100: #ece6d8;

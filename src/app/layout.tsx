@@ -12,6 +12,14 @@ const playfair = localFont({
   variable: "--font-playfair",
   display: "swap",
 });
+const lora = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource-variable/lora/files/lora-latin-wght-normal.woff2", style: "normal", weight: "400 700" },
+    { path: "../../node_modules/@fontsource-variable/lora/files/lora-latin-wght-italic.woff2", style: "italic", weight: "400 700" },
+  ],
+  variable: "--font-lora-src",
+  display: "swap",
+});
 const montserrat = localFont({
   src: [{ path: "../../node_modules/@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2", style: "normal", weight: "100 900" }],
   variable: "--font-montserrat",
@@ -25,7 +33,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${montserrat.variable} ${playfair.variable}`}>
+    <html lang="pt-BR" className={`${montserrat.variable} ${playfair.variable} ${lora.variable}`}>
       <body>{children}</body>
     </html>
   );
