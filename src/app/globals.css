@@ -2,8 +2,8 @@
 
 @theme {
   --font-sans: var(--font-montserrat), "Montserrat", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  /* Títulos: Juana (fonte oficial). Playfair Display (serifada parecida com a Juana, que não será licenciada). */
-  --font-display: var(--font-playfair), "Playfair Display", Georgia, serif;
+  /* Títulos em Montserrat, como o texto; a Lora fica só para destaques (classe font-lora). */
+  --font-display: var(--font-montserrat), "Montserrat", ui-sans-serif, system-ui, sans-serif;
   /* Lora: serifada de leitura, para frases de destaque e citações (classe font-lora). */
   --font-lora: var(--font-lora-src), "Lora", Georgia, serif;
   /* Identidade oficial da Rosan: azul-marinho #0B1632, dourado #D2B37D, branco, marrom #6E4E40 e off-white #F6F4EF (tons derivados para fundos e estados) */
@@ -17,12 +17,12 @@
   --color-gold: #d2b37d;
   --color-paper: #f6f4ef;
   --color-hair: #e6dcc8;
-  --color-pastel-rose: #ecd8d0;
-  --color-pastel-lav: #dcdcec;
-  --color-pastel-yel: #efe3b3;
-  --color-pastel-sage: #d3e0d3;
-  --color-pastel-sky: #d5e0ee;
-  --color-pastel-sand: #f1e8d8;
+  --color-pastel-rose: #f5ede8;
+  --color-pastel-lav: #eceff5;
+  --color-pastel-yel: #f6f0e1;
+  --color-pastel-sage: #eff1ec;
+  --color-pastel-sky: #edf1f6;
+  --color-pastel-sand: #f4eee3;
 }
 
 @layer base {
@@ -98,7 +98,7 @@
   }
   .page-title {
     font-family: var(--font-display);
-    @apply text-[2rem] leading-tight font-light tracking-tight text-brand-900;
+    @apply text-[1.75rem] leading-tight font-medium tracking-tight text-brand-900;
   }
 }
 
