@@ -65,7 +65,7 @@ export default async function InicioPage() {
       <header className="mb-5 flex flex-wrap items-end justify-between gap-4 rounded-3xl bg-gradient-to-br from-brand-900 to-brand-600 px-6 py-6 text-white shadow-lg shadow-brand-900/10">
         <div className="min-w-0">
           <p className="text-[13px] text-brand-200 first-letter:uppercase">{dateLabel}</p>
-          <h1 className="font-display mt-1 text-[1.9rem] leading-tight">{greeting(now)}, {first}</h1>
+          <h1 className="font-display mt-1 text-[1.75rem] leading-tight font-medium">{greeting(now)}, {first}</h1>
           <p className="font-lora mt-1.5 text-[15px] text-brand-100 italic">{contextMessage(d.doneToday, d.dayTasks.length, d.overdue)}</p>
           {(d.overdue > 0 || d.waitingClient > 0) && (
             <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Requer atenção">
