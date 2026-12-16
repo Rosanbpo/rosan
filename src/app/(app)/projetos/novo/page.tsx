@@ -31,10 +31,13 @@ export default async function NewProjectPage({ searchParams }: { searchParams: P
         </Card>
       </div>
       <div className="mb-6">
-        <Card title="Reestruturação da Rosan" description={`Plano de 90 dias com ${RESTRUCTURE_STEPS.length} tarefas: oferta e preço, proposta, contrato, jornada, processos e mensagens.`}>
-          <ActionForm action={createRestructureAction} className="grid gap-4 md:grid-cols-[12rem_1fr_auto] md:items-end">
+        <Card title="Reestruturação da Rosan" description={`Plano com ${RESTRUCTURE_STEPS.length} tarefas: oferta e preço, proposta, contrato, jornada, processos e mensagens.`}>
+          <ActionForm action={createRestructureAction} className="grid gap-4 md:grid-cols-[12rem_12rem_1fr_auto] md:items-end">
             <Field label="Início do plano" name="startDate" required>
               <input id="restructure-start" type="date" name="startDate" required className="input" defaultValue={instantToLocalDate(new Date(), APP_TIMEZONE)} />
+            </Field>
+            <Field label="Prazo final" name="endDate" required>
+              <input id="restructure-end" type="date" name="endDate" required className="input" defaultValue={`${instantToLocalDate(new Date(), APP_TIMEZONE).slice(0, 4)}-12-31`} />
             </Field>
             <Field label="Responsável" name="ownerId">
               <select id="restructure-owner" name="ownerId" className="input" defaultValue={actor.userId}>

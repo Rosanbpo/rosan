@@ -24,7 +24,7 @@ const A = "Semanas 1 a 4 · Oferta e venda";
 const B = "Semanas 5 a 8 · Entrada e entrega";
 const C = "Semanas 9 a 12 · Padrão e medição";
 
-/** Plano de 90 dias da reestruturação da Rosan (6 frentes). Prazos em dias corridos a partir do início. */
+/** Plano de reestruturação da Rosan (6 frentes). `offsetDays` é a posição na linha de 84 dias; ao criar o projeto, as entregas são distribuídas até o prazo final escolhido. */
 export const RESTRUCTURE_STEPS: PlanStep[] = [
   // Decisões que destravam o resto
   s(A, 3, "Decidir quantos pacotes de BPO a Rosan vai vender e os nomes", 60, "Ex.: essencial, completo e gestão. Define escopo e volume de lançamentos incluído em cada um."),

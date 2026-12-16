@@ -259,10 +259,15 @@ export async function createImplantationProject(actor: Actor, raw: unknown) {
 }
 
 /** Projeto interno com o plano de 90 dias de reestruturação da Rosan, uma tarefa por entrega. */
-export async function createRestructureProject(actor: Actor, raw: { startDate?: unknown; ownerId?: unknown }) {
+export async function createRestructureProject(actor: Actor, raw: { startDate?: unknown; endDate?: unknown; ownerId?: unknown }) {
   assertCan(actor, "projects.manage");
   const startDate = typeof raw.startDate === "string" ? raw.startDate : "";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) throw new ValidationError("Informe a data de início.", { startDate: "Data inválida." });
+  // Sem prazo final, vale o ritmo original do plano (84 dias); com prazo final, as entregas são distribuídas até ele.
+  const endRaw = typeof raw.endDate === "string" && raw.endDate ? raw.endDate : addDays(startDate, RESTRUCTURE_DAYS);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(endRaw) || endRaw <= startDate) throw new ValidationError("O prazo final precisa ser depois do início.", { endDate: "Data inválida." });
+  const span = Math.round((Date.parse(`${endRaw}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`)) / 86_400_000);
+  const dayOf = (offset: number) => Math.min(span, Math.round((offset / RESTRUCTURE_DAYS) * span));
   const ownerId = typeof raw.ownerId === "string" && raw.ownerId ? raw.ownerId : undefined;
   await assertOwner(actor, ownerId);
   const existing = await prisma.project.findFirst({
@@ -278,10 +283,10 @@ export async function createRestructureProject(actor: Actor, raw: { startDate?: 
       data: {
         organizationId: actor.organizationId,
         name: RESTRUCTURE_PROJECT_NAME,
-        description: "Plano de 90 dias: oferta e precificação, proposta, contrato, jornada, processos e mensagens padrão.",
+        description: "Plano de reestruturação: oferta e precificação, proposta, contrato, jornada, processos e mensagens padrão.",
         status: "EM_ANDAMENTO",
         startDate: localDateToDbDate(startDate),
-        dueDate: localDateToDbDate(businessDay(addDays(startDate, RESTRUCTURE_DAYS))),
+        dueDate: localDateToDbDate(businessDay(endRaw)),
         ownerId: ownerId ?? null,
       },
     });
@@ -294,7 +299,7 @@ export async function createRestructureProject(actor: Actor, raw: { startDate?: 
           description: [step.phase, step.description].filter(Boolean).join(" — "),
           category: step.category,
           estimatedMinutes: step.estimatedMinutes,
-          dueAt: localDateTimeToInstant(businessDay(addDays(startDate, step.offsetDays)), "18:00", APP_TIMEZONE),
+          dueAt: localDateTimeToInstant(businessDay(addDays(startDate, dayOf(step.offsetDays))), "18:00", APP_TIMEZONE),
           assigneeId: ownerId ?? null,
           createdById: actor.userId,
           origin: "MANUAL",
