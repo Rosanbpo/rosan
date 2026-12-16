@@ -48,7 +48,7 @@ function beep() {
   } catch {}
 }
 
-export function Pomodoro({ tasks, running, initialTaskId, doneToday = 0 }: { tasks: FocusTask[]; running: string | null; initialTaskId?: string | null; doneToday?: number }) {
+export function Pomodoro({ tasks, running, initialTaskId, doneToday = 0, compact = false }: { tasks: FocusTask[]; running: string | null; initialTaskId?: string | null; doneToday?: number; compact?: boolean }) {
   const [preset, setPreset] = useState<(typeof PRESETS)[number]>(PRESETS[0]);
   const [taskId, setTaskId] = useState<string>(initialTaskId && tasks.some((t) => t.id === initialTaskId) ? initialTaskId : running ?? tasks[0]?.id ?? "");
   const [track, setTrack] = useState(true);
@@ -123,7 +123,7 @@ export function Pomodoro({ tasks, running, initialTaskId, doneToday = 0 }: { tas
   const nextBreak = (c: number) => (c % 4 === 0 ? ("long" as const) : ("short" as const));
 
   return (
-    <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-[1fr_18rem]">
+    <div className={compact ? "mx-auto grid max-w-md gap-4" : "mx-auto grid max-w-4xl gap-5 lg:grid-cols-[1fr_18rem]"}>
       <section className="card p-6 text-center" aria-label="Cronômetro de foco">
         <p className={`text-sm font-medium ${state?.phase === "focus" ? "text-red-700" : active ? "text-emerald-700" : "text-slate-500"}`}>{label}</p>
         <p className="my-3 text-7xl font-semibold tabular-nums text-brand-900" role="timer" aria-live="off">
