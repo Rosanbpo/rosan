@@ -101,7 +101,7 @@ describe("transições de status", () => {
     });
   });
 
-  it("checklist obrigatório e evidência bloqueiam conclusão e envio para revisão", () => {
+  it("checklist obrigatório bloqueia conclusão e envio para revisão", () => {
     const t = task({
       status: "EM_ANDAMENTO",
       requiresEvidence: true,
@@ -114,10 +114,9 @@ describe("transições de status", () => {
     expect(res.ok).toBe(false);
     if (!res.ok) {
       expect(res.error).toMatch(/checklist/);
-      expect(res.error).toMatch(/evidência/);
     }
     const ok = checkTransition(
-      { ...t, checklist: [{ required: true, done: true }, { required: false, done: false }], evidenceCount: 1 },
+      { ...t, checklist: [{ required: true, done: true }, { required: false, done: false }] },
       "COMPLETE",
       op,
     );

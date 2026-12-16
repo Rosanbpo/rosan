@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, ExternalLink, Pencil, Repeat, Undo2 } from "lucide-react";
+import { AlertTriangle, Pencil, Repeat, Undo2 } from "lucide-react";
 import { dbDateToLocalDate, instantToLocalDate } from "@/domain/dates";
 import { CATEGORY_LABEL, PENDING_TYPE_LABEL, type Priority, type TaskCategory, type TaskStatus } from "@/domain/enums";
 import { can } from "@/domain/permissions";
@@ -13,11 +13,9 @@ import { TaskActions } from "@/components/task-actions";
 import { DeleteTimeButton, LogTimeForm } from "@/components/time-entry";
 import {
   AddChecklistItemForm,
-  AddEvidenceForm,
   ChecklistItemRow,
   CommentForm,
   PendingFollowUpForm,
-  RemoveEvidenceButton,
 } from "@/components/task-work";
 import { fmtCompetence, fmtDateTime, fmtLocalDate, fmtMinutes, waitingTime } from "@/lib/format";
 import { APP_TIMEZONE } from "@/server/config";
@@ -137,29 +135,6 @@ export async function TaskDetail({ id, sp, drawer = false }: { id: string; sp: R
             {canWork && !closed && <AddChecklistItemForm taskId={task.id} allowRequired={manager} />}
           </Card>
 
-          <Card title="Evidências" description={task.requiresEvidence ? "Obrigatória ao menos uma evidência para concluir." : "Links para comprovantes, planilhas ou pastas."}>
-            {task.evidences.length ? (
-              <ul className="divide-y divide-slate-100">
-                {task.evidences.map((e) => (
-                  <li key={e.id} className="flex items-start gap-2 py-2 text-sm">
-                    <ExternalLink aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                    <div className="min-w-0 flex-1">
-                      <a href={e.url} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-brand-700 hover:underline">
-                        {e.description || e.url}
-                      </a>
-                      <p className="text-xs text-slate-500">
-                        {e.addedBy.name} · {fmtDateTime(e.createdAt)}
-                      </p>
-                    </div>
-                    {!closed && (manager || e.addedById === actor.userId) && <RemoveEvidenceButton id={e.id} />}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-slate-500">Nenhuma evidência registrada.</p>
-            )}
-            {canWork && !closed && <AddEvidenceForm taskId={task.id} />}
-          </Card>
 
         </div>
       ),

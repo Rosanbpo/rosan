@@ -107,12 +107,11 @@ export interface TransitionInput {
 
 export type TransitionCheck = { ok: true; to: TaskStatus } | { ok: false; error: string };
 
-/** Pendências de conclusão: checklist obrigatório e evidência. */
+/** Pendências de conclusão: checklist obrigatório (evidência deixou de ser exigida). */
 export function completionBlockers(task: TaskSnapshot): string[] {
   const blockers: string[] = [];
   const pending = task.checklist.filter((i) => i.required && !i.done).length;
   if (pending > 0) blockers.push(`${pending} item(ns) obrigatório(s) do checklist pendente(s).`);
-  if (task.requiresEvidence && task.evidenceCount === 0) blockers.push("Esta tarefa exige ao menos uma evidência (link).");
   return blockers;
 }
 
