@@ -30,3 +30,12 @@ export async function createImplantationAction(_: ActionState, fd: FormData): Pr
   if (res?.ok) redirect(`/projetos/${id}`);
   return res;
 }
+
+export async function createRestructureAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  let id = "";
+  const res = await runAction(async (actor) => {
+    id = (await projects.createRestructureProject(actor, formObject(fd))).id;
+  });
+  if (res?.ok) redirect(`/projetos/${id}`);
+  return res;
+}

@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { addDays, dbDateToLocalDate, localDateTimeToInstant, localDateToDbDate, weekday } from "@/domain/dates";
 import { IMPLANTATION_DAYS, IMPLANTATION_STEPS } from "@/domain/implantation";
+import { RESTRUCTURE_DAYS, RESTRUCTURE_PROJECT_NAME, RESTRUCTURE_STEPS } from "@/domain/restructure-plan";
 import { APP_TIMEZONE } from "../config";
 import type { ProjectStatus } from "@/domain/enums";
 import { assertCan, NotFoundError, ValidationError, type Actor } from "@/domain/permissions";
@@ -252,6 +253,62 @@ export async function createImplantationProject(actor: Actor, raw: unknown) {
       clientId: project.clientId,
       action: "project.implantation_created",
       summary: `Implantação criada com ${IMPLANTATION_STEPS.length} tarefas`,
+    });
+    return project;
+  });
+}
+
+/** Projeto interno com o plano de 90 dias de reestruturação da Rosan, uma tarefa por entrega. */
+export async function createRestructureProject(actor: Actor, raw: { startDate?: unknown; ownerId?: unknown }) {
+  assertCan(actor, "projects.manage");
+  const startDate = typeof raw.startDate === "string" ? raw.startDate : "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) throw new ValidationError("Informe a data de início.", { startDate: "Data inválida." });
+  const ownerId = typeof raw.ownerId === "string" && raw.ownerId ? raw.ownerId : undefined;
+  await assertOwner(actor, ownerId);
+  const existing = await prisma.project.findFirst({
+    where: { organizationId: actor.organizationId, name: RESTRUCTURE_PROJECT_NAME, status: { not: "CANCELADO" } },
+  });
+  if (existing) throw new ValidationError("O projeto de reestruturação já existe.", { startDate: "Já existe um projeto de reestruturação." });
+  const businessDay = (date: string) => {
+    const w = weekday(date);
+    return w === 6 ? addDays(date, 2) : w === 0 ? addDays(date, 1) : date;
+  };
+  return prisma.$transaction(async (tx) => {
+    const project = await tx.project.create({
+      data: {
+        organizationId: actor.organizationId,
+        name: RESTRUCTURE_PROJECT_NAME,
+        description: "Plano de 90 dias: oferta e precificação, proposta, contrato, jornada, processos e mensagens padrão.",
+        status: "EM_ANDAMENTO",
+        startDate: localDateToDbDate(startDate),
+        dueDate: localDateToDbDate(businessDay(addDays(startDate, RESTRUCTURE_DAYS))),
+        ownerId: ownerId ?? null,
+      },
+    });
+    for (const step of RESTRUCTURE_STEPS) {
+      await tx.task.create({
+        data: {
+          organizationId: actor.organizationId,
+          projectId: project.id,
+          title: step.title,
+          description: [step.phase, step.description].filter(Boolean).join(" — "),
+          category: step.category,
+          estimatedMinutes: step.estimatedMinutes,
+          dueAt: localDateTimeToInstant(businessDay(addDays(startDate, step.offsetDays)), "18:00", APP_TIMEZONE),
+          assigneeId: ownerId ?? null,
+          createdById: actor.userId,
+          origin: "MANUAL",
+        },
+      });
+    }
+    await recordAudit(tx, {
+      organizationId: actor.organizationId,
+      actorId: actor.userId,
+      entityType: "Project",
+      entityId: project.id,
+      clientId: null,
+      action: "project.restructure_created",
+      summary: `Plano de reestruturação criado com ${RESTRUCTURE_STEPS.length} tarefas`,
     });
     return project;
   });
