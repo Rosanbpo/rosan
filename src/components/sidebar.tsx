@@ -152,12 +152,12 @@ export function Sidebar({
         aria-current={active ? "page" : undefined}
         title={compact ? item.label : undefined}
         className={cx(
-          "relative flex items-center gap-3 rounded-full py-2 text-[13.5px] transition-colors",
-          compact ? "justify-center px-0" : "px-3.5",
-          active ? "bg-gold/90 font-medium text-brand-900" : "text-brand-100/90 hover:bg-white/10 hover:text-white",
+          "relative flex items-center gap-3 rounded-full py-2.5 text-[14px] transition-colors",
+          compact ? "justify-center px-0" : "px-4",
+          active ? "bg-gold font-semibold text-brand-900 shadow-md shadow-black/20" : "text-brand-100 hover:bg-white/10 hover:text-white",
         )}
       >
-        <Icon aria-hidden className="h-[18px] w-[18px] shrink-0" strokeWidth={1.7} />
+        <Icon aria-hidden className="h-5 w-5 shrink-0" strokeWidth={1.6} />
         {!compact && <span className="flex-1 truncate">{item.label}</span>}
         {!!item.badge && (
           <span className={cx("rounded-full bg-red-500 px-1.5 text-xs font-medium text-white", compact && "absolute top-0.5 right-1 px-1 text-[10px]")} aria-label={`${item.badge} itens`}>
@@ -169,7 +169,7 @@ export function Sidebar({
   };
 
   const nav = (compact: boolean) => (
-    <nav aria-label="Menu principal" className="flex flex-1 flex-col gap-0.5 px-3 pb-3">
+    <nav aria-label="Menu principal" className="flex flex-1 flex-col gap-1 px-3 pt-4 pb-3">
       {main.map((i) => link(i, compact))}
       {groups.map((g) => {
         const list = items.filter((i) => i.group === g);
@@ -211,9 +211,9 @@ export function Sidebar({
   );
 
   const brand = (compact: boolean) => (
-    <div className={cx("flex items-center px-4 pt-4 pb-3", compact ? "flex-col gap-3" : "justify-between")}>
-      <Image src="/logo.png" alt={appName} width={620} height={530} priority className={cx("h-auto", compact ? "w-9" : "w-16")} />
-      <button type="button" onClick={toggleMini} aria-label={compact ? "Expandir o menu" : "Recolher o menu"} title={compact ? "Expandir o menu" : "Recolher o menu"} className="hidden h-8 w-8 items-center justify-center rounded-full bg-white/10 text-brand-100 hover:bg-white/20 lg:flex">
+    <div className={cx("relative flex flex-col items-center border-b border-gold/25 px-4 pt-6 pb-5", compact && "pt-12")}>
+      <Image src="/logo.png" alt={appName} width={620} height={530} priority className={cx("h-auto", compact ? "w-11" : "w-36")} />
+      <button type="button" onClick={toggleMini} aria-label={compact ? "Expandir o menu" : "Recolher o menu"} title={compact ? "Expandir o menu" : "Recolher o menu"} className={cx("absolute hidden h-8 w-8 items-center justify-center rounded-full bg-white/10 text-brand-100 hover:bg-white/20 lg:flex", compact ? "top-3 left-1/2 -translate-x-1/2" : "top-3 right-3")}>
         {compact ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
       </button>
     </div>

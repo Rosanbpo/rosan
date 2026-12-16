@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/server/db";
 import { addReminder, listReminders, reminderToRequest, reminderToTask } from "@/server/services/client-reminders";
 import { createClient } from "@/server/services/clients";
-import { addQuickNote, deleteQuickNote, listQuickNotes, quickNoteToReminder, updateQuickNote } from "@/server/services/quick-notes";
+import { addQuickNote, deleteQuickNote, listQuickNotes, quickNoteToReminder, quickNoteToTask, updateQuickNote } from "@/server/services/quick-notes";
 import { createTask, deleteTask, listTasks, postponeTask } from "@/server/services/tasks";
 import { resetDb, setupOrg } from "./helpers";
 
@@ -77,6 +77,10 @@ describe("Observações rápidas", () => {
     expect((await listQuickNotes(s.admin, c.id))[0]!.content).toContain("quintas");
     await quickNoteToReminder(s.admin, n.id);
     expect((await listReminders(s.admin, c.id)).map((r) => r.text)).toContain("Cliente quer reunião mensal às quintas");
+    const t = await quickNoteToTask(s.admin, n.id);
+    expect(t.title).toBe("Cliente quer reunião mensal às quintas");
+    expect(t.clientId).toBe(c.id);
+    expect(t.assigneeId).toBe(s.admin.userId);
     await expect(updateQuickNote(s.op, n.id, "invadindo")).rejects.toThrow();
     await deleteQuickNote(s.admin, n.id);
     expect(await listQuickNotes(s.admin, c.id)).toHaveLength(0);

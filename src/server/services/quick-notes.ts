@@ -1,7 +1,10 @@
 import { NotFoundError, ValidationError, type Actor } from "@/domain/permissions";
 import { prisma } from "../db";
 import { assertClientAccess } from "./access";
+import { instantToLocalDate } from "@/domain/dates";
+import { APP_TIMEZONE } from "../config";
 import { createReminderFromNote } from "./client-reminders";
+import { createTask } from "./tasks";
 
 /**
  * Observações rápidas do Resumo de Hoje. Usam o cadastro de observações do cliente (tipo RAPIDA),
@@ -52,4 +55,21 @@ export async function deleteQuickNote(actor: Actor, id: string) {
 export async function quickNoteToReminder(actor: Actor, id: string) {
   const n = await own(actor, id);
   return createReminderFromNote(actor, n.clientId, n.content);
+}
+
+/** Transforma a anotação em tarefa do cliente para hoje, atribuída a quem clicou. A anotação permanece como registro. */
+export async function quickNoteToTask(actor: Actor, id: string) {
+  const n = await own(actor, id);
+  const [first, ...rest] = n.content.trim().split("\n");
+  return createTask(actor, {
+    clientId: n.clientId,
+    title: first.slice(0, 140),
+    description: rest.join("\n").trim() || (first.length > 140 ? first : ""),
+    category: "OUTRAS",
+    priority: "NORMAL",
+    dueDate: instantToLocalDate(new Date(), APP_TIMEZONE),
+    dueTime: "18:00",
+    assigneeId: actor.userId,
+    checklist: [],
+  });
 }

@@ -3,12 +3,10 @@ import { AlarmClock, ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck, Hourgl
 import type { ReactNode } from "react";
 import { ClientReminders } from "@/components/client-reminders";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
-import { Pomodoro } from "@/components/pomodoro";
 import { quickClientTaskAction } from "@/app/actions/tasks";
 import { startClosingAction, toggleClosingItemAction } from "@/app/actions/closings";
 import { closingProgress } from "@/domain/closing";
 import { TASK_CATEGORIES } from "@/domain/enums";
-import { focusStats } from "@/server/services/focus";
 import { listPendings } from "@/server/services/pendings";
 import { currentCompetence, getClosing } from "@/server/services/closings";
 import { QuickNotes } from "@/components/quick-notes";
@@ -45,7 +43,7 @@ export async function ClientDayPanel({ clientId }: { clientId: string }) {
   const today = instantToLocalDate(now, APP_TIMEZONE);
   const dayStart = localDateTimeToInstant(today, "00:00", APP_TIMEZONE);
   const dayEnd = localDateTimeToInstant(addDays(today, 1), "00:00", APP_TIMEZONE);
-  const [result, reminders, running, overview, assignees, quick, pendings, closingData, stats] = await Promise.all([
+  const [result, reminders, running, overview, assignees, quick, pendings, closingData] = await Promise.all([
     listTasks(actor, { clientId, open: true, dueTo: dayEnd, sort: "due", pageSize: 100 }),
     listReminders(actor, clientId),
     getRunningTimer(actor),
@@ -54,7 +52,6 @@ export async function ClientDayPanel({ clientId }: { clientId: string }) {
     listQuickNotes(actor, clientId),
     listPendings(actor, { clientId }),
     getClosing(actor, clientId, currentCompetence()),
-    focusStats(actor, now),
   ]);
   const checklists = await checklistsOf(result.rows.map((t) => t.id));
   const tasks: DayTask[] = result.rows.map((t) => {
@@ -138,7 +135,7 @@ export async function ClientDayPanel({ clientId }: { clientId: string }) {
         <div className="flex items-end"><SubmitButton>Adicionar</SubmitButton></div>
       </ActionForm>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="space-y-4">
           {tasks.length === 0 ? (
             <Panel icon={ListTodo} title="Tarefas de hoje">
@@ -175,15 +172,7 @@ export async function ClientDayPanel({ clientId }: { clientId: string }) {
           </p>
         </div>
         <div className="space-y-4">
-        <Panel icon={Timer} title="Foco neste cliente">
-          <Pomodoro
-            tasks={tasks.map((t) => ({ id: t.id, title: t.title, client: t.clientName ?? null, overdue: t.overdue }))}
-            running={running?.taskId ?? null}
-            initialTaskId={firstToDo?.id ?? null}
-            doneToday={stats.today.n}
-            compact
-          />
-        </Panel>
+        <QuickNotes clientId={clientId} notes={quick.map((n) => ({ id: n.id, content: n.content, createdLabel: fmtDateTime(n.createdAt).slice(0, 16), author: n.author }))} />
         {pendings.rows.length > 0 && (
           <Panel icon={Hourglass} title="Aguardando cliente ou terceiros" count={pendings.rows.length}>
             <ul className="space-y-1.5 text-sm">
@@ -223,7 +212,6 @@ export async function ClientDayPanel({ clientId }: { clientId: string }) {
           me={actor.userId}
           reminders={reminders.map((r) => ({ id: r.id, text: r.text, done: r.done, taskId: r.taskId, requestId: r.requestId, dueOn: r.dueOn ? r.dueOn.toISOString().slice(0, 10) : null, createdLabel: fmtDateTime(r.createdAt).slice(0, 10) }))}
         />
-          <QuickNotes clientId={clientId} notes={quick.map((n) => ({ id: n.id, content: n.content, createdLabel: fmtDateTime(n.createdAt).slice(0, 16), author: n.author }))} />
         </div>
       </div>
     </div>
