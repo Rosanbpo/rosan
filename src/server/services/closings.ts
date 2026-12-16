@@ -4,7 +4,7 @@ import { getChecklistLines } from "./checklists";
 import { NotFoundError, ValidationError, type Actor } from "@/domain/permissions";
 import { APP_TIMEZONE } from "../config";
 import { prisma } from "../db";
-import { assertClientAccess } from "./access";
+import { assertClientAccess, clientScope } from "./access";
 import { recordAudit } from "./audit";
 
 function monthRange(month: string) {
@@ -126,4 +126,29 @@ export async function closingHistory(actor: Actor, clientId: string, months = 6)
 
 export function currentCompetence() {
   return instantToLocalDate(new Date(), APP_TIMEZONE).slice(0, 7);
+}
+
+export type ClosingStage = "A_FAZER" | "EM_ANDAMENTO" | "CONCLUIDO" | "ENVIADO";
+
+/** Quadro do mês: cada cliente ativo em uma etapa, calculada só a partir do checklist e da publicação ao cliente. */
+export async function closingBoard(actor: Actor, month: string) {
+  checkMonth(month);
+  const clients = await prisma.client.findMany({
+    where: { organizationId: actor.organizationId, ...clientScope(actor), status: { in: ["ATIVO", "IMPLANTACAO"] } },
+    orderBy: { tradeName: "asc" },
+    select: {
+      id: true,
+      tradeName: true,
+      closings: { where: { competence: month }, select: { closedAt: true, items: { select: { doneAt: true } } } },
+      publishedClosings: { where: { competence: month }, select: { publishedAt: true } },
+    },
+  });
+  return clients.map((c) => {
+    const closing = c.closings[0];
+    const total = closing?.items.length ?? 0;
+    const done = closing?.items.filter((i) => i.doneAt).length ?? 0;
+    const sent = c.publishedClosings[0]?.publishedAt ?? null;
+    const stage: ClosingStage = sent ? "ENVIADO" : closing?.closedAt || (total > 0 && done === total) ? "CONCLUIDO" : done > 0 ? "EM_ANDAMENTO" : "A_FAZER";
+    return { id: c.id, name: c.tradeName, stage, done, total, sentAt: sent };
+  });
 }

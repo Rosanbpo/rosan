@@ -31,7 +31,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
   // Cinco áreas, cada uma com suas telas como abas no topo (ver `sections` abaixo).
   const items: NavItem[] = [
     { href: startHref, label: "Início", icon: "inicio", badge: myOverdue, match: ["/inicio", "/hoje", "/tarefas", "/agenda", "/projetos"] },
-    { href: "/clientes", label: "Clientes", icon: "clientes", match: ["/cofre", "/rosan-life", "/documentos"] },
+    { href: "/clientes", label: "Clientes", icon: "clientes", match: ["/fechamento", "/cofre", "/rosan-life", "/documentos"] },
     ...(crm || contracts ? [{ href: crm ? "/crm" : "/contratos", label: "Comercial", icon: "crm" as const, match: ["/crm", "/propostas", "/contratos", "/precificacao", "/marketing"] }] : []),
     ...(dash ? [{ href: "/gestao", label: "Gestão", icon: "executivo" as const, match: ["/gestao"] }] : []),
     { href: templates ? "/estrutura" : "/biblioteca", label: "Biblioteca", icon: "biblioteca", match: ["/estrutura", "/biblioteca", "/pops", "/cultura", "/esteiras", "/rotinas"] },
@@ -40,7 +40,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
   ];
   const sections: SectionDef[] = [
     { tabs: [...(dash ? [{ href: "/inicio", label: "Início" }] : []), { href: "/hoje", label: "Hoje, por cliente" }, { href: "/tarefas", label: "Tarefas" }, { href: "/hoje?aba=pendencias", label: "Pendências" }, { href: "/hoje?aba=avulsas", label: "Avulsas" }, { href: "/hoje?aba=foco", label: "Foco", also: ["foco-resumo"] }, ...(dash ? [{ href: "/agenda", label: "Agenda" }] : []), { href: "/hoje?aba=resumo-dia", label: "Resumos", also: ["resumo"] }, { href: "/projetos", label: "Projetos" }] },
-    { tabs: [{ href: "/clientes", label: "Clientes" }, { href: "/documentos", label: "Documentos" }, { href: "/cofre", label: "Cofre de acessos" }, ...(can(actor, "clients.manage") ? [{ href: "/rosan-life", label: "ROSAN LIFE" }] : [])] },
+    { tabs: [{ href: "/clientes", label: "Clientes" }, { href: "/fechamento", label: "Fechamento do mês" }, { href: "/documentos", label: "Documentos" }, { href: "/cofre", label: "Cofre de acessos" }, ...(can(actor, "clients.manage") ? [{ href: "/rosan-life", label: "ROSAN LIFE" }] : [])] },
     { tabs: [...(crm ? [{ href: "/crm", label: "Funil" }, { href: "/propostas", label: "Propostas" }] : []), ...(contracts ? [{ href: "/contratos", label: "Contratos" }] : []), ...(can(actor, "pricing.manage") ? [{ href: "/precificacao", label: "Precificação" }] : []), ...(crm ? [{ href: "/marketing", label: "Marketing" }] : [])] },
     ...(dash ? [{ tabs: [{ href: "/gestao", label: "Visão geral" }, { href: "/gestao?aba=operacao", label: "Operação" }, { href: "/gestao?aba=clientes", label: "Saúde dos clientes" }, { href: "/gestao?aba=equipe", label: "Equipe" }, ...(fin ? [{ href: "/gestao?aba=rentabilidade", label: "Rentabilidade" }] : []), { href: "/gestao?aba=metas", label: "Metas" }, { href: "/gestao?aba=simulador", label: "Simulador" }, { href: "/gestao?aba=saidas", label: "Saídas" }, { href: "/gestao?aba=relatorios", label: "Relatórios" }] }] : []),
     { tabs: [...(templates ? [{ href: "/estrutura", label: "Visão da estrutura" }] : []), { href: "/biblioteca", label: "Estrutura Rosan" }, ...(lib.includes("pops") ? [{ href: "/pops", label: "Processos e POPs" }] : []), ...(lib.includes("cultura") ? [{ href: "/cultura", label: "Missão e valores" }] : []), ...(can(actor, "recurrences.manage") ? [{ href: "/rotinas", label: "Rotinas" }] : [])] },
