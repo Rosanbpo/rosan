@@ -273,16 +273,10 @@ const GROUPS: Array<{
   keys: string[];
 }> = [
   {
-    key: "g-resumo",
-    label: "Resumo",
-    icon: LayoutDashboard,
-    keys: ["resumo", "hoje"],
-  },
-  {
     key: "g-trabalho",
-    label: "Trabalho",
-    icon: Repeat,
-    keys: ["rotinas", "pendencias", "jornada"],
+    label: "Mesa de trabalho",
+    icon: Sun,
+    keys: ["hoje", "resumo", "rotinas", "pendencias", "jornada"],
   },
   {
     key: "g-consultoria",
@@ -301,23 +295,17 @@ const GROUPS: Array<{
   },
   {
     key: "g-cadastro",
-    label: "Dados e acessos",
+    label: "Cadastro e acordos",
     icon: UserRound,
-    keys: ["dados", "cofre"],
-  },
-  {
-    key: "g-combinados",
-    label: "Atas e Acordos",
-    icon: BookOpenCheck,
-    keys: ["reunioes", "observacoes", "pops", "atas"],
+    keys: ["dados", "cofre", "reunioes", "atas", "observacoes", "pops"],
   },
   {
     key: "g-fech",
-    label: "Fechamentos e recebimentos",
+    label: "Financeiro",
     icon: FolderKanban,
     keys: ["fechamentos", "recebimentos"],
   },
-  { key: "g-portal", label: "Portal do Cliente", icon: Mail, keys: ["solicitacoes", "jornadaportal", "relatorios", "portal"] },
+  { key: "g-portal", label: "Portal e documentos", icon: Mail, keys: ["solicitacoes", "jornadaportal", "relatorios", "portal"] },
   { key: "g-hist", label: "Histórico", icon: History, keys: ["historico"] },
 ];
 
