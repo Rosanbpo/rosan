@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
+import { AlarmClock, ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck, Hourglass, ListTodo, Timer } from "lucide-react";
+import type { ReactNode } from "react";
 import { ClientReminders } from "@/components/client-reminders";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Pomodoro } from "@/components/pomodoro";
@@ -23,7 +24,21 @@ import { listReminders } from "@/server/services/client-reminders";
 import { assignableUsers, checklistsOf, dayOverview, listTasks } from "@/server/services/tasks";
 import { getRunningTimer } from "@/server/services/timer";
 
-/** Aba "Hoje" do painel do cliente: tarefas do dia, lembretes e rotina na mesma tela. */
+function Panel({ icon: Icon, title, count, tone = "text-brand-900", children }: { icon: typeof Timer; title: string; count?: ReactNode; tone?: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="overflow-hidden rounded-2xl border border-hair bg-white">
+      <header className="flex items-center justify-between gap-2 border-b border-hair bg-brand-50/60 px-4 py-2.5">
+        <h3 className={`flex items-center gap-2 text-[13px] font-semibold ${tone}`}>
+          <Icon aria-hidden className="h-4 w-4 text-gold" /> {title}
+        </h3>
+        {count !== undefined && <span className="font-lora text-sm text-slate-500 tabular-nums">{count}</span>}
+      </header>
+      <div className="p-4">{children}</div>
+    </section>
+  );
+}
+
+/** Mesa de trabalho do cliente (aba "Hoje") do painel do cliente: tarefas do dia, lembretes e rotina na mesma tela. */
 export async function ClientDayPanel({ clientId }: { clientId: string }) {
   const actor = await requireActor();
   const now = new Date();
@@ -91,7 +106,21 @@ export async function ClientDayPanel({ clientId }: { clientId: string }) {
         </div>
       </div>
 
-      <ActionForm action={quickClientTaskAction.bind(null, clientId)} className="card grid gap-3 p-4 md:grid-cols-[1fr_11rem_10rem_auto]" resetOnSuccess>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        {[
+          { label: "Para hoje", value: todays.length, bg: "bg-pastel-lav" },
+          { label: "Atrasadas", value: late.length, bg: "bg-pastel-rose", tone: late.length ? "text-red-700" : "" },
+          { label: "Aguardando", value: pendings.rows.length, bg: "bg-pastel-yel" },
+          { label: "Fechamento", value: closingData.closing ? `${closingProgress(closingData.closing.items).pct}%` : "—", bg: "bg-pastel-sage" },
+        ].map((k) => (
+          <div key={k.label} className={`rounded-2xl px-4 py-2.5 ${k.bg}`}>
+            <p className={`font-lora text-2xl leading-tight tabular-nums ${k.tone ?? "text-brand-900"}`}>{k.value}</p>
+            <p className="text-xs text-brand-700">{k.label}</p>
+          </div>
+        ))}
+      </div>
+
+      <ActionForm action={quickClientTaskAction.bind(null, clientId)} className="grid gap-3 rounded-2xl border border-hair bg-white p-4 md:grid-cols-[1fr_11rem_10rem_auto]" resetOnSuccess>
         <div>
           <label htmlFor="qt-title" className="label">Nova tarefa para este cliente</label>
           <input id="qt-title" name="title" required className="input" placeholder="Ex.: Conciliar o extrato do Itaú" />
@@ -112,30 +141,30 @@ export async function ClientDayPanel({ clientId }: { clientId: string }) {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="space-y-4">
           {tasks.length === 0 ? (
-            <div className="card flex items-center gap-3 p-6 text-sm text-slate-600">
-              <CheckCircle2 aria-hidden className="h-5 w-5 text-emerald-600" /> Tudo em dia com este cliente por hoje.
-            </div>
+            <Panel icon={ListTodo} title="Tarefas de hoje">
+              <p className="flex items-center gap-3 text-sm text-slate-600">
+                <CheckCircle2 aria-hidden className="h-5 w-5 text-emerald-600" /> Tudo em dia com este cliente por hoje.
+              </p>
+            </Panel>
           ) : (
             <>
               {late.length > 0 && (
-                <section aria-label="Atrasadas">
-                  <h3 className="mb-2 text-sm font-semibold text-red-700">Atrasadas ({late.length})</h3>
+                <Panel icon={AlarmClock} title="Atrasadas" count={late.length} tone="text-red-700">
                   <ul className="space-y-2">
                     {late.map((t) => (
                       <DayTaskCard key={t.id} t={t} />
                     ))}
                   </ul>
-                </section>
+                </Panel>
               )}
               {todays.length > 0 && (
-                <section aria-label="Vencem hoje">
-                  <h3 className="mb-2 text-sm font-semibold text-brand-900">Hoje ({todays.length})</h3>
+                <Panel icon={ListTodo} title="Hoje" count={todays.length}>
                   <ul className="space-y-2">
                     {todays.map((t) => (
                       <DayTaskCard key={t.id} t={t} />
                     ))}
                   </ul>
-                </section>
+                </Panel>
               )}
             </>
           )}
@@ -146,18 +175,16 @@ export async function ClientDayPanel({ clientId }: { clientId: string }) {
           </p>
         </div>
         <div className="space-y-4">
-        <section className="card p-4" aria-label="Foco neste cliente">
-          <h3 className="mb-2 text-sm font-semibold text-brand-900">Foco neste cliente</h3>
+        <Panel icon={Timer} title="Foco neste cliente">
           <Pomodoro
             tasks={tasks.map((t) => ({ id: t.id, title: t.title, client: t.clientName ?? null, overdue: t.overdue }))}
             running={running?.taskId ?? null}
             initialTaskId={firstToDo?.id ?? null}
             doneToday={stats.today.n}
           />
-        </section>
+        </Panel>
         {pendings.rows.length > 0 && (
-          <section className="card p-4" aria-label="Pendências do cliente">
-            <h3 className="mb-2 text-sm font-semibold text-brand-900">Aguardando ({pendings.rows.length})</h3>
+          <Panel icon={Hourglass} title="Aguardando cliente ou terceiros" count={pendings.rows.length}>
             <ul className="space-y-1.5 text-sm">
               {pendings.rows.map((p) => (
                 <li key={p.id} className="flex items-start justify-between gap-2">
@@ -166,13 +193,9 @@ export async function ClientDayPanel({ clientId }: { clientId: string }) {
                 </li>
               ))}
             </ul>
-          </section>
+          </Panel>
         )}
-        <section className="card p-4" aria-label="Fechamento do mês">
-          <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-brand-900">Fechamento de {currentCompetence()}</h3>
-            {closingData.closing && <span className="text-xs text-slate-500">{closingProgress(closingData.closing.items).pct}%</span>}
-          </div>
+        <Panel icon={ClipboardCheck} title={`Fechamento de ${currentCompetence()}`} count={closingData.closing ? `${closingProgress(closingData.closing.items).pct}%` : undefined}>
           {closingData.closing ? (
             <ul className="space-y-1">
               {closingData.closing.items.map((i) => (
@@ -191,7 +214,7 @@ export async function ClientDayPanel({ clientId }: { clientId: string }) {
               <button type="submit" className="btn-secondary btn-sm">Iniciar fechamento do mês</button>
             </form>
           )}
-        </section>
+        </Panel>
         <ClientReminders
           clientId={clientId}
           today={today}
