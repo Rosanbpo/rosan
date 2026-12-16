@@ -4,7 +4,6 @@ import { prisma } from "@/server/db";
 import { createClient, getClient, listClients, updateClient } from "@/server/services/clients";
 import {
   addChecklistItem,
-  addEvidence,
   createTask,
   getTaskDetail,
   listTasks,
@@ -127,8 +126,6 @@ describe("4–8. pendência, revisão, devolução, conclusão e reabertura", ()
     await expect(transitionTask(op, task.id, "SUBMIT_REVIEW")).rejects.toThrow(/checklist/);
     const detail = await getTaskDetail(op, task.id);
     await toggleChecklistItem(op, detail.checklistItems[0].id, true);
-    await expect(transitionTask(op, task.id, "SUBMIT_REVIEW")).rejects.toThrow(/evidência/);
-    await addEvidence(op, task.id, "https://exemplo.test/relatorio");
     await expect(transitionTask(op, task.id, "COMPLETE")).rejects.toThrow(/revisão/);
 
     // 5. encaminhar para revisão

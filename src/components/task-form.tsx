@@ -199,11 +199,6 @@ export function TaskForm({
         <Field label="Estimativa (minutos)" name="estimatedMinutes">
           <input id="estimatedMinutes" type="number" min={1} name="estimatedMinutes" className="input" defaultValue={values.estimatedMinutes ?? ""} />
         </Field>
-        <label className="flex items-center gap-2 text-sm md:col-span-3">
-          <input type="checkbox" name="requiresEvidence" defaultChecked={values.requiresEvidence} disabled={lockPlanning && mode === "edit"} />
-          Exigir evidência (link) para concluir
-          {lockPlanning && mode === "edit" && values.requiresEvidence && <input type="hidden" name="requiresEvidence" value="on" />}
-        </label>
       </div>
 
 

@@ -108,10 +108,6 @@ export function TemplateForm({
             ))}
           </select>
         </Field>
-        <label className="flex items-center gap-2 text-sm md:col-span-2">
-          <input type="checkbox" name="requiresEvidence" defaultChecked={values.requiresEvidence} />
-          Exigir evidência (link) para concluir
-        </label>
       </section>
       <section className="card p-5">
         <h2 className="mb-3 text-sm font-semibold">Checklist <span className="font-normal text-slate-500">(opcional)</span></h2>
