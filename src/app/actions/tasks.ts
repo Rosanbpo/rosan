@@ -137,6 +137,23 @@ export async function quickAvulsaAction(_: ActionState, fd: FormData): Promise<A
   }, { revalidate: ["/hoje", "/tarefas"] });
 }
 
+/** Cria uma tarefa para o cliente direto da mesa de trabalho dele. */
+export async function quickClientTaskAction(clientId: string, _: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async (actor) => {
+    await tasks.createTask(actor, {
+      clientId,
+      title: fd.get("title"),
+      category: String(fd.get("category") || "OUTRAS"),
+      priority: "NORMAL",
+      dueDate: fd.get("dueDate"),
+      dueTime: String(fd.get("dueTime") || "18:00"),
+      assigneeId: actor.userId,
+      checklist: [],
+    });
+    return "Tarefa criada.";
+  }, { revalidate: [`/clientes/${clientId}`, "/hoje", "/tarefas"] });
+}
+
 /** Adiar pelo Resumo de Hoje: mais tarde hoje, amanhã, próximo dia útil ou data e hora escolhidas. */
 export async function postponeTaskAction(taskId: string, option: tasks.PostponeOption, date: string, time: string): Promise<ActionState> {
   return runAction(async (actor) => {
