@@ -212,7 +212,7 @@ export function Sidebar({
 
   const brand = (compact: boolean) => (
     <div className={cx("relative flex flex-col items-center border-b border-gold/25 px-4 pt-6 pb-5", compact && "pt-12")}>
-      <Image src="/logo.png" alt={appName} width={620} height={530} priority className={cx("h-auto", compact ? "w-11" : "w-36")} />
+      <Image src="/logo-transparente.png" alt={appName} width={790} height={703} priority className={cx("h-auto", compact ? "w-11" : "w-36")} />
       <button type="button" onClick={toggleMini} aria-label={compact ? "Expandir o menu" : "Recolher o menu"} title={compact ? "Expandir o menu" : "Recolher o menu"} className={cx("absolute hidden h-8 w-8 items-center justify-center rounded-full bg-white/10 text-brand-100 hover:bg-white/20 lg:flex", compact ? "top-3 left-1/2 -translate-x-1/2" : "top-3 right-3")}>
         {compact ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
       </button>
