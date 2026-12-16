@@ -1,6 +1,12 @@
-import { createHash } from "node:crypto";
 import { prisma } from "./db";
 import { enqueueMail } from "./services/notify";
+
+/** Resumo curto e estável do texto (sem depender de módulos do Node, que o Next também empacota para o edge). */
+function hash(text: string) {
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
 
 /** Avisa a administradora por e-mail quando uma página ou ação quebra. Um aviso por erro por dia; nunca derruba a requisição. */
 export async function alertServerError(err: unknown, where: { path: string; method: string }) {
@@ -15,7 +21,7 @@ export async function alertServerError(err: unknown, where: { path: string; meth
     });
     if (!admin?.user.email) return;
     const day = new Date().toISOString().slice(0, 10);
-    const key = createHash("sha1").update(`${where.path}|${e.message}`).digest("hex").slice(0, 16);
+    const key = hash(`${where.path}|${e.message}`);
     const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!);
     const stack = (e.stack ?? e.message).split("\n").slice(0, 8).join("\n");
     await enqueueMail({
