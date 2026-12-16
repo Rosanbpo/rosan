@@ -134,7 +134,7 @@ export async function quickAvulsaAction(_: ActionState, fd: FormData): Promise<A
       checklist: [],
     });
     return "Tarefa avulsa criada.";
-  }, { revalidate: ["/avulsas", "/tarefas"] });
+  }, { revalidate: ["/hoje", "/tarefas"] });
 }
 
 /** Adiar pelo Resumo de Hoje: mais tarde hoje, amanhã, próximo dia útil ou data e hora escolhidas. */

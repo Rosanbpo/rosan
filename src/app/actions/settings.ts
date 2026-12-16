@@ -98,7 +98,7 @@ export async function updateHourCostAction(_: ActionState, fd: FormData): Promis
 export async function updateBusinessGoalsAction(_: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (actor) => {
     await setBusinessGoals(actor, formObject(fd));
-    revalidatePath("/executivo");
+    revalidatePath("/gestao");
     return "Metas e capacidade atualizadas.";
   });
 }

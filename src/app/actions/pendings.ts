@@ -8,7 +8,7 @@ import * as pendings from "@/server/services/pendings";
 export async function createPendingAction(_: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (actor) => {
     await pendings.createManualPending(actor, formObject(fd));
-    revalidatePath("/pendencias");
+    revalidatePath("/hoje");
     return "Pendência criada.";
   });
 }
