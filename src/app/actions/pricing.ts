@@ -22,7 +22,7 @@ export async function applyHourCostAction(_: ActionState, _fd: FormData): Promis
       await pricing.applyHourCost(actor);
       return "Custo da hora atualizado na rentabilidade.";
     },
-    { revalidate: ["/precificacao", "/carteira"] },
+    { revalidate: ["/precificacao", "/gestao"] },
   );
 }
 
