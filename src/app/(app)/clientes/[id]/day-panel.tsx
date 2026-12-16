@@ -1,6 +1,15 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 import { ClientReminders } from "@/components/client-reminders";
+import { ActionForm, SubmitButton } from "@/components/ui/action-form";
+import { Pomodoro } from "@/components/pomodoro";
+import { quickClientTaskAction } from "@/app/actions/tasks";
+import { startClosingAction, toggleClosingItemAction } from "@/app/actions/closings";
+import { closingProgress } from "@/domain/closing";
+import { TASK_CATEGORIES } from "@/domain/enums";
+import { focusStats } from "@/server/services/focus";
+import { listPendings } from "@/server/services/pendings";
+import { currentCompetence, getClosing } from "@/server/services/closings";
 import { QuickNotes } from "@/components/quick-notes";
 import { listQuickNotes } from "@/server/services/quick-notes";
 import { DayTaskCard, StartRoutineButton, type DayTask } from "@/components/day-tasks";
@@ -21,13 +30,16 @@ export async function ClientDayPanel({ clientId }: { clientId: string }) {
   const today = instantToLocalDate(now, APP_TIMEZONE);
   const dayStart = localDateTimeToInstant(today, "00:00", APP_TIMEZONE);
   const dayEnd = localDateTimeToInstant(addDays(today, 1), "00:00", APP_TIMEZONE);
-  const [result, reminders, running, overview, assignees, quick] = await Promise.all([
+  const [result, reminders, running, overview, assignees, quick, pendings, closingData, stats] = await Promise.all([
     listTasks(actor, { clientId, open: true, dueTo: dayEnd, sort: "due", pageSize: 100 }),
     listReminders(actor, clientId),
     getRunningTimer(actor),
     dayOverview(actor, dayStart, dayEnd),
     assignableUsers(actor, clientId),
     listQuickNotes(actor, clientId),
+    listPendings(actor, { clientId }),
+    getClosing(actor, clientId, currentCompetence()),
+    focusStats(actor, now),
   ]);
   const checklists = await checklistsOf(result.rows.map((t) => t.id));
   const tasks: DayTask[] = result.rows.map((t) => {
@@ -79,6 +91,24 @@ export async function ClientDayPanel({ clientId }: { clientId: string }) {
         </div>
       </div>
 
+      <ActionForm action={quickClientTaskAction.bind(null, clientId)} className="card grid gap-3 p-4 md:grid-cols-[1fr_11rem_10rem_auto]" resetOnSuccess>
+        <div>
+          <label htmlFor="qt-title" className="label">Nova tarefa para este cliente</label>
+          <input id="qt-title" name="title" required className="input" placeholder="Ex.: Conciliar o extrato do Itaú" />
+        </div>
+        <div>
+          <label htmlFor="qt-cat" className="label">Tipo</label>
+          <select id="qt-cat" name="category" className="input" defaultValue="OUTRAS">
+            {TASK_CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="qt-due" className="label">Prazo</label>
+          <input id="qt-due" name="dueDate" type="date" required className="input" defaultValue={today} />
+        </div>
+        <div className="flex items-end"><SubmitButton>Adicionar</SubmitButton></div>
+      </ActionForm>
+
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="space-y-4">
           {tasks.length === 0 ? (
@@ -116,6 +146,52 @@ export async function ClientDayPanel({ clientId }: { clientId: string }) {
           </p>
         </div>
         <div className="space-y-4">
+        <section className="card p-4" aria-label="Foco neste cliente">
+          <h3 className="mb-2 text-sm font-semibold text-brand-900">Foco neste cliente</h3>
+          <Pomodoro
+            tasks={tasks.map((t) => ({ id: t.id, title: t.title, client: t.clientName ?? null, overdue: t.overdue }))}
+            running={running?.taskId ?? null}
+            initialTaskId={firstToDo?.id ?? null}
+            doneToday={stats.today.n}
+          />
+        </section>
+        {pendings.rows.length > 0 && (
+          <section className="card p-4" aria-label="Pendências do cliente">
+            <h3 className="mb-2 text-sm font-semibold text-brand-900">Aguardando ({pendings.rows.length})</h3>
+            <ul className="space-y-1.5 text-sm">
+              {pendings.rows.map((p) => (
+                <li key={p.id} className="flex items-start justify-between gap-2">
+                  <Link href={`/tarefas/${p.task.id}`} className="min-w-0 truncate text-brand-700 hover:underline">{p.task.title}</Link>
+                  <span className="shrink-0 text-xs text-slate-500">{p.type === "CLIENTE" ? "cliente" : "terceiro"}{p.followUpAt ? ` · ${fmtDateTime(p.followUpAt).slice(0, 10)}` : ""}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <section className="card p-4" aria-label="Fechamento do mês">
+          <div className="mb-2 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-brand-900">Fechamento de {currentCompetence()}</h3>
+            {closingData.closing && <span className="text-xs text-slate-500">{closingProgress(closingData.closing.items).pct}%</span>}
+          </div>
+          {closingData.closing ? (
+            <ul className="space-y-1">
+              {closingData.closing.items.map((i) => (
+                <li key={i.id}>
+                  <form action={toggleClosingItemAction.bind(null, i.id, !i.doneAt)}>
+                    <button type="submit" className="flex w-full items-start gap-2 text-left text-sm hover:text-brand-900">
+                      <span aria-hidden>{i.doneAt ? "☑" : "☐"}</span>
+                      <span className={i.doneAt ? "text-slate-400 line-through" : ""}>{i.label}</span>
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <form action={startClosingAction.bind(null, clientId, currentCompetence())}>
+              <button type="submit" className="btn-secondary btn-sm">Iniciar fechamento do mês</button>
+            </form>
+          )}
+        </section>
         <ClientReminders
           clientId={clientId}
           today={today}

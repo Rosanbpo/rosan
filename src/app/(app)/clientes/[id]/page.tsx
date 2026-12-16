@@ -155,7 +155,7 @@ const TABS: Array<{
 }> = [
   {
     key: "hoje",
-    label: "Resumo de Hoje",
+    label: "Mesa de trabalho",
     icon: Sun,
     show: (_a, _e, _f, lines) => lines.includes("BPO_FINANCEIRO"),
   },
@@ -408,7 +408,9 @@ export default async function ClientPage({
       t.show(actor, { contracts: [], proposals: [] }, null, lines),
   )
     ? (requested as string)
-    : "resumo";
+    : !requested && lines.includes("BPO_FINANCEIRO")
+      ? "hoje"
+      : "resumo";
   const competence = isCompetence(sp.competencia)
     ? sp.competencia
     : previousCompetence(instantToLocalDate(new Date(), APP_TIMEZONE));
