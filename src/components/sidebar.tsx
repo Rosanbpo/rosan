@@ -220,7 +220,7 @@ export function Sidebar({
   );
 
   // Barra inferior no celular: os 4 acessos mais usados + o menu completo.
-  const tabs = ["/inicio", "/hoje", "/foco", "/clientes"].map((h) => items.find((i) => i.href === h)).filter((i): i is NavItem => !!i);
+  const tabs = main.slice(0, 4);
 
   return (
     <>

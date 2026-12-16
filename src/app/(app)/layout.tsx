@@ -25,35 +25,25 @@ export default async function AppLayout({ children, modal }: { children: React.R
   const dash = can(actor, "dashboard.view");
   const fin = can(actor, "finance.view");
   const crm = can(actor, "crm.manage");
+  const contracts = can(actor, "contracts.manage");
+  const templates = can(actor, "templates.manage");
+  const startHref = dash ? "/inicio" : "/hoje";
+  // Cinco áreas, cada uma com suas telas como abas no topo (ver `sections` abaixo).
   const items: NavItem[] = [
-    ...(dash ? [{ href: "/inicio", label: "Início", icon: "inicio" as const }] : []),
-    { href: "/hoje", label: "Hoje, por cliente", icon: "hoje" },
-    { href: "/tarefas", label: "Tarefas", icon: "tarefas", badge: myOverdue, match: ["/pendencias", "/avulsas", "/minha-operacao"] },
-    { href: "/foco", label: "Foco", icon: "foco" },
-    ...(dash ? [{ href: "/agenda", label: "Agenda", icon: "agenda" as const }] : []),
-    { href: "/clientes", label: "Clientes", icon: "clientes", match: ["/central", "/cofre", "/rosan-life"] },
-    { href: "/resumo-dia", label: "Resumos", icon: "resumo", match: ["/resumo"] },
-    ...(crm ? [{ group: "Comercial", href: "/crm", label: "Funil", icon: "crm" as const, match: ["/comercial"] }] : []),
-    ...(crm || can(actor, "contracts.manage") ? [{ group: "Comercial", href: crm ? "/propostas" : "/contratos", label: "Propostas e contratos", icon: "propostas" as const, match: ["/propostas", "/contratos"] }] : []),
-    ...(can(actor, "pricing.manage") ? [{ group: "Comercial", href: "/precificacao", label: "Precificação", icon: "precificacao" as const }] : []),
-    ...(crm ? [{ group: "Comercial", href: "/marketing", label: "Marketing", icon: "marketing" as const }] : []),
-    ...(dash ? [{ group: "Gestão", href: "/executivo", label: "Visão geral", icon: "executivo" as const, match: ["/metas", "/simulador", "/churn"] }] : []),
-    ...(fin ? [{ group: "Gestão", href: "/carteira", label: "Rentabilidade", icon: "carteira" as const }] : []),
-    ...(dash ? [{ group: "Gestão", href: "/equipe", label: "Equipe", icon: "equipe" as const }] : []),
-    ...(dash ? [{ group: "Gestão", href: "/relatorios", label: "Relatórios", icon: "relatorios" as const }] : []),
-    ...(can(actor, "recurrences.manage") ? [{ group: "Mais", href: "/rotinas", label: "Rotinas", icon: "rotinas" as const }] : []),
-    { group: "Mais", href: "/projetos", label: "Projetos", icon: "projetos" },
-    ...(can(actor, "templates.manage") ? [{ href: "/estrutura", label: "Estrutura da Rosan", icon: "biblioteca" as const, match: ["/biblioteca", "/pops", "/cultura", "/esteiras"] }] : [{ group: "Mais", href: "/biblioteca", label: "Conhecimento", icon: "biblioteca" as const, match: ["/pops", "/cultura"] }]),
-    ...(can(actor, "org.settings") ? [{ group: "Mais", href: "/configuracoes", label: "Configuração", icon: "config" as const }] : []),
-    { group: "Mais", href: "/conta", label: "Minha conta", icon: "conta" },
+    { href: startHref, label: "Início", icon: "inicio", badge: myOverdue, match: ["/inicio", "/hoje", "/tarefas", "/pendencias", "/avulsas", "/minha-operacao", "/foco", "/agenda", "/resumo-dia", "/resumo", "/projetos"] },
+    { href: "/clientes", label: "Clientes", icon: "clientes", match: ["/central", "/cofre", "/rosan-life", "/documentos", "/fechamentos"] },
+    ...(crm || contracts ? [{ href: crm ? "/crm" : "/contratos", label: "Comercial", icon: "crm" as const, match: ["/crm", "/comercial", "/propostas", "/contratos", "/precificacao", "/marketing"] }] : []),
+    ...(dash ? [{ href: "/executivo", label: "Gestão", icon: "executivo" as const, match: ["/painel", "/carteira", "/metas", "/simulador", "/churn", "/equipe", "/relatorios"] }] : []),
+    { href: templates ? "/estrutura" : "/biblioteca", label: "Biblioteca", icon: "biblioteca", match: ["/estrutura", "/biblioteca", "/pops", "/cultura", "/esteiras", "/rotinas"] },
+    ...(can(actor, "org.settings") ? [{ group: "Ajustes", href: "/configuracoes", label: "Configuração", icon: "config" as const }] : []),
+    { group: "Ajustes", href: "/conta", label: "Minha conta", icon: "conta" },
   ];
   const sections: SectionDef[] = [
-    { tabs: [{ href: "/tarefas", label: "Tarefas" }, { href: "/foco", label: "Foco" }, { href: "/foco/resumo", label: "Resumo do foco" }, { href: "/resumo-dia", label: "Resumo do dia" }, { href: "/pendencias", label: "Pendências" }, { href: "/avulsas", label: "Avulsas" }, ...(dash ? [{ href: "/agenda", label: "Agenda" }] : []), { href: "/minha-operacao", label: "Meu painel" }] },
-    { tabs: [{ href: "/clientes", label: "Clientes" }, ...(dash ? [{ href: "/central", label: "Central" }] : []), ...(can(actor, "clients.manage") ? [{ href: "/rosan-life", label: "ROSAN LIFE" }] : []), { href: "/cofre", label: "Cofre de acessos" }] },
-    ...(crm ? [{ tabs: [{ href: "/crm", label: "Funil" }, { href: "/comercial", label: "Painel comercial" }] }] : []),
-    ...(crm ? [{ tabs: [{ href: "/propostas", label: "Propostas" }, ...(can(actor, "contracts.manage") ? [{ href: "/contratos", label: "Contratos" }] : [])] }] : []),
-    ...(dash ? [{ tabs: [{ href: "/executivo", label: "Executivo" }, { href: "/metas", label: "Metas" }, { href: "/simulador", label: "Simulador" }, { href: "/churn", label: "Saídas" }] }] : []),
-    { tabs: [...(can(actor, "templates.manage") ? [{ href: "/estrutura", label: "Visão da estrutura" }] : []), { href: "/biblioteca", label: "Estrutura Rosan" }, ...(lib.includes("pops") ? [{ href: "/pops", label: "Processos e POPs" }] : []), ...(lib.includes("cultura") ? [{ href: "/cultura", label: "Missão e valores" }] : [])] },
+    { tabs: [...(dash ? [{ href: "/inicio", label: "Início" }] : []), { href: "/hoje", label: "Hoje, por cliente" }, { href: "/tarefas", label: "Tarefas" }, { href: "/pendencias", label: "Pendências" }, { href: "/avulsas", label: "Avulsas" }, { href: "/foco", label: "Foco" }, ...(dash ? [{ href: "/agenda", label: "Agenda" }] : []), { href: "/resumo-dia", label: "Resumos" }, { href: "/minha-operacao", label: "Meu painel" }, { href: "/projetos", label: "Projetos" }] },
+    { tabs: [{ href: "/clientes", label: "Clientes" }, ...(dash ? [{ href: "/central", label: "Central operacional" }] : []), { href: "/documentos", label: "Documentos" }, { href: "/cofre", label: "Cofre de acessos" }, ...(can(actor, "clients.manage") ? [{ href: "/rosan-life", label: "ROSAN LIFE" }] : [])] },
+    { tabs: [...(crm ? [{ href: "/crm", label: "Funil" }, { href: "/comercial", label: "Painel comercial" }, { href: "/propostas", label: "Propostas" }] : []), ...(contracts ? [{ href: "/contratos", label: "Contratos" }] : []), ...(can(actor, "pricing.manage") ? [{ href: "/precificacao", label: "Precificação" }] : []), ...(crm ? [{ href: "/marketing", label: "Marketing" }] : [])] },
+    ...(dash ? [{ tabs: [{ href: "/executivo", label: "Visão geral" }, { href: "/painel", label: "Painel do gestor" }, ...(fin ? [{ href: "/carteira", label: "Rentabilidade" }] : []), { href: "/metas", label: "Metas" }, { href: "/simulador", label: "Simulador" }, { href: "/churn", label: "Saídas" }, { href: "/equipe", label: "Equipe" }, { href: "/relatorios", label: "Relatórios" }] }] : []),
+    { tabs: [...(templates ? [{ href: "/estrutura", label: "Visão da estrutura" }] : []), { href: "/biblioteca", label: "Estrutura Rosan" }, ...(lib.includes("pops") ? [{ href: "/pops", label: "Processos e POPs" }] : []), ...(lib.includes("cultura") ? [{ href: "/cultura", label: "Missão e valores" }] : []), ...(can(actor, "recurrences.manage") ? [{ href: "/rotinas", label: "Rotinas" }] : [])] },
   ];
 
   return (

@@ -24,7 +24,7 @@ export function PageHeader({
           </Link>
         )}
         <h1 className="page-title mt-1">{title}</h1>
-        {description && <p className="mt-1.5 max-w-2xl text-sm text-slate-500">{description}</p>}
+        {description && <p className="font-lora mt-1.5 max-w-2xl text-[15px] leading-relaxed text-slate-500 italic">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -154,7 +154,7 @@ export function Stat({
     <>
       <span aria-hidden className={cx("absolute inset-y-3 left-0 w-1 rounded-r", t.bar)} />
       <p className="text-[13px] font-medium text-slate-600">{label}</p>
-      <p className={cx("mt-2 text-[1.85rem] leading-none font-semibold tabular-nums", t.value)}>{value}</p>
+      <p className={cx("font-lora mt-2 text-[1.9rem] leading-none font-semibold tabular-nums", t.value)}>{value}</p>
       {hint && <p className="mt-2 text-xs text-slate-500">{hint}</p>}
     </>
   );
