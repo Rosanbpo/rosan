@@ -76,6 +76,13 @@ export function FocusDock() {
     save(null);
   }
 
+  // Tempo acabou e a tarefa segue aberta: registra esta sessão e começa outra na mesma tarefa, só quando a pessoa pedir.
+  function again() {
+    if (!s) return;
+    if (s.record && secondsDone >= 60) void recordFocusAction({ taskId: s.taskId, startedAt: s.startedAt, seconds: secondsDone, plannedMinutes: s.minutes, completed: true, tiny: false });
+    save({ ...s, startedAt: Date.now(), totalMs: s.minutes * 60000, pausedAt: null, pausedMs: 0, ended: false });
+  }
+
   return (
     <div role="region" aria-label="Foco em andamento" className="fixed right-3 bottom-20 z-50 flex max-w-[calc(100vw-1.5rem)] items-center gap-3 rounded-2xl border border-brand-900/20 bg-white px-3.5 py-2.5 shadow-xl lg:bottom-5">
       <Timer aria-hidden className={`h-5 w-5 shrink-0 ${s.ended ? "text-emerald-600" : "text-brand-900"}`} />
@@ -90,7 +97,8 @@ export function FocusDock() {
           <button type="button" className="btn-secondary btn-sm" onClick={() => save({ ...s, pausedAt: Date.now() })}><Pause aria-hidden className="h-3.5 w-3.5" /> Pausar</button>
         )
       )}
-      <button type="button" className="btn-primary btn-sm" onClick={() => finish(s.ended)} title="Encerra o foco. Não conclui a tarefa."><Square aria-hidden className="h-3.5 w-3.5" /> Concluir foco</button>
+      {s.ended && <button type="button" className="btn-primary btn-sm" onClick={again} title="Registra este foco e começa outro na mesma tarefa."><Play aria-hidden className="h-3.5 w-3.5" /> Focar de novo</button>}
+      <button type="button" className={s.ended ? "btn-secondary btn-sm" : "btn-primary btn-sm"} onClick={() => finish(s.ended)} title="Encerra o foco. Não conclui a tarefa."><Square aria-hidden className="h-3.5 w-3.5" /> Concluir foco</button>
     </div>
   );
 }

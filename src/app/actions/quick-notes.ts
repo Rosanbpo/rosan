@@ -19,3 +19,6 @@ export async function deleteQuickNoteAction(id: string): Promise<ActionState> {
 export async function quickNoteToReminderAction(id: string): Promise<ActionState> {
   return runAction(async (actor) => { await notes.quickNoteToReminder(actor, id); return "Lembrete criado a partir da observação."; }, R);
 }
+export async function quickNoteToTaskAction(id: string): Promise<ActionState> {
+  return runAction(async (actor) => { await notes.quickNoteToTask(actor, id); return "Tarefa criada a partir da anotação."; }, { revalidate: ["layout", "/hoje", "/tarefas"] });
+}
