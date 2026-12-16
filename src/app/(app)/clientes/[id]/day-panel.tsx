@@ -181,6 +181,7 @@ export async function ClientDayPanel({ clientId }: { clientId: string }) {
             running={running?.taskId ?? null}
             initialTaskId={firstToDo?.id ?? null}
             doneToday={stats.today.n}
+            compact
           />
         </Panel>
         {pendings.rows.length > 0 && (

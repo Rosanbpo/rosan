@@ -16,13 +16,19 @@
   --color-brand-900: #0b1632;
   --color-gold: #d2b37d;
   --color-paper: #f6f4ef;
-  --color-hair: #e6dcc8;
-  --color-pastel-rose: #f5ede8;
-  --color-pastel-lav: #eceff5;
-  --color-pastel-yel: #f6f0e1;
-  --color-pastel-sage: #eff1ec;
-  --color-pastel-sky: #edf1f6;
-  --color-pastel-sand: #f4eee3;
+  /* Fundo das telas: areia mais fechada, para os cartões brancos se destacarem. */
+  --color-canvas: #e8e1d2;
+  /* Textos de apoio mais escuros, para ler melhor. */
+  --color-slate-400: #7b8799;
+  --color-slate-500: #4f5d72;
+  --color-slate-600: #3a4659;
+  --color-hair: #d9cfba;
+  --color-pastel-rose: #efdfd8;
+  --color-pastel-lav: #dfe4ee;
+  --color-pastel-yel: #f1e6c8;
+  --color-pastel-sage: #e0e6dc;
+  --color-pastel-sky: #dde6f0;
+  --color-pastel-sand: #eadfca;
 }
 
 @layer base {
@@ -30,7 +36,7 @@
     color-scheme: light;
   }
   body {
-    @apply bg-paper text-slate-800 antialiased;
+    @apply bg-canvas text-slate-800 antialiased;
     font-variant-numeric: tabular-nums;
     
   }
@@ -74,7 +80,7 @@
   @apply inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand-900 disabled:opacity-40;
 }
 @utility card {
-  @apply rounded-[28px] bg-white shadow-[0_10px_30px_rgba(15,30,58,0.05)];
+  @apply rounded-[28px] border border-[#d9cfba] bg-white shadow-[0_8px_24px_rgba(15,30,58,0.08)];
 }
 
 @layer components {
