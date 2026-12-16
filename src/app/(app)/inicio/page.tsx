@@ -8,6 +8,11 @@ import { portalOverview } from "@/server/services/portal-overview";
 import { diagnosisInbox } from "@/server/services/diagnosis";
 import { commercialSummary } from "@/server/services/commercial";
 import { can } from "@/domain/permissions";
+import { previousCompetence } from "@/domain/documents";
+import { documentsOverview } from "@/server/services/documents";
+import { currentMonth, getPortfolio } from "@/server/services/portfolio";
+import { getPricingConfig } from "@/server/services/pricing-settings";
+import { fmtMoney } from "@/lib/format";
 import { CLIENT_FLOW_LABEL } from "@/domain/client-flow";
 import { SERVICE_LINE_LABEL, type ServiceLine } from "@/domain/pf-journey";
 
@@ -47,6 +52,18 @@ export default async function InicioPage() {
   const now = new Date();
   const [d, dx, com] = await Promise.all([homeOverview(actor, now), diagnosisInbox(actor), can(actor, "crm.manage") ? commercialSummary(actor) : Promise.resolve(null)]);
   const portal = await portalOverview(actor);
+  const competence = previousCompetence(d.today);
+  const [docs, portfolio, pricing] = await Promise.all([
+    documentsOverview(actor, competence).catch(() => []),
+    can(actor, "finance.view") ? getPortfolio(actor, currentMonth()).catch(() => null) : Promise.resolve(null),
+    can(actor, "finance.view") ? getPricingConfig(actor).catch(() => null) : Promise.resolve(null),
+  ]);
+  const toCollect = docs.filter((c) => c.configured && c.missing.length > 0).sort((a, b) => b.missing.length - a.missing.length).slice(0, 6);
+  const target = pricing ? pricing.marginTarget / 100 : 0.35;
+  const lowMargin = (portfolio?.rows ?? [])
+    .filter((r) => r.status === "ATIVO" && r.marginPct !== null && r.marginPct < target)
+    .sort((a, b) => (a.marginPct ?? 0) - (b.marginPct ?? 0))
+    .slice(0, 5);
   const concluded = d.clientsToday.filter((c) => c.flow === "CONCLUIDO").length;
   const dxItems = [
     ...(dx.unseen.length ? [{ tone: "warning" as const, emoji: "", title: dx.unseen.length === 1 ? "1 cliente respondeu o mapeamento" : `${dx.unseen.length} clientes responderam o mapeamento`, text: dx.unseen.map((u) => u.name).slice(0, 3).join(", "), href: `/clientes/${dx.unseen[0]!.clientId}?aba=dados`, cta: "Ver respostas" }] : []),
@@ -89,6 +106,41 @@ export default async function InicioPage() {
         <Tile href="/hoje" label="Clientes concluídos" value={`${concluded}/${d.clientsToday.length}`} bg="bg-pastel-yel" />
         <Tile href="/hoje?aba=pendencias" label="Aguardando clientes" value={String(d.waitingClient)} bg="bg-pastel-sage" />
       </section>
+
+      {(toCollect.length > 0 || lowMargin.length > 0) && (
+        <div className="mb-4 grid gap-4 lg:grid-cols-2">
+          {toCollect.length > 0 && (
+            <section className="card p-5" aria-label="Cobrar documentos">
+              <h2 className="text-[17px] font-medium text-brand-900">Cobrar documentos</h2>
+              <p className="mb-3 text-xs text-slate-500">Faltam itens obrigatórios da competência {competence}.</p>
+              <ul className="space-y-2 text-[13px]">
+                {toCollect.map((c) => (
+                  <li key={c.id} className="flex items-start justify-between gap-3">
+                    <Link href={`/clientes/${c.id}?aba=dados`} className="min-w-0 truncate font-medium text-brand-900 hover:underline">{c.tradeName}</Link>
+                    <span className="shrink-0 text-xs text-slate-500">falta {c.missing.slice(0, 2).join(", ")}{c.missing.length > 2 ? ` +${c.missing.length - 2}` : ""}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link href="/documentos" className="mt-3 inline-block text-xs text-brand-700 hover:underline">Ver todos os documentos →</Link>
+            </section>
+          )}
+          {lowMargin.length > 0 && (
+            <section className="card p-5" aria-label="Clientes abaixo da margem">
+              <h2 className="text-[17px] font-medium text-brand-900">Abaixo da margem alvo</h2>
+              <p className="mb-3 text-xs text-slate-500">Margem do mês abaixo de {Math.round(target * 100)}%. Hora de rever escopo ou reajuste.</p>
+              <ul className="space-y-2 text-[13px]">
+                {lowMargin.map((r) => (
+                  <li key={r.id} className="flex items-start justify-between gap-3">
+                    <Link href={`/clientes/${r.id}?aba=dados`} className="min-w-0 truncate font-medium text-brand-900 hover:underline">{r.tradeName}</Link>
+                    <span className="shrink-0 text-xs text-slate-500"><span className="font-lora text-sm text-red-700">{Math.round((r.marginPct ?? 0) * 100)}%</span> · {r.monthlyFee === null ? "" : fmtMoney(r.monthlyFee)}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link href="/gestao?aba=rentabilidade" className="mt-3 inline-block text-xs text-brand-700 hover:underline">Ver rentabilidade →</Link>
+            </section>
+          )}
+        </div>
+      )}
 
       <div className="mb-4 grid gap-4 lg:grid-cols-5">
         <section className="card lg:col-span-3" aria-label="Clientes de hoje">

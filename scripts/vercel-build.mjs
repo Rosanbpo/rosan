@@ -13,5 +13,10 @@ if (!process.env.AUTH_SECRET) {
 }
 const run = (cmd, env = process.env) => execSync(cmd, { stdio: "inherit", env });
 run("npx prisma generate");
-run("npx prisma migrate deploy", { ...process.env, DATABASE_URL: direct });
+// Pré-visualizações (preview) usam o mesmo banco da produção: não aplicam migrações, só produção aplica.
+if (process.env.VERCEL_ENV === "preview") {
+  console.log("Preview: migrações não aplicadas (o banco é o de produção).");
+} else {
+  run("npx prisma migrate deploy", { ...process.env, DATABASE_URL: direct });
+}
 run("npx next build");

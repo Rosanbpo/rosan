@@ -11,17 +11,19 @@ import { prisma } from "@/server/db";
 import { buildTaskWhere } from "@/server/services/tasks";
 import { getRunningTimer } from "@/server/services/timer";
 import { RunningTimerPill } from "@/components/task-timer";
+import { unstable_cache } from "next/cache";
 import { FocusDock } from "@/components/focus-dock";
 
 export default async function AppLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
   const actor = await requireActor();
-  const [org, myOverdue, running] = await Promise.all([
-    prisma.organization.findUniqueOrThrow({ where: { id: actor.organizationId }, select: { name: true } }),
-    prisma.task.count({ where: buildTaskWhere(actor, { assigneeId: actor.userId, overdue: true }) }),
+  // Estes dados aparecem em toda página; o nome da empresa quase nunca muda e o contador de atrasadas pode ter 30 s de atraso.
+  const [org, myOverdue, running, lib] = await Promise.all([
+    unstable_cache(() => prisma.organization.findUniqueOrThrow({ where: { id: actor.organizationId }, select: { name: true } }), ["org-name", actor.organizationId], { revalidate: 3600 })(),
+    unstable_cache(() => prisma.task.count({ where: buildTaskWhere(actor, { assigneeId: actor.userId, overdue: true }) }), ["my-overdue", actor.userId], { revalidate: 30 })(),
     getRunningTimer(actor),
+    allowedSections(actor),
   ]);
 
-  const lib = await allowedSections(actor);
   const dash = can(actor, "dashboard.view");
   const fin = can(actor, "finance.view");
   const crm = can(actor, "crm.manage");
