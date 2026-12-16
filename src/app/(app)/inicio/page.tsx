@@ -62,25 +62,32 @@ export default async function InicioPage() {
 
   return (
     <div className="text-[13px] [&_.text-sm]:text-[13px]">
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-4 rounded-3xl bg-gradient-to-br from-brand-900 to-brand-600 px-6 py-6 text-white shadow-lg shadow-brand-900/10">
         <div className="min-w-0">
-          <p className="text-[13px] text-brand-700 first-letter:uppercase">{dateLabel}</p>
-          <h1 className="page-title">{greeting(now)}, {first}</h1>
-          <p className="mt-1 text-[13px] text-slate-600">{contextMessage(d.doneToday, d.dayTasks.length, d.overdue)}</p>
+          <p className="text-[13px] text-brand-200 first-letter:uppercase">{dateLabel}</p>
+          <h1 className="font-display mt-1 text-[1.9rem] leading-tight">{greeting(now)}, {first}</h1>
+          <p className="font-lora mt-1.5 text-[15px] text-brand-100 italic">{contextMessage(d.doneToday, d.dayTasks.length, d.overdue)}</p>
+          {(d.overdue > 0 || d.waitingClient > 0) && (
+            <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Requer atenção">
+              <span className="text-xs font-medium text-gold">Requer atenção</span>
+              {d.overdue > 0 && <Link href="/tarefas?atrasadas=1" className="rounded-full bg-white/10 px-3 py-1 text-xs hover:bg-white/20"><span className="font-lora text-sm font-semibold">{d.overdue}</span> {d.overdue === 1 ? "tarefa atrasada" : "tarefas atrasadas"}</Link>}
+              {d.waitingClient > 0 && <Link href="/hoje?aba=pendencias" className="rounded-full bg-white/10 px-3 py-1 text-xs hover:bg-white/20"><span className="font-lora text-sm font-semibold">{d.waitingClient}</span> aguardando cliente</Link>}
+            </div>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link href="/resumo-dia" className="btn-secondary">Resumo do dia</Link>
-          <Link href="/foco" className="btn-primary">Focar agora</Link>
+          <Link href="/hoje?aba=resumo-dia" className="btn-secondary">Resumo do dia</Link>
+          <Link href="/hoje?aba=foco" className="btn-primary">Focar agora</Link>
         </div>
       </header>
 
       <section aria-label="Indicadores do dia" className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Tile href="/hoje" label="Tarefas do dia" value={String(d.dayTasks.length + d.doneToday)} bg="bg-pastel-lav" />
-        <Tile href="/resumo-dia" label="Concluídas" value={String(d.doneToday)} bg="bg-pastel-sage" />
+        <Tile href="/hoje?aba=resumo-dia" label="Concluídas" value={String(d.doneToday)} bg="bg-pastel-sage" />
         <Tile href="/hoje" label="Pendentes" value={String(d.dayTasks.length)} bg="bg-pastel-sky" />
         <Tile href="/tarefas?atrasadas=1" label="Atrasadas" value={String(d.overdue)} bg="bg-pastel-rose" tone={d.overdue > 0 ? "text-red-700" : undefined} />
         <Tile href="/hoje" label="Clientes concluídos" value={`${concluded}/${d.clientsToday.length}`} bg="bg-pastel-yel" />
-        <Tile href="/pendencias" label="Aguardando clientes" value={String(d.waitingClient)} bg="bg-pastel-sage" />
+        <Tile href="/hoje?aba=pendencias" label="Aguardando clientes" value={String(d.waitingClient)} bg="bg-pastel-sage" />
       </section>
 
       <div className="mb-4 grid gap-4 lg:grid-cols-5">
@@ -264,7 +271,7 @@ export default async function InicioPage() {
           <p className="text-xs text-white/60">Fim do dia</p>
           <p className="text-sm">{d.doneToday} {d.doneToday === 1 ? "tarefa concluída" : "tarefas concluídas"} hoje{d.overdue > 0 ? `, ${d.overdue} em atraso` : ""}.</p>
         </div>
-        <Link href="/resumo-dia" className="rounded-full bg-white px-5 py-2 text-sm font-medium text-brand-900 hover:bg-brand-50">Abrir resumo</Link>
+        <Link href="/hoje?aba=resumo-dia" className="rounded-full bg-white px-5 py-2 text-sm font-medium text-brand-900 hover:bg-brand-50">Abrir resumo</Link>
       </section>
 
     </div>

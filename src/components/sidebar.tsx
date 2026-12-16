@@ -224,7 +224,7 @@ export function Sidebar({
 
   return (
     <>
-      <aside className={cx("fixed top-4 bottom-4 left-4 z-30 hidden flex-col overflow-y-auto rounded-[30px] bg-brand-900 transition-[width] duration-200 lg:flex", mini ? "w-[76px]" : "w-60")}>
+      <aside className={cx("fixed top-4 bottom-4 left-4 z-30 hidden flex-col overflow-y-auto rounded-[30px] bg-gradient-to-b from-brand-900 to-brand-600 shadow-xl shadow-brand-900/20 transition-[width] duration-200 lg:flex", mini ? "w-[76px]" : "w-60")}>
         {brand(mini)}
         {nav(mini)}
         {user(mini)}
