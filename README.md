@@ -67,7 +67,7 @@ tests/             unit/ e integration/
 | Revisar (aprovar/devolver) | ✔ | ✔ | se for o revisor |
 | Cancelar e reabrir | ✔ | ✔ | |
 
-Quem executou a tarefa não pode aprovar a própria entrega. Não há portal do cliente nesta versão.
+Quem executou a tarefa não pode aprovar a própria entrega. O cliente acessa o próprio portal (veja *Portal do Cliente*), separado dos perfis acima.
 
 ### Clientes
 Razão social, nome fantasia, CNPJ opcional (dígitos verificadores validados), contato principal e canais, status (implantação, ativo, pausado, encerrado), operador responsável, gestor, demais usuários com acesso, serviços contratados, data de início, observações operacionais e rotinas vinculadas. A página do cliente reúne indicadores (abertas, atrasadas, aguardando, em revisão, concluídas e % no prazo em 30 dias), tarefas abertas, pendências, concluídas recentes, rotinas e histórico. Arquivar preserva o histórico e pausa as recorrências.
@@ -119,6 +119,19 @@ Módulos comerciais e de gestão do negócio, além da operação:
 
 Ainda não implementados: calculadora de precificação e gerador de contrato/distrato.
 
+### Portal do Cliente
+
+Área separada da Central (`/portal`, ou a raiz de um domínio próprio com `PORTAL_HOST`), com login próprio do cliente. A equipe publica e o portal se atualiza; nada vai ao cliente como rascunho.
+
+- **Acesso:** convite por e-mail (link válido por 7 dias) para criar a senha, login, “esqueci a senha” (link válido por 2 horas) e vários clientes por usuário. Na ficha do cliente, em *Dados e acessos*, é possível convidar, reenviar, suspender e revogar.
+- **O que o cliente vê:** início (jornada, próxima reunião e o que precisa da atenção dele), jornada, pendências, compromissos e reuniões, mensalidades, relatórios, dashboard financeiro e histórico de atualizações.
+- **Pendências:** o cliente responde às perguntas publicadas (com rascunho salvo) e pode informar que enviou documentos. Cada solicitação tem status, observação visível ao cliente e nota interna.
+- **Relatórios:** a equipe anexa o arquivo (PDF, Excel, CSV, Word ou imagem, até 8 MB) como rascunho; só aparece no portal e só avisa o cliente quando é publicado. Dá para retirar do portal.
+- **Fechamento:** *Disponibilizar fechamento* registra a competência no portal e avisa o cliente. O dashboard com gráficos e indicadores ainda está em desenvolvimento; até lá o portal mostra “Dashboard em implantação”.
+- **Prévia:** na ficha do cliente, *Visualizar Portal do Cliente* abre exatamente o que ele vê, somente leitura.
+- **E-mails:** cada envio fica registrado (caixa de saída por cliente), e as falhas podem ser reenviadas sem duplicar. Exige `RESEND_API_KEY` e `MAIL_FROM`; sem eles o convite não é enviado.
+- **Limite atual:** o cliente não envia arquivos pelo portal; ele apenas informa o envio, e os documentos chegam por outro canal.
+
 ### Telas
 - **Painel do gestor:** vencem hoje, atrasadas, aguardando cliente (e terceiros), em revisão, próximos 7 dias, carga por operador (abertas, atrasadas, horas estimadas), top 5 clientes com atrasos e % de entregas no prazo. Filtros por período, cliente, responsável, categoria e prioridade. O período e as fórmulas aparecem na tela.
   - *Entregas no prazo* = tarefas concluídas no período com `concluída em ≤ prazo` ÷ tarefas concluídas no período.
@@ -168,8 +181,10 @@ openssl rand -base64 32
 | `AUTH_SECRET` | Assinatura das sessões (obrigatório) |
 | `AUTH_TRUST_HOST` | `true` quando atrás de proxy/host próprio |
 | `CRON_SECRET` | Token da rota do agendador (mín. 16 caracteres) |
-| `RESEND_API_KEY` | (Opcional) Chave do Resend para enviar e-mails: resumo diário e link de assinatura |
+| `RESEND_API_KEY` | (Opcional) Chave do Resend para enviar e-mails: resumo diário, link de assinatura e e-mails do portal do cliente |
 | `MAIL_FROM` | (Opcional) Remetente, ex.: `Rosan Finanças <avisos@seudominio.com.br>` (domínio verificado no Resend) |
+| `PORTAL_HOST` | (Opcional) Domínio próprio do portal do cliente, ex.: `portal.seudominio.com.br`. Sem ele, o portal fica em `/portal` |
+| `PORTAL_BASE_URL` | (Opcional) Endereço completo usado nos links de convite e de senha; tem prioridade sobre `PORTAL_HOST` |
 | `APP_TIMEZONE` | Fuso das rotinas (padrão `America/Sao_Paulo`) |
 | `NEXT_PUBLIC_APP_NAME` | Nome exibido |
 | `SCHEDULER_INTERVAL_MINUTES` | Intervalo do worker opcional (padrão 60) |
@@ -310,9 +325,9 @@ Configure também o agendador (seção anterior). Use HTTPS, segredos fortes e b
 
 - **Feriados:** não há integração com fonte oficial. O sistema calcula e *sugere* os feriados nacionais (datas fixas da legislação federal e Sexta-feira Santa); estaduais, municipais e pontos facultativos precisam ser cadastrados/revisados pelo administrador. Mudanças afetam apenas gerações futuras.
 - **Agendador:** depende de infraestrutura externa (cron, worker ou chamada HTTP). Sem ele configurado, as recorrências só geram tarefas ao serem criadas/reativadas ou pela execução manual em Configurações.
-- **Autenticação:** apenas e-mail e senha. Não há recuperação de senha por e-mail (o administrador redefine), 2FA, SSO nem limitação de tentativas de login — recomenda-se proteção no proxy/WAF.
-- **Notificações:** nenhuma mensagem é enviada (e-mail/WhatsApp); pendências e atrasos são exibidos na aplicação.
-- **Evidências** são apenas links; não há upload de arquivos.
-- **Sem portal do cliente** e sem integrações bancárias/ERP (fora do escopo desta versão).
+- **Autenticação:** apenas e-mail e senha. Na Central não há recuperação de senha por e-mail (o administrador redefine); o portal do cliente tem. Também não há 2FA, SSO nem limitação de tentativas de login — recomenda-se proteção no proxy/WAF.
+- **Notificações:** por e-mail (Resend, se configurado) saem o resumo diário, o link de assinatura, os convites e avisos do portal e o alerta de erro do sistema. Não há WhatsApp; pendências e atrasos também aparecem na aplicação.
+- **Upload de arquivos:** só a equipe anexa relatórios no portal (até 8 MB). O cliente ainda não envia arquivos; ele informa o envio. As tarefas não têm mais evidências.
+- **Portal do cliente:** o dashboard financeiro (gráficos e indicadores) ainda não foi desenvolvido. Sem integrações bancárias/ERP (fora do escopo desta versão).
 - O Kanban mostra até 300 tarefas abertas e as concluídas/canceladas dos últimos 14 dias; o calendário, até 500 tarefas no mês (use filtros).
 - Sem relatórios exportáveis (CSV/PDF) nesta versão.
