@@ -108,7 +108,7 @@ describe("Atas, acordos e tarefas", () => {
     const { min } = await ata(w);
     const semTarefa = await addAgreement(w.admin, min.id, { description: "A Rosan apresentará análise do fluxo de caixa" });
     const ag = await addAgreement(w.admin, min.id, { description: "Cliente enviará as notas fiscais", share: true });
-    const input = { owner: "ROSAN", title: "Revisar classificação", dueDate: "2026-12-18", dueTime: "10:00", assigneeId: w.admin.userId };
+    const input = { owner: "ROSAN", title: "Revisar classificação", dueDate: "2099-12-18", dueTime: "10:00", assigneeId: w.admin.userId };
     const r1 = await createAgreementTask(w.admin, ag.id, input);
     const r2 = await createAgreementTask(w.admin, ag.id, { ...input, title: "  revisar   classificação " });
     expect(r2.duplicate).toBe(true);
@@ -128,8 +128,8 @@ describe("Atas, acordos e tarefas", () => {
     const { min } = await ata(w);
     const pub = await addAgreement(w.admin, min.id, { description: "Organizar notas de novembro", context: "CONTEXTO PRIVADO", share: true });
     const priv = await addAgreement(w.admin, min.id, { description: "Acordo só interno" });
-    await createAgreementTask(w.admin, pub.id, { owner: "CLIENTE", title: "Enviar notas fiscais", description: "Notas de novembro", dueDate: "2026-12-18" });
-    await createAgreementTask(w.admin, priv.id, { owner: "CLIENTE", title: "Tarefa de acordo privado", dueDate: "2026-12-19" });
+    await createAgreementTask(w.admin, pub.id, { owner: "CLIENTE", title: "Enviar notas fiscais", description: "Notas de novembro", dueDate: "2099-12-18" });
+    await createAgreementTask(w.admin, priv.id, { owner: "CLIENTE", title: "Tarefa de acordo privado", dueDate: "2099-12-19" });
     expect((await portalCommitments(w.pa, w.a.id)).groups).toHaveLength(0); // antes de publicar
     sent.length = 0;
     const res = await publishCommitments(w.admin, min.id, { baseUrl: BASE });
@@ -156,7 +156,7 @@ describe("Atas, acordos e tarefas", () => {
     const w = await world();
     const { min } = await ata(w);
     const ag = await addAgreement(w.admin, min.id, { description: "Enviar fornecedores", share: true });
-    const { task } = await createAgreementTask(w.admin, ag.id, { owner: "CLIENTE", title: "Enviar relação de fornecedores", dueDate: "2026-12-20", assigneeId: w.admin.userId });
+    const { task } = await createAgreementTask(w.admin, ag.id, { owner: "CLIENTE", title: "Enviar relação de fornecedores", dueDate: "2099-12-20", assigneeId: w.admin.userId });
     await publishCommitments(w.admin, min.id, { baseUrl: BASE });
     await declareCommitmentDone(w.pa, w.a.id, task.id);
     await expect(declareCommitmentDone(w.pa, w.a.id, task.id)).rejects.toThrow("já informou");
@@ -176,14 +176,14 @@ describe("Atas, acordos e tarefas", () => {
     const w = await world();
     const { min } = await ata(w);
     const ag = await addAgreement(w.admin, min.id, { description: "Algo antigo", share: true });
-    const { task } = await createAgreementTask(w.admin, ag.id, { owner: "CLIENTE", title: "Enviar contrato", dueDate: "2026-12-20" });
+    const { task } = await createAgreementTask(w.admin, ag.id, { owner: "CLIENTE", title: "Enviar contrato", dueDate: "2099-12-20" });
     await publishCommitments(w.admin, min.id, { baseUrl: BASE });
     await prisma.task.update({ where: { id: task.id }, data: { dueAt: new Date("2020-01-01T12:00:00Z") } });
     expect((await portalCommitments(w.pa, w.a.id)).groups[0]!.actions[0]!.statusLabel).toBe("Atrasada");
     sent.length = 0;
     expect((await notifyCommitmentChange(w.admin, task.id, "novo prazo 30/12", { baseUrl: BASE })).notified).toBe(true);
     expect(sent).toHaveLength(1);
-    const internal = await createAgreementTask(w.admin, ag.id, { owner: "ROSAN", title: "Interna", dueDate: "2026-12-20" });
+    const internal = await createAgreementTask(w.admin, ag.id, { owner: "ROSAN", title: "Interna", dueDate: "2099-12-20" });
     expect((await notifyCommitmentChange(w.admin, internal.task.id, "x", { baseUrl: BASE })).notified).toBe(false);
   });
 
