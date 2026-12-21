@@ -229,7 +229,11 @@ export async function PortalTab({ actor, clientId, sp }: { actor: Actor; clientI
           <label className="text-sm">Observação (opcional)<input name="note" maxLength={300} className="input mt-1 w-64" /></label>
           <button className="btn-primary btn-sm">Disponibilizar fechamento</button>
         </form>
-        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">O dashboard com gráficos e indicadores ainda não foi desenvolvido. Até lá, o portal mostra “Dashboard em implantação” e lista as competências disponibilizadas, sem números inventados.</p>
+        <div className="mt-3 rounded-lg bg-sky-50 p-3 text-xs text-sky-900">
+          <p>O Dashboard Financeiro fica em <strong>dashboard.rosanfinancas.com.br</strong>. Os meses aparecem lá quando a Rosan publica. O cliente abre pelo botão “Abrir Dashboard Financeiro” no portal.</p>
+          <p className="mt-2">No cadastro da empresa no dashboard, o campo <strong>“Código na Central”</strong> precisa ter este código:</p>
+          <input readOnly value={clientId} aria-label="Código do cliente na Central" className="input mt-1 w-full max-w-sm select-all font-mono text-xs" />
+        </div>
         {closings.length > 0 && <ul className="mt-4 divide-y divide-hair text-sm">{closings.map((c) => <li key={c.id} className="flex justify-between py-2"><span className="font-medium capitalize text-brand-900">{competenceLabel(c.competence)}</span><span className="text-xs text-slate-500">disponibilizado em {dt(c.publishedAt)}</span></li>)}</ul>}
       </Box>
       <Box title="E-mails enviados ao cliente e a você" hint="Cada envio fica registrado. Falhas podem ser reenviadas sem duplicar.">
