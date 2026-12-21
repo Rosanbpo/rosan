@@ -13,6 +13,7 @@ import { MEETING_STATUS, type MeetingStatus } from "@/domain/meetings";
 import { DeclareButton } from "@/components/declare-button";
 import { portalJourney } from "@/server/services/client-journey";
 import { JOURNEY_STATUS } from "@/domain/client-journey";
+import { dashboardSsoConfig } from "@/server/dashboard-sso";
 import { BarChart3, Bell, CalendarDays, FileText, Home, ListChecks, Menu, Receipt, Route } from "lucide-react";
 
 /** Telas do portal. A mesma implementação serve ao cliente e à prévia da gestora (somente leitura). */
@@ -267,6 +268,26 @@ export async function PendenciasView(c: ViewCtx) {
 
 export async function DashboardView(c: ViewCtx) {
   const closings = await portalClosings(c.session, c.clientId);
+  // O botão só aparece no portal real (não na prévia da gestora) e com o SSO configurado.
+  const sso = !c.readOnly && dashboardSsoConfig() !== null;
+  const q = c.session.clients.length > 1 ? `?empresa=${c.clientId}` : "";
+  const openCard = (
+    <Card>
+      <p className="font-medium text-[#071938]">Seus indicadores financeiros estão no Dashboard Financeiro.</p>
+      <p className="mt-1 text-sm text-slate-600">Os meses aparecem lá assim que a Rosan publica o fechamento.</p>
+      {/* Link comum (sem pré-carregamento): o bilhete só é gerado no clique. */}
+      <a href={`${c.base}/dashboard/abrir${q}`} rel="noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#071938] px-4 py-2 text-sm font-medium text-white hover:bg-[#0d2a5c]"><BarChart3 aria-hidden className="h-4 w-4" />Abrir Dashboard Financeiro</a>
+    </Card>
+  );
+  if (sso) return (
+    <>
+      <Title sub="Os indicadores do fechamento de cada mês, organizados por competência.">Dashboard financeiro</Title>
+      <div className="space-y-4">
+        {openCard}
+        {closings.length > 0 && <Card title="Fechamentos disponibilizados"><ul className="divide-y divide-slate-100">{closings.map((x) => <li key={x.id} className="flex items-center justify-between py-2.5 text-sm"><span className="font-medium capitalize text-[#071938]">{competenceLabel(x.competence)}</span><span className="text-xs text-slate-500">Disponibilizado em {dt(x.publishedAt)}</span></li>)}</ul></Card>}
+      </div>
+    </>
+  );
   return (
     <>
       <Title sub="Os indicadores do fechamento de cada mês, organizados por competência.">Dashboard financeiro</Title>
