@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Pause, Play, Square, Timer } from "lucide-react";
+import Link from "next/link";
+import { NotebookPen, Pause, Play, Square, Timer } from "lucide-react";
 import { recordFocusAction } from "@/app/actions/timer";
 
 /**
@@ -90,6 +91,11 @@ export function FocusDock() {
         <p className="max-w-[14rem] truncate text-xs text-slate-500">{s.title}{s.clientName ? ` · ${s.clientName}` : ""}</p>
         <p className="font-mono text-lg leading-tight font-semibold text-brand-900" aria-live="off">{s.ended ? "Tempo concluído" : mmss(remaining)}{s.pausedAt && !s.ended ? " · pausado" : ""}</p>
       </div>
+      {s.taskId && (
+        <Link href={`/tarefas/${s.taskId}?aba=notas`} prefetch={false} className="btn-secondary btn-sm" title="Abre a tarefa na aba de notas do cliente, sem parar o foco.">
+          <NotebookPen aria-hidden className="h-3.5 w-3.5" /> Notas
+        </Link>
+      )}
       {!s.ended && (
         s.pausedAt ? (
           <button type="button" className="btn-secondary btn-sm" onClick={() => save({ ...s, pausedMs: s.pausedMs + (Date.now() - s.pausedAt!), pausedAt: null })}><Play aria-hidden className="h-3.5 w-3.5" /> Retomar</button>

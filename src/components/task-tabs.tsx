@@ -5,8 +5,8 @@ import { useState } from "react";
 type Tab = { id: string; label: string; badge?: string; content: React.ReactNode };
 
 /** Abas da tarefa. Todo o conteúdo fica montado (só escondido), para não perder o que foi digitado ao trocar de aba. */
-export function TaskTabs({ tabs }: { tabs: Tab[] }) {
-  const [active, setActive] = useState(tabs[0]?.id);
+export function TaskTabs({ tabs, initial }: { tabs: Tab[]; initial?: string }) {
+  const [active, setActive] = useState(tabs.some((t) => t.id === initial) ? initial : tabs[0]?.id);
   return (
     <div>
       <div role="tablist" aria-label="Seções da tarefa" className="mb-4 flex gap-1 overflow-x-auto border-b border-[var(--color-hair)]">
