@@ -469,7 +469,7 @@ export async function TaskDetail({ id, sp, drawer = false }: { id: string; sp: R
         </div>
       )}
 
-      <TaskTabs tabs={tabs} />
+      <TaskTabs tabs={tabs} initial={sp.aba} />
     </>
   );
 }
