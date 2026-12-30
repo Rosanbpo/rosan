@@ -20,6 +20,8 @@ import {
 import { fmtCompetence, fmtDateTime, fmtLocalDate, fmtMinutes, waitingTime } from "@/lib/format";
 import { APP_TIMEZONE } from "@/server/config";
 import { requireActor } from "@/server/context";
+import { QuickNotes } from "@/components/quick-notes";
+import { listQuickNotes } from "@/server/services/quick-notes";
 import { getTaskDetail } from "@/server/services/tasks";
 import { assetsForJourneyKey } from "@/server/services/journey";
 import { JourneyAssets } from "@/components/journey-assets";
@@ -33,6 +35,7 @@ import { TaskTabs } from "@/components/task-tabs";
 export async function TaskDetail({ id, sp, drawer = false }: { id: string; sp: Record<string, string | undefined>; drawer?: boolean }) {
   const actor = await requireActor();
   const task = await orNotFound(getTaskDetail(actor, id));
+  const quickNotes = task.client ? await listQuickNotes(actor, task.client.id) : [];
   const [timeEntries, pops, running, trackedSeconds] = await Promise.all([
     listTaskTime(actor, id),
     publishedByCategory(actor, task.category as TaskCategory),
@@ -139,6 +142,18 @@ export async function TaskDetail({ id, sp, drawer = false }: { id: string; sp: R
         </div>
       ),
     },
+    ...(task.client
+      ? [
+          {
+            id: "notas",
+            label: "Notas do cliente",
+            badge: quickNotes.length ? String(quickNotes.length) : undefined,
+            content: (
+              <QuickNotes clientId={task.client.id} notes={quickNotes.map((n) => ({ id: n.id, content: n.content, createdLabel: fmtDateTime(n.createdAt).slice(0, 16), author: n.author }))} />
+            ),
+          },
+        ]
+      : []),
     {
       id: "tempo",
       label: "Tempo",
