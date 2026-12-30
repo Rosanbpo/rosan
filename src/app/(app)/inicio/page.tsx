@@ -88,7 +88,7 @@ export default async function InicioPage() {
             <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Requer atenção">
               <span className="text-xs font-medium text-gold">Requer atenção</span>
               {d.overdue > 0 && <Link href="/tarefas?atrasadas=1" className="rounded-full bg-white/10 px-3 py-1 text-xs hover:bg-white/20"><span className="font-lora text-sm font-semibold">{d.overdue}</span> {d.overdue === 1 ? "tarefa atrasada" : "tarefas atrasadas"}</Link>}
-              {d.waitingClient > 0 && <Link href="/hoje?aba=pendencias" className="rounded-full bg-white/10 px-3 py-1 text-xs hover:bg-white/20"><span className="font-lora text-sm font-semibold">{d.waitingClient}</span> aguardando cliente</Link>}
+              {d.waitingClient > 0 && <Link href="/tarefas?view=pendencias" className="rounded-full bg-white/10 px-3 py-1 text-xs hover:bg-white/20"><span className="font-lora text-sm font-semibold">{d.waitingClient}</span> aguardando cliente</Link>}
             </div>
           )}
         </div>
@@ -104,7 +104,7 @@ export default async function InicioPage() {
         <Tile href="/hoje" label="Pendentes" value={String(d.dayTasks.length)} bg="bg-pastel-sky" />
         <Tile href="/tarefas?atrasadas=1" label="Atrasadas" value={String(d.overdue)} bg="bg-pastel-rose" tone={d.overdue > 0 ? "text-red-700" : undefined} />
         <Tile href="/hoje" label="Clientes concluídos" value={`${concluded}/${d.clientsToday.length}`} bg="bg-pastel-yel" />
-        <Tile href="/hoje?aba=pendencias" label="Aguardando clientes" value={String(d.waitingClient)} bg="bg-pastel-sage" />
+        <Tile href="/tarefas?view=pendencias" label="Aguardando clientes" value={String(d.waitingClient)} bg="bg-pastel-sage" />
       </section>
 
       {(toCollect.length > 0 || lowMargin.length > 0) && (

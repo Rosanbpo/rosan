@@ -34,7 +34,7 @@ export default async function TodayPage() {
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {rows.map((r, i) => {
-            const href = r.clientId ? `/clientes/${r.clientId}?aba=hoje` : "/avulsas";
+            const href = r.clientId ? `/clientes/${r.clientId}?aba=hoje` : "/tarefas?view=avulsas";
             const all = r.total + r.done;
             const finished = r.total === 0;
             return (

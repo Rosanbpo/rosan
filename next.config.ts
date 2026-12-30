@@ -9,10 +9,12 @@ const nextConfig: NextConfig = {
   },
   // Telas que viraram abas de "Hoje" e "Gestão": o endereço antigo leva à aba certa (a query segue junto).
   async redirects() {
-    const to = (from: string, dest: string) => ({ source: from, destination: dest, permanent: false });
+    // No domínio próprio do portal do cliente (PORTAL_HOST) os endereços são do portal (/pendencias, /relatorios...), então não redireciona lá.
+    const portalHost = process.env.PORTAL_HOST;
+    const to = (from: string, dest: string) => ({ source: from, destination: dest, permanent: false, ...(portalHost ? { missing: [{ type: "host" as const, value: portalHost }] } : {}) });
     return [
-      to("/pendencias", "/hoje?aba=pendencias"),
-      to("/avulsas", "/hoje?aba=avulsas"),
+      to("/pendencias", "/tarefas?view=pendencias"),
+      to("/avulsas", "/tarefas?view=avulsas"),
       to("/foco", "/hoje?aba=foco"),
       to("/foco/resumo", "/hoje?aba=foco-resumo"),
       to("/resumo-dia", "/hoje?aba=resumo-dia"),
