@@ -33,7 +33,8 @@ export default async function AppLayout({ children, modal }: { children: React.R
   const items: NavItem[] = [
     { href: startHref, label: "Início", icon: "inicio", badge: myOverdue, match: ["/inicio", "/hoje", "/tarefas", "/agenda"] },
     { href: "/clientes", label: "Clientes", icon: "clientes", match: ["/fechamento", "/cofre", "/rosan-life", "/documentos"] },
-    ...(crm || contracts ? [{ href: crm ? "/crm" : "/contratos", label: "Comercial", icon: "crm" as const, match: ["/crm", "/propostas", "/contratos", "/precificacao", "/marketing"] }] : []),
+    ...(crm || contracts ? [{ href: crm ? "/crm" : "/contratos", label: "Comercial", icon: "crm" as const, match: ["/crm", "/propostas", "/contratos", "/precificacao"] }] : []),
+    ...(crm ? [{ href: "/marketing", label: "Marketing", icon: "marketing" as const, match: ["/marketing"] }] : []),
     ...(dash ? [{ href: "/gestao", label: "Gestão", icon: "executivo" as const, match: ["/gestao"] }] : []),
     { href: "/biblioteca", label: "Biblioteca", icon: "biblioteca", match: ["/biblioteca", "/pops", "/cultura", "/esteiras", "/rotinas", "/projetos"] },
     ...(can(actor, "org.settings") ? [{ group: "Ajustes", href: "/configuracoes", label: "Configuração", icon: "config" as const, match: ["/estrutura"] }] : []),
@@ -42,8 +43,8 @@ export default async function AppLayout({ children, modal }: { children: React.R
   const sections: SectionDef[] = [
     { tabs: [...(dash ? [{ href: "/inicio", label: "Início" }] : []), { href: "/hoje", label: "Hoje, por cliente" }, { href: "/tarefas", label: "Tarefas" }, ...(dash ? [{ href: "/agenda", label: "Agenda" }] : []), { href: "/hoje?aba=foco", label: "Foco e resumos", also: ["foco-resumo", "resumo-dia", "resumo"] }] },
     { tabs: [{ href: "/clientes", label: "Clientes" }, { href: "/fechamento", label: "Fechamento do mês" }, { href: "/documentos", label: "Documentos" }, { href: "/cofre", label: "Cofre de acessos" }, ...(can(actor, "clients.manage") ? [{ href: "/rosan-life", label: "ROSAN LIFE" }] : [])] },
-    { tabs: [...(crm ? [{ href: "/crm", label: "Funil" }, { href: "/propostas", label: "Propostas" }] : []), ...(contracts ? [{ href: "/contratos", label: "Contratos" }] : []), ...(can(actor, "pricing.manage") ? [{ href: "/precificacao", label: "Precificação" }] : []), ...(crm ? [{ href: "/marketing", label: "Marketing" }] : [])] },
-    ...(dash ? [{ tabs: [{ href: "/gestao", label: "Visão geral" }, { href: "/gestao?aba=operacao", label: "Operação" }, { href: "/gestao?aba=clientes", label: "Saúde dos clientes" }, { href: "/gestao?aba=equipe", label: "Equipe" }, ...(fin ? [{ href: "/gestao?aba=rentabilidade", label: "Rentabilidade" }] : []), { href: "/gestao?aba=metas", label: "Metas" }, { href: "/gestao?aba=simulador", label: "Simulador" }, { href: "/gestao?aba=saidas", label: "Saídas" }, { href: "/gestao?aba=relatorios", label: "Relatórios" }] }] : []),
+    { tabs: [...(crm ? [{ href: "/crm", label: "Funil" }, { href: "/propostas", label: "Propostas" }] : []), ...(contracts ? [{ href: "/contratos", label: "Contratos" }] : []), ...(can(actor, "pricing.manage") ? [{ href: "/precificacao", label: "Precificação" }] : [])] },
+    ...(dash ? [{ tabs: [{ href: "/gestao", label: "Visão geral" }, { href: "/gestao?aba=operacao", label: "Operação", also: ["clientes"] }, { href: "/gestao?aba=equipe", label: "Equipe" }, { href: fin ? "/gestao?aba=rentabilidade" : "/gestao?aba=simulador", label: "Financeiro", also: ["rentabilidade", "simulador", "saidas"] }, { href: "/gestao?aba=metas", label: "Metas e relatórios", also: ["relatorios"] }] }] : []),
     { tabs: [{ href: "/biblioteca", label: "Biblioteca da Rosan" }, ...(lib.includes("pops") ? [{ href: "/pops", label: "Processos e POPs" }] : []), ...(lib.includes("cultura") ? [{ href: "/cultura", label: "Missão e valores" }] : []), ...(can(actor, "recurrences.manage") ? [{ href: "/rotinas", label: "Rotinas" }] : []), { href: "/projetos", label: "Projetos" }] },
   ];
 
