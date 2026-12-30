@@ -229,7 +229,7 @@ const TABS: Array<{
   },
   {
     key: "observacoes",
-    label: "Observações",
+    label: "Notas antigas",
     icon: StickyNote,
     show: () => true,
   },
@@ -241,12 +241,12 @@ const TABS: Array<{
   },
   {
     key: "pendencias",
-    label: "Pendências",
+    label: "Aguardando retorno",
     icon: Hourglass,
     show: (_a, _e, _f, lines) => lines.includes("BPO_FINANCEIRO"),
   },
   { key: "reunioes", label: "Reuniões e atas", icon: NotebookPen, show: () => true },
-  { key: "atas", label: "Atas (formato anterior)", icon: NotebookPen, show: () => true },
+  { key: "atas", label: "Atas antigas", icon: NotebookPen, show: () => true },
   {
     key: "fechamentos",
     label: "Fechamentos",
@@ -260,7 +260,7 @@ const TABS: Array<{
     show: (a, _e, _f, lines) => can(a, "finance.view") && lines.includes("BPO_FINANCEIRO"),
   },
   { key: "jornadaportal", label: "Jornada no portal", icon: Route, show: (a) => can(a, "clients.manage") },
-  { key: "solicitacoes", label: "Pendências do cliente", icon: Mail, show: (a) => can(a, "clients.manage") },
+  { key: "solicitacoes", label: "Solicitações no portal", icon: Mail, show: (a) => can(a, "clients.manage") },
   { key: "relatorios", label: "Relatórios", icon: FolderKanban, show: (a) => can(a, "clients.manage") },
   { key: "portal", label: "Dashboard e portal", icon: LayoutDashboard, show: (a) => can(a, "clients.manage") },
   { key: "historico", label: "Histórico", icon: History, show: () => true },
@@ -272,41 +272,17 @@ const GROUPS: Array<{
   icon: typeof Mail;
   keys: string[];
 }> = [
-  {
-    key: "g-trabalho",
-    label: "Mesa de trabalho",
-    icon: Sun,
-    keys: ["hoje", "resumo", "rotinas", "pendencias", "jornada"],
-  },
+  { key: "g-trabalho", label: "Mesa de trabalho", icon: Sun, keys: ["hoje", "rotinas", "pendencias", "observacoes", "jornada"] },
   {
     key: "g-consultoria",
     label: "Consultoria",
     icon: Route,
-    keys: [
-      "consultoria",
-      "pf_entrada",
-      "pf_roteiro1",
-      "pf_planejamento",
-      "pf_perfil",
-      "pf_reunioes",
-      "pf_plano",
-      "rosanlife",
-    ],
+    keys: ["consultoria", "pf_entrada", "pf_roteiro1", "pf_planejamento", "pf_perfil", "pf_reunioes", "pf_plano", "rosanlife"],
   },
-  {
-    key: "g-cadastro",
-    label: "Cadastro e acordos",
-    icon: UserRound,
-    keys: ["dados", "cofre", "reunioes", "atas", "observacoes", "pops"],
-  },
-  {
-    key: "g-fech",
-    label: "Financeiro",
-    icon: FolderKanban,
-    keys: ["fechamentos", "recebimentos"],
-  },
-  { key: "g-portal", label: "Portal e documentos", icon: Mail, keys: ["solicitacoes", "jornadaportal", "relatorios", "portal"] },
-  { key: "g-hist", label: "Histórico", icon: History, keys: ["historico"] },
+  { key: "g-reunioes", label: "Reuniões", icon: NotebookPen, keys: ["reunioes", "atas"] },
+  { key: "g-fech", label: "Financeiro", icon: FolderKanban, keys: ["fechamentos", "recebimentos"] },
+  { key: "g-portal", label: "Portal", icon: Mail, keys: ["solicitacoes", "relatorios", "portal", "jornadaportal"] },
+  { key: "g-cadastro", label: "Cadastro", icon: UserRound, keys: ["resumo", "dados", "cofre", "pops", "historico"] },
 ];
 
 const TAB_TONE: Record<string, string> = {
