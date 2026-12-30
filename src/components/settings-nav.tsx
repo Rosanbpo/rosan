@@ -7,6 +7,7 @@ const TABS = [
   { href: "/configuracoes/checklists", label: "Checklists" },
   { href: "/configuracoes/feriados", label: "Feriados" },
   { href: "/configuracoes/backup", label: "Backup" },
+  { href: "/estrutura", label: "Auditoria da estrutura" },
 ];
 
 export function SettingsNav({ current }: { current: string }) {
