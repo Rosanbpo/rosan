@@ -1,5 +1,6 @@
+import type { ComponentType } from "react";
 import Link from "next/link";
-import { Building2, CalendarDays, Columns3, List, Plus } from "lucide-react";
+import { Building2, CalendarDays, Columns3, Hourglass, Inbox, List, Plus } from "lucide-react";
 import {
   addDays,
   addMonths,
@@ -30,7 +31,7 @@ export const metadata = { title: "Tarefas" };
 
 type SP = Record<string, string | string[] | undefined>;
 
-const VIEWS = ["lista", "clientes", "kanban", "calendario"] as const;
+const VIEWS = ["lista", "clientes", "kanban", "calendario", "pendencias", "avulsas"] as const;
 
 function buildFilters(sp: SP, now: Date): TaskFilters {
   const today = instantToLocalDate(now, APP_TIMEZONE);
@@ -60,11 +61,56 @@ function buildFilters(sp: SP, now: Date): TaskFilters {
   };
 }
 
+const VIEW_TABS = [
+  { v: "lista", label: "Lista", Icon: List },
+  { v: "clientes", label: "Por cliente", Icon: Building2 },
+  { v: "kanban", label: "Kanban", Icon: Columns3 },
+  { v: "calendario", label: "Calendário", Icon: CalendarDays },
+  { v: "pendencias", label: "Pendências", Icon: Hourglass },
+  { v: "avulsas", label: "Sem cliente", Icon: Inbox },
+];
+
+function ViewNav({ view, href }: { view: string; href: (v: string) => string }) {
+  return (
+    <nav aria-label="Visualização" className="mb-4 inline-flex flex-wrap rounded-3xl bg-white p-1">
+      {VIEW_TABS.map(({ v, label, Icon }) => (
+        <Link
+          key={v}
+          href={href(v)}
+          aria-current={view === v ? "page" : undefined}
+          className={cx("inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm", view === v ? "bg-brand-900 text-white" : "text-slate-600 hover:text-brand-900")}
+        >
+          <Icon aria-hidden className="h-4 w-4" /> {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export default async function TasksPage({ searchParams }: { searchParams: Promise<SP> }) {
   const actor = await requireActor();
   const sp = await searchParams;
   const now = new Date();
   const view = oneOf(str(sp, "view"), VIEWS) ?? "lista";
+  if (view === "pendencias" || view === "avulsas") {
+    const Embedded = (await (view === "pendencias" ? import("../pendencias/page") : import("../avulsas/page"))).default as ComponentType<{ searchParams: Promise<SP> }>;
+    const simple = (v: string) => `/tarefas?view=${v}`;
+    return (
+      <>
+        <PageHeader
+          title="Tarefas"
+          description="Pesquise, filtre e acompanhe as tarefas dos clientes que você atende."
+          actions={
+            <Link href="/tarefas/nova" className="btn-primary">
+              <Plus aria-hidden className="h-4 w-4" /> Nova tarefa
+            </Link>
+          }
+        />
+        <ViewNav view={view} href={simple} />
+        <Embedded searchParams={searchParams} />
+      </>
+    );
+  }
   const filters = buildFilters(sp, now);
   const [clients, users] = await Promise.all([clientOptions(actor), assignableUsers(actor)]);
   const today = instantToLocalDate(now, APP_TIMEZONE);
@@ -191,26 +237,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         </details>
       </form>
 
-      <nav aria-label="Visualização" className="mb-4 inline-flex rounded-full bg-white p-1">
-        {[
-          { v: "lista", label: "Lista", Icon: List },
-          { v: "clientes", label: "Por cliente", Icon: Building2 },
-          { v: "kanban", label: "Kanban", Icon: Columns3 },
-          { v: "calendario", label: "Calendário", Icon: CalendarDays },
-        ].map(({ v, label, Icon }) => (
-          <Link
-            key={v}
-            href={viewHref(v)}
-            aria-current={view === v ? "page" : undefined}
-            className={cx(
-              "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm",
-              view === v ? "bg-brand-900 text-white" : "text-slate-600 hover:text-brand-900",
-            )}
-          >
-            <Icon aria-hidden className="h-4 w-4" /> {label}
-          </Link>
-        ))}
-      </nav>
+      <ViewNav view={view} href={viewHref} />
 
       {view === "lista" && <ListView actorFilters={filters} sp={sp} />}
       {view === "clientes" && <ClientsView actorFilters={filters} />}
@@ -291,7 +318,7 @@ async function ClientsView({ actorFilters }: { actorFilters: TaskFilters }) {
                     Abrir cliente
                   </Link>
                 ) : (
-                  <Link href="/avulsas" className="shrink-0 text-xs text-brand-700 hover:underline">
+                  <Link href="/tarefas?view=avulsas" className="shrink-0 text-xs text-brand-700 hover:underline">
                     Abrir avulsas
                   </Link>
                 )}

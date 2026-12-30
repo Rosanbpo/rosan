@@ -29,7 +29,7 @@ import { JOURNEY_STAGES } from "@/domain/enums";
 import { trainingItems, trainingTeam } from "@/server/services/training";
 import { getCulture } from "@/server/services/culture";
 
-export const metadata = { title: "Estrutura Rosan" };
+export const metadata = { title: "Biblioteca da Rosan" };
 
 type SP = Record<string, string | undefined>;
 const EMOJI: Record<string, string> = { "Contratos e propostas": "📑", "E-mails e mensagens": "✉️", "Roteiros de reunião": "🎙️", "Planilhas e modelos": "📊", "Documentos e checklists": "✅", "Políticas e regras": "⚖️", "Links úteis": "🔗", Outros: "📎" };
@@ -46,7 +46,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
     ...(can(actor, "users.manage") ? [{ key: "acessos", label: "Quem vê o quê", emoji: "🔐" }] : []),
   ];
   if (tabs.length === 0) {
-    return (<><PageHeader title="Estrutura Rosan" /><p className="card p-5 text-sm text-slate-600">Ainda não há nada liberado para você. Peça à administradora para liberar as áreas da biblioteca.</p></>);
+    return (<><PageHeader title="Biblioteca da Rosan" /><p className="card p-5 text-sm text-slate-600">Ainda não há nada liberado para você. Peça à administradora para liberar as áreas da biblioteca.</p></>);
   }
   const wanted = sp.secao === "padroes" ? "jornada" : sp.secao;
   const current = tabs.find((t) => t.key === wanted) ?? tabs[0];
@@ -55,7 +55,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Estrutura Rosan" description="Toda a estrutura da Rosan num lugar só: jornada, mensagens, e-mails, documentos, processos, trilha e o que falta validar." />
+      <PageHeader title="Biblioteca da Rosan" description="Toda a estrutura da Rosan num lugar só: jornada, mensagens, e-mails, documentos, processos, trilha e o que falta validar." />
       <nav aria-label="Áreas da biblioteca" className="mb-5 flex flex-wrap gap-2">
         {tabs.map((t) => (
           <Link key={t.key} href={`/biblioteca?secao=${t.key}`} className={cx("rounded-full border px-4 py-1.5 text-sm font-medium transition", t.key === current.key ? "border-brand-700 bg-brand-700 text-white" : "border-hair bg-white text-slate-700 hover:border-brand-300")}>
